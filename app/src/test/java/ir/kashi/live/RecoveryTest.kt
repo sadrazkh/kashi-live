@@ -12,6 +12,18 @@ class RecoveryTest {
     private val c = a.copy(url = "https://c.example/live.m3u8")
     private val hour = 3_600_000L
 
+    @Test fun classicAndAnamorphicBroadcastsKeepTheirDisplayRatio() {
+        assertEquals(1440 to 1080, fitVideo(1920, 1080, 4.0 / 3))
+        assertEquals(1920 to 1080, fitVideo(1920, 1080, 720.0 * (64.0 / 45) / 576))
+        assertEquals(1280 to 540, fitVideo(1280, 720, 64.0 / 27))
+    }
+
+    @Test fun waitForLayoutAndValidVideoDimensionsBeforeResizing() {
+        assertNull(fitVideo(0, 0, 1.0))
+        assertNull(fitVideo(1920, 1080, Double.NaN))
+        assertNull(fitVideo(1920, 1080, 0.0))
+    }
+
     @Test fun noFeedDoesNotRetry() {
         val plan = Recovery(emptyList())
         assertNull(plan.current)

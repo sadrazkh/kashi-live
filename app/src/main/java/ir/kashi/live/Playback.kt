@@ -9,19 +9,34 @@ import android.net.Network
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.Gravity
 import android.view.SurfaceView
+import android.view.View
+import android.widget.FrameLayout
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import kotlin.math.roundToInt
 
 data class Source(val url: String, val feed: String, val lang: String, val quality: String)
+
+/** Fit the decoded display aspect ratio, including non-square broadcast pixels. */
+internal fun fitVideo(width: Int, height: Int, ratio: Double): Pair<Int, Int>? {
+    if (width <= 0 || height <= 0 || !ratio.isFinite() || ratio <= 0) return null
+    return if (width > height * ratio) {
+        (height * ratio).roundToInt().coerceIn(1, width) to height
+    } else {
+        width to (width / ratio).roundToInt().coerceIn(1, height)
+    }
+}
 
 /** Monotonic time is supplied by the caller so tests need no player, network or real delays. */
 internal class Recovery(input: List<Source>) {
@@ -108,6 +123,33 @@ class Playback(
     private var timer: Runnable? = null
     private var buffering = false
     private var frame = false
+    private var ratio = 0.0
+    private var container: FrameLayout? = null
+    private val resize = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fitSurface() }
+
+    private fun fitSurface() {
+        val box = container ?: return
+        val (w, h) = fitVideo(box.width - box.paddingLeft - box.paddingRight,
+            box.height - box.paddingTop - box.paddingBottom, ratio) ?: return
+        val params = surface.layoutParams as? FrameLayout.LayoutParams ?: return
+        if (params.width == w && params.height == h && params.gravity == Gravity.CENTER) return
+        params.width = w
+        params.height = h
+        params.gravity = Gravity.CENTER
+        surface.layoutParams = params
+    }
+
+    private fun setVideoSize(size: VideoSize) {
+        if (size.width <= 0 || size.height <= 0) return
+        val parent = surface.parent as? FrameLayout ?: return
+        if (container !== parent) {
+            container?.removeOnLayoutChangeListener(resize)
+            container = parent
+            parent.addOnLayoutChangeListener(resize)
+        }
+        ratio = size.width.toDouble() * size.pixelWidthHeightRatio / size.height
+        fitSurface()
+    }
 
     fun start(name: String, sources: List<Source>) {
         if (closed) return
@@ -184,6 +226,7 @@ class Playback(
         player.clearMediaItems()
         buffering = false
         frame = false
+        ratio = 0.0
     }
 
     private fun stopWatchingNetwork() {
@@ -217,9 +260,13 @@ class Playback(
         if (offline()) return waitForConnection()
         val id = attempt
         val events = object : Player.Listener {
+            override fun onVideoSizeChanged(videoSize: VideoSize) {
+                if (id == attempt) setVideoSize(videoSize)
+            }
             override fun onRenderedFirstFrame() {
                 if (id != attempt) return
                 frame = true
+                setVideoSize(player.videoSize)
                 update()
             }
             override fun onEvents(player: Player, events: Player.Events) {
@@ -297,6 +344,8 @@ class Playback(
         closed = true
         wanted = false
         cancelAttempt()
+        container?.removeOnLayoutChangeListener(resize)
+        container = null
         surface.keepScreenOn = false
         session.isActive = false
         session.release()

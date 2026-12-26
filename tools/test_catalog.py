@@ -1,0 +1,86 @@
+"""Run offline from the project root with python -B tools/test_catalog.py."""
+import json
+import sqlite3
+import unittest
+
+from build_catalog import DATABASE, TOOLS, accepted, keys, normalize, populate
+
+
+class CatalogTests(unittest.TestCase):
+    def setUp(self):
+        self.db = sqlite3.connect(DATABASE.as_uri() + "?mode=ro", uri=True)
+        self.addCleanup(self.db.close)
+
+    def test_asset_is_consistent(self):
+        q = self.db.execute
+        self.assertEqual(q("PRAGMA integrity_check").fetchone()[0], "ok")
+        self.assertEqual(q("PRAGMA user_version").fetchone()[0], 1)
+        self.assertEqual(q("SELECT count(*) FROM provenance").fetchone()[0], 4)
+        self.assertGreater(q("SELECT count(*) FROM channel").fetchone()[0], 0)
+        for table in ("term", "stream"):
+            for left, right in ((table, "channel"), ("channel", table)):
+                self.assertIsNone(q(f"SELECT id FROM {left} EXCEPT SELECT id FROM {right}").fetchone())
+        self.assertIsNone(q("""SELECT id FROM stream GROUP BY id
+                          HAVING count(DISTINCT rank) <> count(*) OR min(rank) <> 0
+                          OR max(rank) <> count(*) - 1 OR count(DISTINCT url) <> count(*)""").fetchone())
+        self.assertIsNone(q("SELECT k FROM term WHERE k='' OR kind NOT IN (0,1)").fetchone())
+        for url, in q("SELECT url FROM stream"):
+            self.assertTrue(accepted({"url": url}))
+
+    def test_indexes(self):
+        for sql in ("SELECT id FROM term WHERE k>='bbc' AND k<'bbd' LIMIT 20",
+                    "SELECT url FROM stream WHERE id='BBCPersian.uk' ORDER BY rank"):
+            plan = " ".join(r[3] for r in self.db.execute("EXPLAIN QUERY PLAN " + sql))
+            self.assertIn("SEARCH", plan)
+            self.assertNotIn("TEMP B-TREE", plan)
+        plan = self.db.execute("EXPLAIN QUERY PLAN SELECT id FROM channel ORDER BY priority DESC,id LIMIT 20")
+        self.assertIn("priority_index", " ".join(r[3] for r in plan))
+
+    def test_normalization_and_suffixes(self):
+        self.assertEqual(normalize("شَبَكَـه‌ ۳"), normalize("شبکه ٣"))
+        self.assertEqual(normalize("آي‌فيلم ۲"), normalize("ای فیلم2"))
+        self.assertEqual(normalize("TV 5 +"), "tv5+")
+        self.assertEqual(keys(["BBC Persian", "persian"]), {"bbcpersian": 0, "persian": 0})
+        self.assertEqual(keys(["France 24"]), {"france24": 0, "24": 1})
+
+    def test_reference_cases_have_a_searchable_target(self):
+        # This checks vocabulary coverage; Android's ranking engine is tested separately.
+        cases = json.loads((TOOLS / "cases.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(cases), 50)
+        for c in cases:
+            with self.subTest(query=c["query"]):
+                query = normalize(c["query"])
+                key_rows = self.db.execute("SELECT k FROM term WHERE id=? AND kind=0", (c["expected_channel_id"],))
+                targets = {key for key, in key_rows}
+                if query not in targets:
+                    # Each intentional misspelling in this fixture removes exactly one letter.
+                    self.assertTrue(any(query == key[:j] + key[j+1:] for key in targets for j in range(len(key))))
+
+    def test_url_filter(self):
+        good = "https://live.example.com/news/live.m3u8"
+        self.assertTrue(accepted({"url": good}))
+        self.assertTrue(accepted({"url": "https://video.example.org/1.mpd"}))
+        for url in ("http://example.org/a.m3u8", "https://127.0.0.1/a.m3u8", good+"?token=x",
+                    "https://foo@example.org/live.mpd", "https://example.org/index.html",
+                    "https://example.org:80/a.mpd", "https://host.local/a.mpd",
+                    "https://example.org/auth%3Dx/live.m3u8", "https://jmp2.uk/a.m3u8"):
+            self.assertFalse(accepted({"url": url}))
+        for key in ("referrer", "user_agent"):
+            self.assertFalse(accepted({"url": good, key: "custom"}))
+
+    def test_blocklist_and_reviewed_pairs(self):
+        channels = [dict(id=k, name=k, country="GB", is_nsfw=k=="adult",
+                         closed="2024" if k=="closed" else None, categories=[], alt_names=[])
+                    for k in ("active", "adult", "closed", "blocked", "unreviewed")]
+        urls = [(c["id"], "https://example.com/" + c["id"] + ".m3u8") for c in channels]
+        data = dict(channels=channels, blocklist=[{"channel":"blocked"}],
+                    feeds=[dict(channel="active", id="Main", is_main=True, languages=["fas"])],
+                    streams=[dict(channel=k, url=u, feed=None, labels=[]) for k, u in urls])
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        populate(db, data, {}, set(urls[:-1]))
+        self.assertEqual(db.execute("SELECT id,feed,lang FROM stream").fetchall(), [("active","Main","fas")])
+
+
+if __name__ == "__main__":
+    unittest.main()
