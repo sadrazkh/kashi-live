@@ -1,0 +1,84 @@
+package ir.kashi.live
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RecoveryTest {
+    private val a = Source("https://a.example/live.m3u8", "primary", "fas", "720p")
+    private val b = a.copy(url = "https://b.example/live.mpd", quality = "480p")
+    private val c = a.copy(url = "https://c.example/live.m3u8")
+    private val hour = 3_600_000L
+
+    @Test fun noFeedDoesNotRetry() {
+        val plan = Recovery(emptyList())
+        assertNull(plan.current)
+        assertFalse(plan.advance(0, true))
+    }
+
+    @Test fun onlySameLanguageAndEditionCanReplaceChosenSource() {
+        val plan = Recovery(listOf(a, a.copy(quality = "auto"), b.copy(lang = "eng"),
+            c.copy(feed = "delayed"), b))
+        assertEquals(a, plan.current)
+        assertTrue(plan.advance(500, false))
+        assertEquals(b, plan.current)
+        assertFalse(plan.advance(1_000, false))
+    }
+
+    @Test fun onlyOneQuickRetryAndAtMostTwoAlternatives() {
+        val plan = Recovery(listOf(a, b, c, a.copy(url = "https://d.example/live.m3u8")))
+        plan.timeout(0)
+        for ((index, expected) in listOf(a, b, c).withIndex()) {
+            assertTrue(plan.advance(300L * (index + 1), true))
+            assertEquals(expected, plan.current)
+        }
+        assertFalse(plan.advance(1_500, true))
+    }
+
+    @Test fun slowOriginsShareOneBudgetIncludingBackoff() {
+        val plan = Recovery(listOf(a, b, c))
+        var now = 0L
+        for (expected in listOf(a, b, c)) {
+            assertEquals(expected, plan.current)
+            now += plan.timeout(now)
+            if (expected != c) {
+                assertTrue(plan.advance(now, true))
+                now += 250
+            }
+        }
+        assertEquals(12_000L, now)
+        assertFalse(plan.advance(now, true))
+    }
+
+    @Test fun oneSourceCannotRetryForever() {
+        val plan = Recovery(listOf(a))
+        assertEquals(7_000L, plan.timeout(0))
+        assertTrue(plan.advance(7_000, true))
+        assertEquals(4_750L, plan.timeout(7_250))
+        assertFalse(plan.advance(12_000, true))
+    }
+
+    @Test fun uninterruptedPlaybackDoesNotExpireAfterFourHours() {
+        val plan = Recovery(listOf(a, b))
+        plan.timeout(0)
+        assertTrue(plan.advance(1_000, false))
+        plan.ready()
+        plan.stable()
+        val now = 4 * hour
+        assertEquals(b, plan.current)
+        assertEquals(6_000L, plan.timeout(now))
+        assertTrue(plan.advance(now + 50, true))
+        assertEquals(b, plan.current)
+        assertTrue(plan.advance(now + 600, true))
+        assertEquals(a, plan.current)
+    }
+
+    @Test fun aSingleFrameDoesNotReplenishTheRetryCounter() {
+        val plan = Recovery(listOf(a))
+        assertTrue(plan.advance(100, true))
+        plan.ready()
+        assertFalse(plan.advance(200, true))
+    }
+}

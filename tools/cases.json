@@ -1,0 +1,202 @@
+[
+  {
+    "query": "Iran International",
+    "expected_channel_id": "IranInternational.uk"
+  },
+  {
+    "query": "ایران اینترنشنال",
+    "expected_channel_id": "IranInternational.uk"
+  },
+  {
+    "query": "IranInternational",
+    "expected_channel_id": "IranInternational.uk"
+  },
+  {
+    "query": "Iran Internatonal",
+    "expected_channel_id": "IranInternational.uk"
+  },
+  {
+    "query": "ايران اينترنشنال",
+    "expected_channel_id": "IranInternational.uk"
+  },
+  {
+    "query": "ایران اینترنشنل",
+    "expected_channel_id": "IranInternational.uk"
+  },
+  {
+    "query": "Iran Intl",
+    "expected_channel_id": "IranInternational.uk"
+  },
+  {
+    "query": "BBC Persian",
+    "expected_channel_id": "BBCPersian.uk"
+  },
+  {
+    "query": "بی‌بی‌سی فارسی",
+    "expected_channel_id": "BBCPersian.uk"
+  },
+  {
+    "query": "بی بی سی فارسی",
+    "expected_channel_id": "BBCPersian.uk"
+  },
+  {
+    "query": "بيبيسي فارسي",
+    "expected_channel_id": "BBCPersian.uk"
+  },
+  {
+    "query": "bbcfarsi",
+    "expected_channel_id": "BBCPersian.uk"
+  },
+  {
+    "query": "BBC Persan",
+    "expected_channel_id": "BBCPersian.uk"
+  },
+  {
+    "query": "شبکه سه",
+    "expected_channel_id": "IRIB3.ir"
+  },
+  {
+    "query": "شبكه ٣",
+    "expected_channel_id": "IRIB3.ir"
+  },
+  {
+    "query": "شبکه3",
+    "expected_channel_id": "IRIB3.ir"
+  },
+  {
+    "query": "IRIB3",
+    "expected_channel_id": "IRIB3.ir"
+  },
+  {
+    "query": "shabake3",
+    "expected_channel_id": "IRIB3.ir"
+  },
+  {
+    "query": "شبکه ۳",
+    "expected_channel_id": "IRIB3.ir"
+  },
+  {
+    "query": "شبکه ۱",
+    "expected_channel_id": "IRIB1.ir"
+  },
+  {
+    "query": "شبکه یک",
+    "expected_channel_id": "IRIB1.ir"
+  },
+  {
+    "query": "شبكه يك",
+    "expected_channel_id": "IRIB1.ir"
+  },
+  {
+    "query": "IRIB 1",
+    "expected_channel_id": "IRIB1.ir"
+  },
+  {
+    "query": "ام‌بی‌سی پرشیا",
+    "expected_channel_id": "MBCPersia.ae"
+  },
+  {
+    "query": "mbcpersia",
+    "expected_channel_id": "MBCPersia.ae"
+  },
+  {
+    "query": "MBC Persa",
+    "expected_channel_id": "MBCPersia.ae"
+  },
+  {
+    "query": "TRT 1",
+    "expected_channel_id": "TRT1.tr"
+  },
+  {
+    "query": "trt۱",
+    "expected_channel_id": "TRT1.tr"
+  },
+  {
+    "query": "تی ار تی یک",
+    "expected_channel_id": "TRT1.tr"
+  },
+  {
+    "query": "trt world",
+    "expected_channel_id": "TRTWorld.tr"
+  },
+  {
+    "query": "تی آر تی ورلد",
+    "expected_channel_id": "TRTWorld.tr"
+  },
+  {
+    "query": "trtworld",
+    "expected_channel_id": "TRTWorld.tr"
+  },
+  {
+    "query": "آی‌فیلم",
+    "expected_channel_id": "iFilmPersian.ir"
+  },
+  {
+    "query": "ای فیلم فارسی",
+    "expected_channel_id": "iFilmPersian.ir"
+  },
+  {
+    "query": "ifilm persian",
+    "expected_channel_id": "iFilmPersian.ir"
+  },
+  {
+    "query": "شبکه نسیم",
+    "expected_channel_id": "Nasim.ir"
+  },
+  {
+    "query": "نسيم",
+    "expected_channel_id": "Nasim.ir"
+  },
+  {
+    "query": "Nasim",
+    "expected_channel_id": "Nasim.ir"
+  },
+  {
+    "query": "شبکه ورزش",
+    "expected_channel_id": "VarzeshTV.ir"
+  },
+  {
+    "query": "ورزش تی‌وی",
+    "expected_channel_id": "VarzeshTV.ir"
+  },
+  {
+    "query": "varzeshtv",
+    "expected_channel_id": "VarzeshTV.ir"
+  },
+  {
+    "query": "shabake varzesh",
+    "expected_channel_id": "VarzeshTV.ir"
+  },
+  {
+    "query": "France 24",
+    "expected_channel_id": "France24.fr"
+  },
+  {
+    "query": "فرانس۲۴",
+    "expected_channel_id": "France24.fr"
+  },
+  {
+    "query": "فرانس 24",
+    "expected_channel_id": "France24.fr"
+  },
+  {
+    "query": "france٢٤",
+    "expected_channel_id": "France24.fr"
+  },
+  {
+    "query": "Al Jazeera",
+    "expected_channel_id": "AlJazeera.qa"
+  },
+  {
+    "query": "الجزیره",
+    "expected_channel_id": "AlJazeera.qa"
+  },
+  {
+    "query": "الجزيرة",
+    "expected_channel_id": "AlJazeera.qa"
+  },
+  {
+    "query": "Aljazeera",
+    "expected_channel_id": "AlJazeera.qa"
+  }
+]

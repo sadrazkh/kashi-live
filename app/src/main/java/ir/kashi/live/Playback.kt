@@ -1,0 +1,306 @@
+package ir.kashi.live
+
+import android.content.Context
+import android.media.MediaMetadata
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
+import android.net.ConnectivityManager
+import android.net.Network
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.SurfaceView
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+
+data class Source(val url: String, val feed: String, val lang: String, val quality: String)
+
+/** Monotonic time is supplied by the caller so tests need no player, network or real delays. */
+internal class Recovery(input: List<Source>) {
+    private val first = input.firstOrNull()
+    private val options = input.asSequence()
+        .filter { first != null && it.feed == first.feed && it.lang == first.lang }
+        .distinctBy { it.url }.take(3).toList()
+    private var start = 0
+    private var offset = 0
+    private var repeated = false
+    private var deadline: Long? = null
+    val current get() = if (options.isEmpty()) null else options[(start + offset) % options.size]
+
+    fun ready() { deadline = null }
+
+    // Only sustained playback earns a fresh round of retries.
+    fun stable() {
+        if (options.isNotEmpty()) start = (start + offset) % options.size
+        offset = 0
+        repeated = false
+        ready()
+    }
+
+    fun timeout(now: Long): Long {
+        val end = deadline ?: (now + 12_000).also { deadline = it }
+        val remaining = (end - now).coerceAtLeast(0)
+        val left = options.size - offset
+        return when {
+            left >= 3 -> minOf(remaining, 5_000)
+            left == 2 -> minOf(remaining, 6_000, remaining / 2)
+            left == 1 -> minOf(remaining, if (repeated) 12_000 else 7_000)
+            else -> 0
+        }
+    }
+
+    fun advance(now: Long, transient: Boolean): Boolean {
+        val remaining = timeout(now)
+        if (remaining < 500) return false
+        // A slow origin must leave time for alternatives. Only retry early transient failures.
+        if (!repeated && transient && (options.size == 1 || (deadline!! - now) > 9_000)) {
+            repeated = true
+        } else if (offset + 1 < options.size) {
+            offset++
+        } else return false
+        return true
+    }
+}
+
+/** One instance per visible player. All calls and callbacks run on the main looper. */
+@androidx.annotation.OptIn(UnstableApi::class)
+class Playback(
+    context: Context,
+    private val surface: SurfaceView,
+    private val onStatus: (String) -> Unit,
+    private val onPlaying: (Boolean) -> Unit
+) {
+    private val handler = Handler(Looper.getMainLooper())
+    private val network = context.getSystemService(ConnectivityManager::class.java)
+    private val player = ExoPlayer.Builder(context)
+        .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultHttpDataSource.Factory()
+            .setConnectTimeoutMs(4_000).setReadTimeoutMs(6_000)))
+        .setLoadControl(DefaultLoadControl.Builder()
+            .setBufferDurationsMs(4_000, 14_000, 900, 1_800)
+            .setTargetBufferBytes(10 * 1024 * 1024)
+            .build())
+        .setAudioAttributes(AudioAttributes.DEFAULT, true)
+        .setHandleAudioBecomingNoisy(true)
+        .build().apply { setVideoSurfaceView(surface) }
+
+    private val session = MediaSession(context, "KashiLive").apply {
+        setCallback(object : MediaSession.Callback() {
+            override fun onPlay() { if (!wanted) toggle() }
+            override fun onPause() { if (wanted) toggle() }
+            override fun onStop() { onPause() }
+        }, handler)
+    }
+    private var closed = false
+    private var wanted = false
+    private var sources = emptyList<Source>()
+    private var recovery = Recovery(sources)
+    private var attempt = 0L
+    private var listener: Player.Listener? = null
+    private var connection: ConnectivityManager.NetworkCallback? = null
+    private var timer: Runnable? = null
+    private var buffering = false
+    private var frame = false
+
+    fun start(name: String, sources: List<Source>) {
+        if (closed) return
+        this.sources = sources.toList()
+        session.setMetadata(MediaMetadata.Builder()
+            .putString(MediaMetadata.METADATA_KEY_TITLE, name).build())
+        session.isActive = true
+        retry()
+    }
+
+    fun retry() {
+        if (closed) return
+        cancelAttempt()
+        wanted = true
+        recovery = Recovery(sources)
+        connect()
+    }
+
+    fun toggle() {
+        if (closed) return
+        if (wanted) {
+            wanted = false
+            cancelTimer()
+            stopWatchingNetwork()
+            player.pause()
+            publish(PlaybackState.STATE_PAUSED, "پخش متوقف است")
+        } else if (listener != null && player.playbackState == Player.STATE_READY && frame) {
+            wanted = true
+            recovery.ready()
+            buffering = false
+            waitForVideo()
+            player.play()
+            update()
+        } else retry()
+    }
+
+    private fun publish(state: Int, message: String) {
+        val playing = state == PlaybackState.STATE_PLAYING
+        surface.keepScreenOn = wanted
+        session.setPlaybackState(PlaybackState.Builder()
+            .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
+                PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP)
+            .setState(state, PlaybackState.PLAYBACK_POSITION_UNKNOWN, if (playing) 1f else 0f)
+            .build())
+        onPlaying(wanted)
+        onStatus(message)
+    }
+
+    private fun cancelTimer() {
+        timer?.let { handler.removeCallbacks(it) }
+        timer = null
+    }
+
+    private fun later(ms: Long, action: () -> Unit) {
+        cancelTimer()
+        val id = attempt
+        val task = Runnable {
+            if (!closed && wanted && id == attempt) {
+                timer = null
+                action()
+            }
+        }
+        timer = task
+        handler.postDelayed(task, ms)
+    }
+
+    private fun cancelAttempt() {
+        attempt++
+        cancelTimer()
+        stopWatchingNetwork()
+        listener?.let { player.removeListener(it) }
+        listener = null
+        player.stop()
+        player.clearMediaItems()
+        buffering = false
+        frame = false
+    }
+
+    private fun stopWatchingNetwork() {
+        connection?.let { runCatching { network?.unregisterNetworkCallback(it) } }
+        connection = null
+    }
+
+    // Watch only during a real outage, with no background service and no periodic polling.
+    private fun offline() = network?.let { cm ->
+        runCatching { cm.activeNetwork == null }.getOrDefault(false)
+    } ?: false
+
+    private fun waitForConnection() {
+        publish(PlaybackState.STATE_BUFFERING, "اتصال اینترنت را بررسی کنید")
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(n: Network) {
+                if (connection === this && wanted && !closed) retry()
+            }
+        }
+        connection = callback
+        try {
+            network?.registerDefaultNetworkCallback(callback, handler)
+        } catch (_: RuntimeException) {
+            connection = null
+            stopWithError("اتصال اینترنت را بررسی کنید و دوباره تلاش کنید")
+        }
+    }
+
+    private fun connect() {
+        val source = recovery.current ?: return stopWithError("این شبکه منبع پخش ندارد")
+        if (offline()) return waitForConnection()
+        val id = attempt
+        val events = object : Player.Listener {
+            override fun onRenderedFirstFrame() {
+                if (id != attempt) return
+                frame = true
+                update()
+            }
+            override fun onEvents(player: Player, events: Player.Events) {
+                if (id == attempt) update()
+            }
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (id == attempt && !playWhenReady && wanted &&
+                    (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS ||
+                     reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY)) toggle()
+            }
+            override fun onPlayerError(error: PlaybackException) {
+                if (id != attempt || !wanted) return
+                val transient = error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+                    error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ||
+                    error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW
+                fail(transient)
+            }
+        }
+        listener = events
+        player.addListener(events)
+        val mime = if (source.url.substringBefore('?').endsWith(".mpd", true))
+            MimeTypes.APPLICATION_MPD else MimeTypes.APPLICATION_M3U8
+        waitForVideo()
+        player.setMediaItem(MediaItem.Builder().setMediaId(id.toString())
+            .setUri(source.url).setMimeType(mime).build())
+        player.prepare()
+        player.play()
+    }
+
+    private fun waitForVideo() {
+        if (buffering) return
+        buffering = true
+        publish(PlaybackState.STATE_BUFFERING, if (frame) "در حال دریافت تصویر…" else "در حال اتصال…")
+        later(recovery.timeout(SystemClock.elapsedRealtime())) { fail(true) }
+    }
+
+    private fun update() {
+        if (!wanted || closed || listener == null) return
+        when {
+            player.playbackState == Player.STATE_ENDED -> fail(false)
+            player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE -> {
+                cancelTimer()
+                buffering = false
+                recovery.ready()
+                publish(PlaybackState.STATE_PAUSED, "منتظر آزاد شدن صدا…")
+            }
+            player.isPlaying && frame -> if (buffering) {
+                buffering = false
+                recovery.ready()
+                publish(PlaybackState.STATE_PLAYING, "")
+                later(10_000) { recovery.stable() }
+            }
+            else -> waitForVideo()
+        }
+    }
+
+    private fun fail(transient: Boolean) {
+        cancelAttempt()
+        if (offline()) return waitForConnection()
+        if (!recovery.advance(SystemClock.elapsedRealtime(), transient)) {
+            stopWithError("پخش این شبکه ممکن نشد. دوباره تلاش کنید یا شبکه را عوض کنید.")
+            return
+        }
+        publish(PlaybackState.STATE_BUFFERING, "تلاش دوباره برای اتصال…")
+        later(250) { connect() }
+    }
+
+    private fun stopWithError(message: String) {
+        wanted = false
+        publish(PlaybackState.STATE_ERROR, message)
+    }
+
+    fun close() {
+        if (closed) return
+        closed = true
+        wanted = false
+        cancelAttempt()
+        surface.keepScreenOn = false
+        session.isActive = false
+        session.release()
+        player.clearVideoSurfaceView(surface)
+        player.release()
+    }
+}

@@ -1,0 +1,8 @@
+* text=auto
+gradlew text eol=lf
+gradlew.bat text eol=crlf
+*.db binary
+*.ttf binary
+*.jar binary
+*.kt text eol=lf
+*.py text eol=lf

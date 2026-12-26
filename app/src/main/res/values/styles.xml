@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">کاشی لایو</string>
+    <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#251C35</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:colorAccent">#FFBF66</item>
+        <item name="android:fontFamily">@font/vazirmatn_500</item>
+    </style>
+</resources>

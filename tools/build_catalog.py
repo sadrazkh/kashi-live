@@ -1,0 +1,202 @@
+"""Build the bundled read-only SQLite catalog. No network access unless --fetch is used."""
+import argparse
+import collections
+import hashlib
+import json
+import pathlib
+import re
+import sqlite3
+import tempfile
+import unicodedata
+import urllib.parse
+import urllib.request
+
+TOOLS = pathlib.Path(__file__).resolve().parent
+DATABASE = TOOLS.parent / "app/src/main/assets/catalog.db"
+BASE = "https://iptv-org.github.io/api/"
+FILES = ("channels", "feeds", "streams", "blocklist")
+FOLD = str.maketrans("يىكآأإ٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "ییکااا01234567890123456789")
+DDL = """
+PRAGMA page_size=4096;
+PRAGMA user_version=1;
+CREATE TABLE channel(
+    id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL, fa TEXT NOT NULL, country TEXT NOT NULL,
+    langs TEXT NOT NULL, cats TEXT NOT NULL, priority INTEGER NOT NULL
+) WITHOUT ROWID;
+CREATE INDEX priority_index ON channel(priority DESC,id);
+CREATE TABLE term(
+    k TEXT NOT NULL, id TEXT NOT NULL, kind INTEGER NOT NULL, PRIMARY KEY(k,id)
+) WITHOUT ROWID;
+CREATE TABLE stream(
+    id TEXT NOT NULL, url TEXT NOT NULL, feed TEXT NOT NULL, lang TEXT NOT NULL,
+    quality TEXT NOT NULL, rank INTEGER NOT NULL
+);
+CREATE INDEX stream_index ON stream(id,rank);
+CREATE TABLE provenance(source TEXT PRIMARY KEY, sha256 TEXT NOT NULL) WITHOUT ROWID;
+"""
+
+
+def normalize(text):
+    text = unicodedata.normalize("NFKC", text).lower().translate(FOLD)
+    return "".join(c for c in text if (c.isalnum() or c == "+") and c != "ـ")
+
+
+def labels():
+    result = {}
+    for line in (TOOLS / "aliases.txt").read_text(encoding="utf-8-sig").splitlines():
+        if line.strip():
+            key, *names = line.split("|")
+            if key in result or not names:
+                raise ValueError(f"Bad alias entry {key}")
+            result[key] = names
+    return result
+
+
+def keys(names):
+    out = {}
+    for name in names:
+        words = name.split()
+        for start in range(min(len(words), 8)):
+            key = normalize("".join(words[start:]))
+            if start == 0 and key:
+                out[key] = 0
+            elif len(key) > 1:
+                out.setdefault(key, 1)
+    return out
+
+
+def accepted(s):
+    """Keep simple direct manifest URLs and no client-specific playback requirements."""
+    if s.get("referrer") or s.get("user_agent"):
+        return False
+    url = s["url"]
+    if not url.startswith("https://") or len(url) > 1024 or any(c.isspace() for c in url):
+        return False
+    try:
+        u = urllib.parse.urlsplit(url)
+        host = u.hostname or ""
+        if u.port not in (443, None) or u.username is not None or u.query or u.fragment:
+            return False
+    except ValueError:
+        return False
+    if not re.fullmatch(r"[a-z0-9.-]+\.[a-z]{2,}", host):
+        return False
+    if any(host == x or host.endswith("." + x) for x in (
+        "local", "internal", "localhost", "jmp2.uk", "freem3u.xyz", "raw.githubusercontent.com",
+        "playstop.me", "dev-live.livetvstream.co.uk", "youtube.com", "youtu.be",
+    )):
+        return False
+    path = urllib.parse.unquote(u.path).lower()
+    if re.search(r"(?:token|auth|secret|signature|password|hdnts|hdnea|key)=|[a-z0-9]{64,}|[\\?#]", path):
+        return False
+    return u.path.lower().endswith((".m3u8", ".mpd"))
+
+
+def preference(s, website):
+    host = urllib.parse.urlsplit(s["url"]).hostname
+    domain = (urllib.parse.urlsplit(website or "").hostname or "").removeprefix("www.")
+    preferred = (domain and (host == domain or host.endswith("." + domain))) or host.endswith(
+        (".trt.com.tr", ".bbci.co.uk", ".getaj.net", ".france24.com", ".telewebion.ir"))
+    return (not preferred, "Geo-blocked" in s["labels"], "Not 24/7" in s["labels"],
+            s["url"].lower().endswith(".mpd"), s["url"])
+
+
+def load(folder, fetch):
+    data, hashes = {}, {}
+    for name in FILES:
+        path = folder / (name + ".json")
+        if fetch:
+            folder.mkdir(parents=True, exist_ok=True)
+            with urllib.request.urlopen(BASE + path.name, timeout=60) as res:
+                raw = res.read(64 * 1024 * 1024)
+        else:
+            raw = path.read_bytes()
+        data[name] = json.loads(raw)
+        if not isinstance(data[name], list) or not data[name]:
+            raise ValueError(f"Empty or invalid data in {path.name}")
+        hashes[BASE + path.name] = hashlib.sha256(raw).hexdigest()
+        if fetch:
+            path.write_bytes(raw)
+    return data, hashes
+
+
+def populate(db, data, hashes, approved=None):
+    db.executescript(DDL)
+    db.executemany("INSERT INTO provenance VALUES(?,?)", sorted(hashes.items()))
+    blocked = {r["channel"] for r in data["blocklist"]}
+    stations = {c["id"]: c for c in data["channels"] if not c["is_nsfw"] and not c["closed"]
+                and c["id"] not in blocked}
+    feeds, main = {}, {}
+    for f in data["feeds"]:
+        feeds[f["channel"], f["id"]] = f
+        if f["is_main"]:
+            main[f["channel"]] = f
+    grouped = collections.defaultdict(dict)
+    for s in data["streams"]:
+        i = s["channel"]
+        if i not in stations or not accepted(s):
+            continue
+        if approved is not None and (i, s["url"]) not in approved:
+            continue
+        grouped[i].setdefault(s["url"], s)
+    aliases = labels()
+    priority = {key: 10000 - j for j, key in enumerate(aliases)}
+    for i, sources in sorted(grouped.items()):
+        c = stations[i]
+        languages = set()
+        variants = []
+        for s in sources.values():
+            f = feeds.get((i, s["feed"])) if s["feed"] else main.get(i)
+            langs = f["languages"] if f else []
+            languages.update(langs)
+            lang = langs[0] if langs else ""
+            feed = f["id"] if f else s["feed"] or ""
+            order = (lang != "fas", not (f and f["is_main"]), lang != "eng",
+                     *preference(s, c.get("website")))
+            variants.append((order, s["url"], feed, lang, s["quality"] or ""))
+        for rank, (_, url, feed, lang, quality) in enumerate(sorted(variants)):
+            db.execute("INSERT INTO stream VALUES(?,?,?,?,?,?)", (i, url, feed, lang, quality, rank))
+        extra = aliases.get(i, [])
+        fa = extra[0] if extra else ""
+        score = priority.get(i, 1000 if "fas" in languages else 0)
+        db.execute("INSERT INTO channel VALUES(?,?,?,?,?,?,?)", (
+            i, c["name"], fa, c["country"], ",".join(sorted(languages)), ",".join(sorted(c["categories"])), score))
+        names = [c["name"]] + c["alt_names"] + extra
+        db.executemany("INSERT INTO term VALUES(?,?,?)",
+                       [(k, i, v) for k, v in sorted(keys(names).items())])
+    if not grouped:
+        raise ValueError("No compatible streams found")
+    db.commit()
+    db.execute("VACUUM")
+    if db.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+        raise ValueError("SQLite integrity check failed")
+    for tbl in ("channel", "stream", "term"):
+        print(tbl, db.execute(f"SELECT count(*) FROM {tbl}").fetchone()[0])
+    print("Persian language", db.execute("SELECT count(*) FROM channel WHERE langs LIKE '%fas%'").fetchone()[0])
+    print("Persian display name", db.execute("SELECT count(*) FROM channel WHERE fa <> ''").fetchone()[0])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=pathlib.Path, help="Local directory of the four upstream JSON exports")
+    parser.add_argument("--out", type=pathlib.Path, default=DATABASE)
+    parser.add_argument("--fetch", action="store_true", help="Download fresh public metadata to folder")
+    parser.add_argument("--approved", type=pathlib.Path, help="Optional reviewed channel ID and exact URL pairs, TSV")
+    args = parser.parse_args()
+    approved = None
+    if args.approved:
+        approved = {tuple(row.split("\t")) for row in args.approved.read_text(encoding="utf-8-sig").splitlines() if row}
+    data, hashes = load(args.folder, args.fetch)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=args.out.parent) as tmp:
+        path = pathlib.Path(tmp) / "new.db"
+        db = sqlite3.connect(path)
+        try:
+            populate(db, data, hashes, approved)
+        finally:
+            db.close()
+        path.replace(args.out)
+
+
+if __name__ == "__main__":
+    main()
