@@ -2,13 +2,13 @@
 
 ## Version 0.7.0
 
-The preview APK is 1,793,259 bytes, up 28,736 bytes from 0.6.0. SHA-256 is `eeaaac259c1fa452e8a2522953f34559997e8485ab5453e838b6fb153684b3e0`. The Android build tools verified the signature against the previous preview, ZIP alignment, package `ir.kashi.live`, version code 7, minimum API 26 and target API 35. Both launcher entries open the same standalone activity. The APK includes the previous catalog, 5,014 logo references, 144 backup rows, license notice and two fonts. See [recording behaviour](RECORDINGS.md) for additional permissions and system limits.
+The preview APK is 1,793,835 bytes, up 29,312 bytes from 0.6.0. SHA-256 is `f88cc4111dc60925ade0adca5f84a465d3fdac0d35cea9076e047d1af602da24`. The Android build tools verified the signature against the previous preview, ZIP alignment, package `ir.kashi.live`, version code 7, minimum API 26 and target API 35. Both launcher entries open the same standalone activity. The APK includes the previous catalog, 5,014 logo references, 144 backup rows, license notice and two fonts. See [recording behaviour](RECORDINGS.md) for additional permissions and system limits.
 
 ### Build and transfer checks
 
-Gradle `testDebugUnitTest assemblePreview --continue` passed with 106 JVM and Robolectric tests, zero failures and zero skips. All 14 Python host tests for the catalog, static feed and backup importer passed. A metrics settings warning on this Windows host did not prevent the build. The [library image](screenshots/recordings.png) uses simulated items and the [player image](screenshots/sources.png) uses an empty video surface.
+Gradle `testDebugUnitTest assemblePreview --continue` passed with 107 JVM and Robolectric tests, zero failures and zero skips. All 14 Python host tests for the catalog, static feed and backup importer passed. A metrics settings warning on this Windows host did not prevent the build. The [library image](screenshots/recordings.png) uses simulated items and the [player image](screenshots/sources.png) uses an empty video surface.
 
-A synthetic five-second MPEG-TS file with test video and generated tone went through a controlled transfer into the recording service. The 500,832-byte result matched the input. The [host decoder](../tools/verify_playback.py) sampled 20 distinct video frames at four frames per second and 237 audio blocks, with no FFmpeg diagnostics. FFmpeg is a developer tool only.
+A synthetic five-second MPEG-TS file with test video and generated tone passed through the HLS writer with a controlled input stream. A separate service test simulated failure of the first URL, fallback to the next URL and Stop without an attached viewer. Another covered consecutive reservations while the preceding writer was finishing. The 500,832-byte result matched the input. The [host decoder](../tools/verify_playback.py) sampled 20 distinct video frames at four frames per second and 237 audio blocks, with no FFmpeg diagnostics. FFmpeg is a developer tool only.
 
 ### Live network samples
 

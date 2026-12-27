@@ -4,7 +4,7 @@
 
 Use **ضبط** in the live player or the remote Record key. Select 15, 30, 60 or 120 minutes, or the end of the current programme when available. **انتخاب ساعت** chooses the next occurrence of a local clock time. For future events open the timeline, enable **انتخاب ضبط** and select the programme. The two-minute early option keeps the original end time. Choose once, daily or weekly and confirm. Repeats follow a local clock interval and the original duration. A subsequent guide change does not retime the reservation.
 
-One recording can run at a time. A reservation can last up to six hours. The local index holds 256 items. Each repeat schedules its next occurrence when the preceding one finishes. The app checks overlaps with existing active or scheduled entries when adding a job. Check the library for conflicts or space limits. Cancel a pending repeat to end its chain. Stopping the current transfer alone can leave the next occurrence scheduled.
+One recording can run at a time. A reservation can last up to six hours. The local index holds 256 items. Each repeat schedules its next occurrence when the preceding one finishes. The app checks overlaps with existing active or scheduled entries when adding a job. If the preceding reservation has ended but the writer is still closing its file, the next due transfer waits for it. This can delay the start by a few seconds. Check the library for conflicts or space limits. Cancel a pending repeat to end its chain. Stopping the current transfer alone can leave the next occurrence scheduled.
 
 ## Background behaviour
 
@@ -16,7 +16,7 @@ On Android 12 and newer check **ضبط‌های من** → **زمان دقیق**
 
 Use **ضبط‌های من** → **محل ذخیره** to select a writable folder, including a USB drive when the system file picker exposes one. The default is private, backup-excluded app storage. Clearing app data or uninstalling removes private files. Folder changes affect new recordings. A removable drive must remain mounted and writable. The internal path checks for more than 96 MiB free at start and stops below 64 MiB during progress checks. Provider-backed drives may report a failure only on write. No automatic deletion of old recordings takes place.
 
-The library groups pending, active, finished and incomplete items. Play a saved file to pause, seek or resume. Deleting a recording removes the underlying file when accessible. Review partial files before deleting. A recording that never receives usable bytes can have only a status entry.
+The library groups pending, active, finished and incomplete items. Play a saved file to pause, seek or resume. Use the on-screen buttons or the remote media keys for play, pause, stop and 30-second skips. Deleting a recording removes the underlying file when accessible. Review partial files before deleting. A recording that never receives usable bytes can have only a status entry.
 
 ## Compatibility
 

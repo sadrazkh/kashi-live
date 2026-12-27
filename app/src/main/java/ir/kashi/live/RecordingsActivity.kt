@@ -240,6 +240,19 @@ class RecordingsActivity:Activity() {
         engine.release()
         if(refresh) render()
     }
+    override fun onKeyDown(keyCode:Int,event:KeyEvent):Boolean {
+        val engine=player ?: return super.onKeyDown(keyCode,event)
+        when(keyCode) {
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> if (engine.playWhenReady) engine.pause() else engine.play()
+            KeyEvent.KEYCODE_MEDIA_PLAY -> engine.play()
+            KeyEvent.KEYCODE_MEDIA_PAUSE -> engine.pause()
+            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> engine.seekTo(engine.currentPosition+30000)
+            KeyEvent.KEYCODE_MEDIA_REWIND -> engine.seekTo((engine.currentPosition-30000).coerceAtLeast(0))
+            KeyEvent.KEYCODE_MEDIA_STOP -> closeMovie()
+            else -> return super.onKeyDown(keyCode,event)
+        }
+        return true
+    }
     @Deprecated("TV controls")
     override fun onBackPressed() { if(player!=null) closeMovie() else finish() }
 }

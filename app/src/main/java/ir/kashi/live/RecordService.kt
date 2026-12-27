@@ -27,6 +27,9 @@ class RecordService:Service() {
     @Volatile private var timedOut = false
     private val book by lazy { RecordBook(applicationContext) }
     private var task:Thread? = null
+    // Main-thread only. A closing file may outlive its reservation by one network read.
+    private var following:Intent? = null
+    private var destroyed = false
     override fun onBind(intent:Intent?) = null
 
     private fun notify(job:Capture) {
@@ -50,7 +53,20 @@ class RecordService:Service() {
             if (running==null) stopSelf()
             return START_NOT_STICKY
         }
+        return begin(intent)
+    }
+
+    private fun begin(intent:Intent?):Int {
+        val id = intent?.getStringExtra("id")
         val job = id?.let(book::get)
+        val previous = running?.let(book::get)
+        if (job != null && previous != null && job.id!=previous.id &&
+            job.state==Capture.WAITING && job.from>=previous.until &&
+            System.currentTimeMillis() in job.from until job.until &&
+            (following==null || following?.getStringExtra("id")==id)) {
+            following = intent
+            return START_NOT_STICKY
+        }
         if (job == null || job.state != Capture.WAITING || running != null || job.until<=System.currentTimeMillis()) {
             if (job?.state==Capture.WAITING && job.id!=running)
                 book.finish(job.copy(state=Capture.PARTIAL,note="زمان نامعتبر یا تداخل با ضبط دیگر"))
@@ -73,8 +89,13 @@ class RecordService:Service() {
                 android.os.Handler(mainLooper).post {
                     if (running==active.id) {
                         running = null
-                        stopForeground(STOP_FOREGROUND_REMOVE)
-                        stopSelf()
+                        val next = following
+                        following = null
+                        if (next!=null && !timedOut && !destroyed) begin(next)
+                        if (running==null) {
+                            stopForeground(STOP_FOREGROUND_REMOVE)
+                            stopSelf()
+                        }
                     }
                 }
             }
@@ -168,6 +189,9 @@ class RecordService:Service() {
                 runCatching { if (path!=null) path.delete() else DocumentsContract.deleteDocument(contentResolver,destination) }
                 row = row.copy(uri="")
             }
+            if (!completed && !timedOut) android.os.Handler(mainLooper).post {
+                applicationContext.note("ضبط "+job.station+" ناتمام ماند · "+reason)
+            }
             book.finish(row.copy(state=if(completed) Capture.DONE else Capture.PARTIAL,bytes=written,
                 ended=System.currentTimeMillis(),note=if (timedOut) "محدودیت زمان اندروید" else reason))
         }
@@ -180,6 +204,7 @@ class RecordService:Service() {
         stopSelf()
     }
     override fun onDestroy() {
+        destroyed = true
         stopped.set(true)
         super.onDestroy()
     }

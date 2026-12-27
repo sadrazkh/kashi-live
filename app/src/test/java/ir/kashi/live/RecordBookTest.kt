@@ -83,6 +83,44 @@ class RecordBookTest {
         controller.destroy()
     }
 
+    @Test fun adjacentReservationWaitsUntilPreviousFileCloses() {
+        val first = job(System.currentTimeMillis())
+        book.put(first)
+        val controller = Robolectric.buildService(RecordService::class.java).create()
+        val service = controller.get()
+        val entered = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        var transfers = 0
+        service.transfer = { _,out,_,_ ->
+            out.write(ByteArray(188) { 0x47 })
+            if (++transfers==1) {
+                entered.countDown()
+                release.await(10,java.util.concurrent.TimeUnit.SECONDS)
+            }
+            188L
+        }
+        service.onStartCommand(Intent().putExtra("id",first.id),0,1)
+        assertTrue(entered.await(10,java.util.concurrent.TimeUnit.SECONDS))
+        // Simulate the clock reaching the second slot during the first write.
+        val boundary=System.currentTimeMillis()
+        book.put(book.get(first.id)!!.copy(until=boundary))
+        val second=job(boundary)
+        book.put(second)
+        service.onStartCommand(Intent().putExtra("id",second.id),0,2)
+        assertEquals(Capture.WAITING,book.get(second.id)?.state)
+        assertEquals(first.id,RecordService.running)
+        release.countDown()
+        for (i in 0..500) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (RecordService.running==null) break
+            Thread.sleep(5)
+        }
+        assertNull(RecordService.running)
+        assertEquals(2,transfers)
+        assertEquals(188L,book.get(second.id)?.bytes)
+        controller.destroy()
+    }
+
     @Test fun generatedAudioVideoFixtureThroughRecorder() {
         val path = System.getenv("KASHI_TEST_TS")
         org.junit.Assume.assumeTrue(!path.isNullOrBlank())
