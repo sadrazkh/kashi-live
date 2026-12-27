@@ -269,7 +269,7 @@ internal class BrowseScreen(
         val hadPager = previous.hasFocus() || next.hasFocus()
         val searching = input.text.isNotBlank()
         val country = filter.startsWith("country:")
-        val title = if (filter=="air") "شبکه‌های جدول پخش" else if (country) countryName(filter.substringAfter(':')) else tabs[filter]?.text ?: "همهٔ شبکه‌ها"
+        val title = if (country) countryName(filter.substringAfter(':')) else tabs[filter]?.text ?: "همهٔ شبکه‌ها"
         ui.style(countries, country)
         normalTitle = when {
             !searching -> title

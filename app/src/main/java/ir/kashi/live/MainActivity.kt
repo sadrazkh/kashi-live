@@ -189,8 +189,8 @@ class MainActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("term", home.input.text.toString())
         outState.putInt("group",group)
-        outState.putString("filter", if(filter=="air") "" else filter)
-        outState.putInt("page", page)
+        outState.putString("filter",filter)
+        outState.putInt("page", returnToGuide?.page ?: page)
         outState.putBoolean("files", files != null)
         super.onSaveInstanceState(outState)
     }
@@ -199,7 +199,8 @@ class MainActivity : Activity() {
     private var sync: AtomicBoolean? = null
     @Volatile private var timelineRevision = 0
     private var guidePage = emptyList<Channel>()
-    private var airIds = emptyList<String>()
+    private data class ReturnToGuide(val screen: TimelinePanel, val page: Int)
+    private var returnToGuide: ReturnToGuide? = null
     private val tick = object : Runnable {
         override fun run() {
             if (!started) return
@@ -221,6 +222,7 @@ class MainActivity : Activity() {
     private val syncRegion get() = when {
         filter.startsWith("country:") -> filter.substringAfter(':').lowercase()
         filter == "tur" -> "tr"
+        filter in listOf("favorites","recent") -> pageRows.firstOrNull { it.country.length == 2 && !it.langs.contains("fas") }?.country?.lowercase() ?: "fa"
         else -> "fa"
     }
 
@@ -333,11 +335,12 @@ class MainActivity : Activity() {
         val timeline = TimelinePanel(ui,::loadTimeline,{ channel ->
             val index = guidePage.indexOfFirst { it.id == channel.id }
             if (index >= 0) {
-                closePanel()
-                home.input.text.clear()
-                filter = "air"
-                airIds = guidePage.map { it.id }
-                selectionIds = airIds
+                val screen = panel as? TimelinePanel ?: return@TimelinePanel
+                returnToGuide = ReturnToGuide(screen,page)
+                timelineRevision++
+                root.removeView(screen.view)
+                panel = null
+                selectionIds = guidePage.map { it.id }
                 request(0,play=index)
             }
         },{ c,p ->
@@ -375,7 +378,6 @@ class MainActivity : Activity() {
     }
 
     private fun personalIds() = when (filter) {
-        "air" -> airIds
         "favorites" -> library.members(group)
         "recent" -> library.recent.toList()
         else -> null
@@ -402,8 +404,9 @@ class MainActivity : Activity() {
         if (panel == null) keyboard?.suggest(null)
         if (debounce && home.editing) home.doneEditing()
         if (play != null) selectedAt = began
-        val query = home.input.text.toString().trim()
-        val scope = filter
+        val fromTimeline = play != null && returnToGuide != null
+        val query = if (fromTimeline) "" else home.input.text.toString().trim()
+        val scope = if (fromTimeline) "" else filter
         val ids = if (play != null) selectionIds else personalIds()
         pendingPlay = play != null
         val job = Runnable {
@@ -457,11 +460,17 @@ class MainActivity : Activity() {
                     pageRows = batch.rows.take(PAGE)
                     more = batch.rows.size > PAGE
                     home.render(pageRows, filter, page, more, batch.total, library.favorites.toSet(), group)
-                    if (play == null) fillCards()
+                    if (play == null) {
+                        fillCards()
+                        if (!debounce && panel == null && filter in listOf("favorites","recent")) syncData()
+                    }
                     if (panel == null) keyboard?.suggest(pageRows)
                     if (debounce && panel == null) searchMs = SystemClock.elapsedRealtime() - began
                     if (play != null && started && panel == null && keyboard == null) {
-                        val channel = pageRows.getOrNull(play) ?: return@post
+                        val channel = pageRows.getOrNull(play) ?: run {
+                            leavePlayer()
+                            return@post
+                        }
                         selected = play
                         val live = player ?: newPlayer()
                         live.show(channel, batch.streams)
@@ -523,10 +532,21 @@ class MainActivity : Activity() {
         closeQuickList()
         revision++
         pendingPlay = false
-        val screen = player ?: return
+        val screen = player
         player = null
-        screen.close()
-        root.removeView(screen.view)
+        screen?.close()
+        if (screen != null) root.removeView(screen.view)
+        returnToGuide?.let { previous ->
+            returnToGuide = null
+            selectionIds = null
+            val channel = pageRows.getOrNull(selected)?.id
+            panel = previous.screen
+            root.addView(previous.screen.view,FILL,FILL)
+            request(previous.page)
+            previous.screen.resumeFromPlayback(channel)
+            return
+        }
+        if (screen == null) return
         home.view.visibility = View.VISIBLE
         if (started) logos.resume()
         selectionIds = null
@@ -672,9 +692,9 @@ class MainActivity : Activity() {
 
     private fun quickPage(to: Int) {
         val list = quick ?: return
-        val query = home.input.text.toString().trim()
+        val query = if (returnToGuide != null) "" else home.input.text.toString().trim()
         val ids = selectionIds
-        val scope = filter
+        val scope = if (returnToGuide != null) "" else filter
         worker.execute {
             val db = database ?: return@execute
             val rows = runCatching {
@@ -705,7 +725,10 @@ class MainActivity : Activity() {
 
     private fun closePanel() {
         val old = panel ?: return
-        if (old is TimelinePanel) timelineRevision++
+        if (old is TimelinePanel) {
+            timelineRevision++
+            guidePage = emptyList()
+        }
         if (old is FavoritePanel) home.doneEditing()
         updating?.set(true)
         panel = null

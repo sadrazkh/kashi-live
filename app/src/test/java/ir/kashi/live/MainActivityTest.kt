@@ -160,13 +160,17 @@ https://example.org/test.m3u8""")
         waitFor { views().any { it.contentDescription?.startsWith("یادآوری ") == true } }
         views().first { it.contentDescription?.startsWith("یادآوری ") == true }.click()
         assertEquals(1,activity.getSharedPreferences("reminders",0).all.size)
+        views().first { it.contentDescription?.startsWith("لغو یادآوری ") == true }.click()
+        assertEquals(0,activity.getSharedPreferences("reminders",0).all.size)
         assertEquals(0,started)
         button("پاک کردن").click()
         waitFor { views().any { it.contentDescription?.contains("گزارش روز") == true } }
         views().first { it.contentDescription?.contains("گزارش روز") == true }.click()
         waitFor { started == 1 }
         key(KeyEvent.KEYCODE_BACK)
-        waitFor { text("شبکه‌های جدول پخش") != null }
+        waitFor { text("جدول پخش") != null && views().any { it.contentDescription?.contains("گزارش روز") == true } }
+        key(KeyEvent.KEYCODE_BACK)
+        waitFor { text("الان چی پخش می‌شه؟") != null && text("صفحهٔ ۱") != null }
         assertEquals(1,closed)
     }
 

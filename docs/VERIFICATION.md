@@ -1,5 +1,20 @@
 # Kashi Live preview verification
 
+## Version 0.4.0
+
+This is an optimized Android TV preview, version code 4, minimum API 26 and target API 35. It retains the local test signing identity used by 0.3.0. The APK is 1,733,673 bytes, 25,904 bytes larger than the previous test APK. Its SHA-256 is `8c2b40308fa6d0bb4a3286b3c0d3313c41f0dad6b6b87f98d34d2bdb9fd8cd03`.
+
+| Check | Result |
+| --- | --- |
+| Android JVM | 63 passed, zero skipped. Includes the Media3 initialization smoke test, 50 search fixtures, nine guide and broadcaster cases, activity transitions, reminder persistence, logo candidates and static snapshot validation. |
+| Python | Seven catalog tests and four static-feed tests passed. |
+| Direct schedule replay | Using captured regional files and a fixed UTC clock on December 27, 2026, the importer retained 115 programme rows from the Iran file and 912 from Turkey. The separate broadcaster page replay retained 101. Counts are programme entries, and may change or overlap. |
+| Coverage | The checked community Persian schedule was expired. The alternate Iran region file listed three matching stations. Current IRIB schedules were not confirmed. The app excludes expired listings and supports a separate local file. |
+| Offline data publishing | The optional generator produced compressed catalog and logo files from the existing exports. Host tests cover reproducibility, rejected inputs and rollback. The workflow has no configured publishing destination here. |
+| Packaging | Verified signature, signer continuity, ZIP alignment, database, 5,014 logo references and two fonts. Only internet and network-state permissions are declared. |
+
+The [grid](screenshots/now.png) and [timeline](screenshots/timeline.png) use illustrative data rendered by Android views on Robolectric. The real schedule replays used local data saved from network checks. To repeat these optional cases, point `KASHI_TURKEY_EXPORT`, `KASHI_IRAN_EXPORT` and `KASHI_INTL_EXPORT` at the matching XMLTV files and the public schedule page. The previous two export variables still apply. Neither the live TV box nor end-to-end control from a paired phone was available. Physical decoder, power, network and memory checks remain [device work](DEVICE-CHECKS.md).
+
 ## Version 0.3.0
 
 The optimized preview uses version code 3 for Android 8.0 and up. Target API 35. The APK is 1,707,769 bytes, an increase of 91,750 bytes from 0.2.0. SHA-256 is `7f890e58a0437f71775e1d16fc11bbda40a03571b0b0c4a7ee2f36a7b3938ae1`.

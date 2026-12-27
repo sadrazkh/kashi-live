@@ -5,6 +5,7 @@ import org.json.JSONArray
 
 internal class Reminders(context: Context) {
     private val prefs = context.getSharedPreferences("reminders",0)
+    fun active(channel: Channel,p: Programme) = prefs.contains(channel.id + ":" + p.start)
     fun toggle(channel: Channel,p: Programme,now: Long=System.currentTimeMillis()): String {
         val key = channel.id + ":" + p.start
         if (prefs.contains(key)) {

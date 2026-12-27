@@ -28,6 +28,8 @@ internal class TimelinePanel(
     private var rows = emptyList<Pair<Channel,List<Programme>>>()
     private var waiting = false
     private var focusResults = false
+    private val reminders = Reminders(ui.activity.applicationContext)
+    private var hasMore = false
     private val zone = ZoneId.systemDefault()
     private val stamp = DateTimeFormatter.ofPattern("EEEE HH:mm",Locale("fa")).withZone(zone)
     private val time = DateTimeFormatter.ofPattern("HH:mm",Locale.ROOT).withZone(zone)
@@ -84,7 +86,10 @@ internal class TimelinePanel(
             val t = System.currentTimeMillis()
             when {
                 selected == null -> play(channel)
-                selected.start > t -> remind(channel,selected)
+                selected.start > t -> {
+                    remind(channel,selected)
+                    render(rows,hasMore)
+                }
                 selected.end > t -> play(channel)
                 else -> reload()
             }
@@ -125,6 +130,11 @@ internal class TimelinePanel(
     }
 
     override fun focus() { search.requestFocus(); reload() }
+    fun resumeFromPlayback(channelId: String?) {
+        val row = rows.indexOfFirst { it.first.id == channelId }
+        if (row >= 0) buttons[row][0].requestFocus() else search.requestFocus()
+        reload()
+    }
     fun returnToSearch(results:Boolean) {
         focusResults = results && waiting
         if (!results || waiting || rows.isEmpty()) search.requestFocus() else buttons.first().first().requestFocus()
@@ -152,6 +162,7 @@ internal class TimelinePanel(
 
     fun render(items:List<Pair<Channel,List<Programme>>>,more:Boolean) {
         waiting = false
+        hasMore = more
         rows = items.take(5)
         val t = System.currentTimeMillis()
         val at = stamp.format(Instant.ofEpochMilli(start())).faDigits()
@@ -171,16 +182,17 @@ internal class TimelinePanel(
                 val p = entry?.second?.getOrNull(c-1)
                 key.visibility = if (channel != null && (c==0 || p!=null)) View.VISIBLE else View.INVISIBLE
                 val current = p != null && t in p.start until p.end
-                ui.style(key,current)
+                val saved = p != null && channel != null && p.start > t && reminders.active(channel,p)
+                ui.style(key,current || saved)
                 key.text = if (p == null) name else {
                     val whenText = if (current) {
                         val pct = (t-p.start)*100/(p.end-p.start)
                         "اکنون  $pct٪  ·  ${(p.end-t+59999)/60000} دقیقه مانده"
                     } else stamp.format(Instant.ofEpochMilli(p.start))+" – "+time.format(Instant.ofEpochMilli(p.end))
-                    p.title+"\n"+whenText.faDigits()
+                    (if (saved) "✓  " else "") + p.title+"\n"+whenText.faDigits()
                 }
                 key.contentDescription = if (p == null) "پخش $name"
-                    else (if(current) "پخش " else "یادآوری ") + name + "، " + key.text
+                    else (if(current) "پخش " else if(saved) "لغو یادآوری " else "یادآوری ") + name + "، " + key.text
             }
         }
         if (focusResults) returnToSearch(true)
