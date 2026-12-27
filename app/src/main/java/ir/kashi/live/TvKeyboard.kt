@@ -11,7 +11,9 @@ import android.widget.EditText
 
 /** A remote-friendly keyboard for devices without a usable Persian IME. */
 internal class TvKeyboard(
-    private val ui: TvUi, private val target: EditText, private val finish: (Boolean) -> Unit
+    private val ui: TvUi, private val target: EditText,
+    private val onPick: ((Int) -> Unit)? = null,
+    private val finish: (Boolean) -> Unit
 ) {
     private val fa = listOf("۱۲۳۴۵۶۷۸۹۰","ضصثقفغعهخحجچ","شسیبلاتنمکگ","ظطزرذدپوژآء+")
     private val en = listOf("1234567890","qwertyuiop","asdfghjkl","zxcvbnm+-")
@@ -31,7 +33,7 @@ internal class TvKeyboard(
         setPadding(ui.d(20),0,ui.d(20),0)
         background = ui.shape(CARD)
         setOnFocusChangeListener { _, focus -> background = ui.shape(CARD,14,if(focus) GOLD else ACTIVE) }
-        hint = "نام شبکه را بنویسید"
+        hint = target.hint
         showSoftInputOnFocus = false
         filters = arrayOf(InputFilter.LengthFilter(96))
         setText(target.text.toString())
@@ -52,9 +54,40 @@ internal class TvKeyboard(
     }
     private val submit = ui.action("دیدن نتایج",18) { finish(true) }.also { ui.style(it,true) }
 
+    private val picks = List(3) { i ->
+        ui.action("", 16) { onPick?.invoke(i) }.apply { visibility = View.INVISIBLE }
+    }
+    private val notice = ui.label("برای پیشنهاد شبکه، نام آن را بنویسید", 15, color = MUTED)
+        .apply { gravity = Gravity.CENTER }
+
+    fun suggest(channels: List<Channel>?) {
+        if (onPick == null) return
+        val rows = if (field.text.isBlank()) emptyList() else channels
+        notice.text = when {
+            field.text.isBlank() -> "برای پیشنهاد شبکه، نام آن را بنویسید"
+            rows == null -> "در حال جست‌وجو…"
+            else -> "شبکه‌ای پیدا نشد"
+        }
+        notice.visibility = if (rows.isNullOrEmpty()) View.VISIBLE else View.GONE
+        picks.forEachIndexed { i, key ->
+            val c = rows?.getOrNull(i)
+            key.visibility = if (c == null) View.INVISIBLE else View.VISIBLE
+            key.text = c?.let { it.fa.ifBlank { it.name } }.orEmpty()
+            key.contentDescription = "پخش " + key.text
+        }
+    }
+
     init {
-        view.put(ui.label("جست‌وجوی شبکه",23,true),FILL,ui.d(46))
+        view.put(ui.label(if (onPick == null) "جست‌وجوی کشور" else "جست‌وجوی شبکه",23,true),FILL,ui.d(46))
         view.put(field,FILL,ui.d(60),gap=ui.d(6))
+        if (onPick != null) {
+            val row = ui.line()
+            picks.forEachIndexed { i, button -> row.put(button, 0, FILL, 1f, if (i == 0) 0 else ui.d(8)) }
+            view.put(android.widget.FrameLayout(ui.activity).apply {
+                addView(row, FILL, FILL)
+                addView(notice, FILL, FILL)
+            }, FILL, ui.d(46), gap = ui.d(10))
+        }
         view.put(keys,FILL,ui.d(244),gap=ui.d(10))
         val commands = ui.line()
         commands.put(switch,0,FILL,1.1f)

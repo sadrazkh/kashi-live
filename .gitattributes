@@ -6,3 +6,4 @@ gradlew.bat text eol=crlf
 *.jar binary
 *.kt text eol=lf
 *.py text eol=lf
+*.tsv text eol=lf

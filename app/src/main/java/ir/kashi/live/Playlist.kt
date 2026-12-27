@@ -1,0 +1,237 @@
+package ir.kashi.live
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.util.Base64
+import java.io.File
+import java.io.FilterInputStream
+import java.io.InputStream
+import java.io.InterruptedIOException
+import java.net.URI
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+import java.util.Locale
+
+/** Call on a worker. A reader always sees a complete private snapshot. */
+internal class Playlist(context: Context) {
+    private val dir = context.applicationContext.noBackupFilesDir
+    private val file = File(dir, "playlist-v1.db")
+
+    fun installed() = file.isFile
+    fun clear() {
+        synchronized(writer) { Files.deleteIfExists(file.toPath()) }
+    }
+
+    private fun <T> read(block: (SQLiteDatabase) -> T): T? {
+        if (!installed()) return null
+        return SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use(block)
+    }
+
+    fun search(query: String, limit: Int, offset: Int): List<Channel> {
+        require(limit >= 0 && offset >= 0)
+        val key = SearchKey.normalize(query)
+        if (limit == 0 || (key.isEmpty() && query.isNotBlank())) return emptyList()
+        return read { db ->
+            db.rawQuery("SELECT id,name,category FROM item WHERE instr(n,?)>0 OR instr(g,?)>0 " +
+                "ORDER BY rowid LIMIT ? OFFSET ?", arrayOf(key,key,limit.toString(),offset.toString())).use { rows ->
+                buildList {
+                    while (rows.moveToNext()) add(Channel(rows.getString(0), rows.getString(1),
+                        "", "", "", rows.getString(2)))
+                }
+            }
+        }.orEmpty()
+    }
+
+    fun personal(ids: List<String>, query: String): List<Channel> {
+        val local = ids.filter { it.startsWith("m3u:") }
+        val key = SearchKey.normalize(query)
+        if (local.isEmpty() || (key.isEmpty() && query.isNotBlank())) return emptyList()
+        return read { db ->
+            val found = mutableMapOf<String, Channel>()
+            for (chunk in local.chunked(128)) {
+                val marks = chunk.joinToString(",") { "?" }
+                db.rawQuery("SELECT id,name,category FROM item WHERE id IN ($marks) AND " +
+                    "(instr(n,?)>0 OR instr(g,?)>0)", (chunk + key + key).toTypedArray()).use { rows ->
+                    while (rows.moveToNext()) {
+                        val id = rows.getString(0)
+                        found[id] = Channel(id, rows.getString(1), "", "", "", rows.getString(2))
+                    }
+                }
+            }
+            local.mapNotNull(found::get)
+        }.orEmpty()
+    }
+
+    fun channel(id: String): Channel? = personal(listOf(id), "").firstOrNull()
+
+    private fun lookup(id: String, column: String): String? = read { db ->
+        db.rawQuery("SELECT $column FROM item WHERE id=?", arrayOf(id)).use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
+    }
+
+    fun collectGuideIds(ids: MutableSet<String>) {
+        read { db ->
+            db.rawQuery("SELECT guide FROM item WHERE guide <> ''", null).use { cursor ->
+                while (cursor.moveToNext()) ids.add(cursor.getString(0))
+            }
+        }
+    }
+
+    fun guideId(id: String): String? = lookup(id, "guide")?.takeIf { it.isNotBlank() }
+    fun sources(id: String): List<Source> = lookup(id, "url")?.let {
+        listOf(Source(it, "Main", "", ""))
+    }.orEmpty()
+
+    fun replace(input: InputStream, cancelled: () -> Boolean = { false }): Int = synchronized(writer) {
+        fun checkActive() {
+            if (cancelled() || Thread.currentThread().isInterrupted) throw InterruptedIOException()
+        }
+        val tmp = File(dir, "playlist-staging.db")
+        try {
+            val count = input.use {
+                checkActive()
+                SQLiteDatabase.deleteDatabase(tmp)
+                SQLiteDatabase.openOrCreateDatabase(tmp, null).use { db ->
+                    db.disableWriteAheadLogging()
+                    db.execSQL("CREATE TABLE item(id TEXT PRIMARY KEY,name TEXT,category TEXT,guide TEXT," +
+                        "url TEXT,n TEXT,g TEXT)")
+                    db.beginTransaction()
+                    try {
+                        val digest = MessageDigest.getInstance("SHA-256")
+                        db.compileStatement("INSERT OR IGNORE INTO item VALUES(?,?,?,?,?,?,?)").use { insert ->
+                            parse(input, ::checkActive) { name, group, guide, url ->
+                                val bytes = digest.digest(url.toByteArray())
+                                val id = "m3u:" + Base64.encodeToString(bytes, 0, 16,
+                                    Base64.NO_WRAP or Base64.NO_PADDING or Base64.URL_SAFE)
+                                insert.bindString(1, id)
+                                insert.bindString(2, name)
+                                insert.bindString(3, group)
+                                insert.bindString(4, guide)
+                                insert.bindString(5, url)
+                                insert.bindString(6, SearchKey.normalize(name))
+                                insert.bindString(7, SearchKey.normalize(group))
+                                insert.execute()
+                            }
+                        }
+                        val size = db.compileStatement("SELECT count(*) FROM item").use { it.simpleQueryForLong() }
+                        require(size > 0)
+                        db.setTransactionSuccessful()
+                        size.toInt()
+                    } finally {
+                        db.endTransaction()
+                    }
+                }
+            }
+            checkActive()
+            Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            count
+        } finally {
+            SQLiteDatabase.deleteDatabase(tmp)
+        }
+    }
+
+    private companion object {
+        val writer = Any()
+    }
+}
+
+private val attribute = Regex("""(?:^|\s)([\w-]+)\s*=\s*"([^"]*)"""")
+private val unsafeText = Regex("""[\p{Cc}\u202a-\u202e\u2066-\u2069]|://""")
+private val hostName = Regex("""(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}""")
+private val unsafeZones = setOf("localhost", "local", "internal", "lan", "home", "onion", "arpa", "invalid")
+private val manifestPath = Regex("""/[a-z0-9_./~-]+\.(?:m3u8|mpd)""")
+private val privatePath = Regex("""token|secret|password|signature|auth|hdnts|hdnea|[a-z0-9]{64,}|^/live/[^/]+/[^/]+/[0-9]+\.""")
+private val privateAttributes = Regex("""(?i)(?:user-?agent|referr?er|cookie|header|authorization|password|token)\s*=""")
+
+private fun publicHost(url: String): String? {
+    if (url.length !in 10..1024 || !url.startsWith("https://")) return null
+    val uri = runCatching { URI(url) }.getOrNull() ?: return null
+    val host = uri.host?.lowercase(Locale.ROOT) ?: return null
+    if (host.length > 253 || !hostName.matches(host) || host.substringAfterLast('.') in unsafeZones ||
+        uri.port !in setOf(-1,443) || uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null) return null
+    val path = uri.rawPath.lowercase(Locale.ROOT)
+    if (!manifestPath.matches(path) || privatePath.containsMatchIn(path) ||
+        path.split('/').any { it == "." || it == ".." }) return null
+    return host
+}
+
+private fun parse(input: InputStream, checkActive: () -> Unit,
+                  emit: (String, String, String, String) -> Unit) {
+    val limited = object : FilterInputStream(input) {
+        private var remaining = 4 * 1024 * 1024
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            checkActive()
+            val n = super.read(b, off, len)
+            if (n > 0) remaining -= n
+            require(remaining >= 0)
+            return n
+        }
+    }
+    val reader = java.io.InputStreamReader(limited, Charsets.UTF_8.newDecoder()).buffered()
+    var title: String? = null
+    var group = ""
+    var guide = ""
+    var skip = false
+    var entries = 0
+    var lines = 0
+    val buffer = StringBuilder()
+    while (true) {
+        checkActive()
+        buffer.setLength(0)
+        var c: Int
+        while (true) {
+            c = reader.read()
+            if (c == -1 || c == 10 || c == 13) break
+            require(buffer.length < 4096)
+            buffer.append(c.toChar())
+        }
+        val line = buffer.toString().removePrefix("\uFEFF").trim()
+        if (line.isEmpty()) {
+            if (c == -1) break
+            continue
+        }
+        require(++lines <= 40_000)
+        when {
+            line.startsWith("#EXT-X-", true) -> error("HLS media manifests are not playlists of channels")
+            line.startsWith("#EXTM3U", true) -> require(lines == 1)
+            line.startsWith("#EXTINF:", true) -> {
+                require(title == null)
+                var quoted = false
+                val comma = line.indexOfFirst {
+                    if (it == '"') quoted = !quoted
+                    it == ',' && !quoted
+                }
+                require(comma > 0)
+                val fields = line.substring(0, comma)
+                val attrs = attribute.findAll(fields).associate {
+                    it.groupValues[1].lowercase(Locale.ROOT) to it.groupValues[2].trim()
+                }
+                title = line.substring(comma + 1).trim().ifBlank { attrs["tvg-name"].orEmpty() }
+                group = attrs["group-title"].orEmpty()
+                guide = attrs["tvg-id"].orEmpty()
+                skip = skip || privateAttributes.containsMatchIn(fields)
+            }
+            line.startsWith("#EXTGRP:", true) -> group = line.substringAfter(':').trim()
+            line.startsWith("#") -> {
+                if (line.startsWith("#EXT", true) || line.startsWith("#KODI", true) ||
+                    privateAttributes.containsMatchIn(line)) skip = true
+            }
+            else -> {
+                require(++entries <= 10_000)
+                val host = publicHost(line)
+                if (!skip && host != null) {
+                    val name = title?.ifBlank { host } ?: host
+                    if (name.length <= 160 && group.length <= 100 && guide.length <= 160 &&
+                        !unsafeText.containsMatchIn(name + group + guide)) emit(name, group, guide, line)
+                }
+                title = null
+                group = ""
+                guide = ""
+                skip = false
+            }
+        }
+    }
+    require(title == null)
+}

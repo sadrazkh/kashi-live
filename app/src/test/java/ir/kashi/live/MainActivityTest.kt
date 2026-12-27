@@ -93,6 +93,52 @@ class MainActivityTest {
         controller.destroy()
     }
 
+    @Test fun personalChannelSurvivesFavoritesAndOffersLiveScheduleWithoutRestart() {
+        button("تنظیمات").click()
+        button("فهرست و جدول پخش").click()
+        fun import(kind: FileKind, data: String) {
+            val uri = android.net.Uri.parse("content://example.org/fixture/" + kind.code)
+            shadowOf(activity.contentResolver).registerInputStream(uri, data.byteInputStream())
+            org.robolectric.util.ReflectionHelpers.callInstanceMethod<Unit>(
+                activity,"onActivityResult",
+                org.robolectric.util.ReflectionHelpers.ClassParameter.from(Int::class.javaPrimitiveType,kind.code),
+                org.robolectric.util.ReflectionHelpers.ClassParameter.from(Int::class.javaPrimitiveType,android.app.Activity.RESULT_OK),
+                org.robolectric.util.ReflectionHelpers.ClassParameter.from(android.content.Intent::class.java,android.content.Intent().setData(uri)))
+        }
+        import(FileKind.PLAYLIST, """#EXTM3U
+#EXTINF:-1 tvg-id="BoxSpecial.ir" group-title="خبری",شبکه شخصی
+https://example.org/test.m3u8""")
+        waitFor { text("۱ شبکه به «فهرست من» وارد شد.") != null }
+        val fmt = java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss",java.util.Locale.US)
+            .withZone(java.time.ZoneOffset.UTC)
+        val now = java.time.Instant.now()
+        import(FileKind.GUIDE, """<tv><programme channel="BoxSpecial.ir"
+            start="${fmt.format(now.minusSeconds(600))}" stop="${fmt.format(now.plusSeconds(3600))}">
+            <title>خبر آزمایشی</title></programme></tv>""")
+        waitFor { text("۱ برنامه ذخیره شد.") != null }
+        key(KeyEvent.KEYCODE_BACK)
+        key(KeyEvent.KEYCODE_BACK)
+        button("فهرست من").click()
+        waitFor { text("شبکه شخصی") != null }
+        views().first { it.contentDescription?.startsWith("شبکه شخصی") == true }.click()
+        waitFor { started == 1 }
+        key(KeyEvent.KEYCODE_INFO)
+        waitFor { views().filterIsInstance<TextView>().any { it.text.startsWith("اکنون") && it.text.contains("خبر آزمایشی") } }
+        key(KeyEvent.KEYCODE_BACK)
+        assertEquals(0,closed)
+        views().first { it.contentDescription == "نمایش کنترل پخش" }.click()
+        button("جدول پخش").click()
+        waitFor { views().filterIsInstance<TextView>().any { it.text.contains("خبر آزمایشی") } }
+        button("بستن").click()
+        views().first { it.contentDescription == "نمایش کنترل پخش" }.click()
+        button("☆  افزودن به علاقه‌ها").click()
+        button("فهرست").click()
+        button("علاقه‌مندی‌ها").click()
+        waitFor { text("شبکه شخصی") != null && button("علاقه‌مندی‌ها").isSelected }
+        assertEquals(1, started)
+        assertEquals(1, closed)
+    }
+
     @Test fun phoneInputToPlaybackAndBackRestoresTheSelectedCard() {
         send("wrong query")
         send("ایران اینترنشنال")
@@ -112,6 +158,22 @@ class MainActivityTest {
         waitFor { text("ایران اینترنشنال") != null && text("صفحهٔ ۱") != null }
         assertEquals(listOf("IranInternational.uk"),Library(activity).recent)
         assertEquals(listOf("IranInternational.uk"),Library(activity).favorites)
+    }
+
+    @Test fun suggestionsChangeAsYouTypeAndStartTheMatchingChannel() {
+        key(KeyEvent.KEYCODE_DPAD_CENTER)
+        for (letter in "نسیم") button(letter.toString()).click()
+        waitFor { views().any { it.contentDescription?.let { d -> d.startsWith("پخش ") && d.contains("نسیم") } == true } }
+        val old = views().first { it.contentDescription?.startsWith("پخش ") == true }
+        button("پاک کردن").click()
+        assertFalse(old.isShown)
+        for (letter in "ورزش") button(letter.toString()).click()
+        waitFor { views().any { it.contentDescription?.let { d -> d.startsWith("پخش ") && d.contains("ورزش") } == true } }
+        views().first { it.contentDescription?.let { d -> d.startsWith("پخش ") && d.contains("ورزش") } == true }.click()
+        waitFor { started == 1 }
+        key(KeyEvent.KEYCODE_BACK)
+        assertEquals("ورزش", editor().text.toString())
+        assertTrue(activity.window.decorView.findFocus()?.contentDescription?.contains("ورزش") == true)
     }
 
     @Test fun keyboardCanSearchAndNavigatePagesWithNoIme() {
@@ -199,6 +261,31 @@ class MainActivityTest {
         assertTrue(Library(activity).recent.isEmpty())
         button("بازگشت").click()
         assertNotNull(text("همهٔ شبکه‌ها"))
+    }
+
+    @Test fun organizeFavoritesWithRemoteAndReadPersistedGroup() {
+        for (i in 0..1) {
+            views().filter { it.contentDescription?.contains("، ") == true && it.isClickable }.elementAt(i).click()
+            waitFor { started == i+1 }
+            views().first { it.contentDescription == "نمایش کنترل پخش" }.click()
+            button("☆  افزودن به علاقه‌ها").click()
+            button("فهرست").click()
+        }
+        val order = Library(activity).favorites
+        assertEquals(2,order.size)
+        button("علاقه‌مندی‌ها").click()
+        waitFor { text("چیدمان") != null }
+        button("چیدمان").click()
+        activity.window.decorView.findFocus()!!.click()
+        button("یک ردیف پایین‌تر").click()
+        assertEquals(order.reversed(),Library(activity).favorites)
+        button("گروه ۱").click()
+        assertEquals(listOf(order.first()), Library(activity).members(1))
+        waitFor { text("همهٔ علاقه‌ها") != null }
+        button("همهٔ علاقه‌ها").click()
+        waitFor { text("گروه ۱") != null && text("بی‌بی‌سی فارسی") != null }
+        assertNull(text("ایران اینترنشنال"))
+        assertEquals(2,started)
     }
 
     @Test fun nextChannelCrossesPageWithoutCreatingAnotherSession() {

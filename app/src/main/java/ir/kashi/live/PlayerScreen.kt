@@ -23,6 +23,7 @@ internal class PlayerScreen(
     internal var engineFactory: (SurfaceView, (String) -> Unit, (Boolean) -> Unit) -> LiveEngine =
         { surface, status, playing -> Playback(ui.activity, surface, status, playing) }
 
+    var schedule: ((Channel) -> Unit)? = null
     private var engine: LiveEngine? = null
     private var closed = false
     private var channel: Channel? = null
@@ -116,6 +117,7 @@ internal class PlayerScreen(
             put(badge, ui.d(58), ui.d(30))
             put(title, 0, FILL, 3f, ui.d(12))
             put(detail, 0, FILL, 2f, ui.d(12))
+            put(button("جدول پخش") { channel?.let { schedule?.invoke(it) } }, ui.d(112),ui.d(40),gap=ui.d(8))
             put(button("مرور شبکه‌ها") { browseWhilePlaying?.invoke() }, ui.d(140),ui.d(40),gap=ui.d(12))
         }
         panel.put(header, FILL, ui.d(48))
@@ -387,6 +389,7 @@ internal class PlayerScreen(
         val hidden = panel.visibility != View.VISIBLE
         if (event.action == KeyEvent.ACTION_DOWN) resetTimer()
         val action: () -> Unit = when (event.keyCode) {
+            KeyEvent.KEYCODE_INFO -> ({ channel?.let { schedule?.invoke(it) } })
             KeyEvent.KEYCODE_GUIDE, KeyEvent.KEYCODE_MENU -> ({ browseWhilePlaying?.invoke() })
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE -> ({ engine?.toggle() })
             KeyEvent.KEYCODE_MEDIA_PLAY -> ({ if (!playing) engine?.toggle() })

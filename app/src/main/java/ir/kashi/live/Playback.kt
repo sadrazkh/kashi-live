@@ -74,6 +74,7 @@ internal class Recovery(input: List<Source>) {
     private var repeated = false
     private var deadline: Long? = null
     val current get() = if (options.isEmpty()) null else options[(start + offset) % options.size]
+    val hasAlternatives get() = options.size > 1
 
     fun ready() { deadline = null }
 
@@ -119,6 +120,7 @@ internal class Playback(
     private val onPlaying: (Boolean) -> Unit
 ) : LiveEngine {
     private val handler = Handler(Looper.getMainLooper())
+    private val health = SourceHealth(context)
     private val network = context.getSystemService(ConnectivityManager::class.java)
     private val player = ExoPlayer.Builder(context)
         .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultHttpDataSource.Factory()
@@ -371,7 +373,7 @@ internal class Playback(
                 val transient = error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
                     error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ||
                     error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW
-                fail(transient)
+                fail(transient, error.errorCode)
             }
         }
         listener = events
@@ -406,15 +408,23 @@ internal class Playback(
                 buffering = false
                 recovery.ready()
                 publish(PlaybackState.STATE_PLAYING, "")
-                later(10_000) { recovery.stable() }
+                later(10_000) {
+                    if (player.isPlaying && frame) {
+                        recovery.stable()
+                        if (recovery.hasAlternatives) recovery.current?.let(health::stable)
+                    }
+                }
             }
             else -> waitForVideo()
         }
     }
 
-    private fun fail(transient: Boolean) {
+    private fun fail(transient: Boolean, errorCode: Int? = null) {
         cancelAttempt()
         if (offline()) return waitForConnection()
+        if (errorCode != null && recovery.hasAlternatives) {
+            recovery.current?.let { health.failed(it, errorCode) }
+        }
         if (!recovery.advance(SystemClock.elapsedRealtime(), transient)) {
             stopWithError("پخش این شبکه ممکن نشد. دوباره تلاش کنید یا شبکه را عوض کنید.")
             return

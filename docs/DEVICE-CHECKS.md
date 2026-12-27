@@ -24,6 +24,15 @@ Keep the installed Kashi TV version unchanged. Record box model, Android version
 5. Disable history, play a channel until the first picture and check that no new entry appears. Cancel clearing history once, then confirm. Verify that favorites remain. Compare the local search and first-picture times against an external timer.
 6. Run **تازه‌سازی لینک‌ها** on a connected box. A successful check may report zero changes. Interrupt another download and verify that the previous data remains usable. Reset to the packaged links, reopen offline and search again.
 
+## Version 0.3 on the box
+
+1. Upgrade from 0.2.0 and check previously saved channels. Type **نسیم** using the built-in keyboard, change it quickly to **ورزش**, then play a suggestion using the phone and repeat with a D-pad. Back should restore the last search.
+2. Enable logos on a metered test connection. Check placeholders while offline, rapid page changes, reusing cached images, disabling artwork and leaving the app while an image is loading. Confirm the previous channel's artwork never appears on a new card.
+3. Import a small permitted M3U file through the system picker. Search **فهرست من** by title and group. Play an entry, favorite it and confirm it survives a restart. Try replacing the file with a malformed one. Check the previous data remains available. Check cancellation and confirmed deletion independently.
+4. Import a current XMLTV file for one bundled and one personal channel. Compare the displayed time and current programme with the provider. Use Info, the schedule button, Back and paging. Observe an actual programme change. Repeat offline with a saved schedule.
+5. Reorder several favorites and assign a channel to each group. Cycle the group button, switch pages and reopen the app. Verify group membership and relative order. An edit action should never start playback.
+6. Follow the [source selection checks](SOURCES.md) with a channel that has multiple links in the same language and edition. Verify manual selection and recovery with history enabled and disabled.
+
 ## Short stress pass
 
 - Open several direct streams on the actual network. Check picture, audio, aspect ratio, start latency and A/V sync. Track inaccessible sources separately from successful starts.

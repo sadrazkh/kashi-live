@@ -39,7 +39,8 @@ class RenderingTest {
                 browse.focusCard(0)
                 render(frame, "search")
             }
-            val keyboard = TvKeyboard(ui, browse.input) {}
+            val keyboard = TvKeyboard(ui, browse.input, {}) {}
+            Catalog(activity).use { keyboard.suggest(it.search("ایران", "", 3)) }
             frame.addView(keyboard.view, FILL, FILL)
             keyboard.focusFirst()
             render(frame, "keyboard")
@@ -55,12 +56,35 @@ class RenderingTest {
             settings.focus()
             render(frame,"settings")
             frame.removeAllViews()
+            val files = ImportPanel(ui, {}, {}, {}, {})
+            frame.addView(files.view, FILL, FILL)
+            files.display(false, true, false, "")
+            files.focus()
+            render(frame, "imports")
+            frame.removeAllViews()
             val rows = Catalog(activity).use { it.search("","",8) }
             val overlay = QuickList(ui,rows.first().id,{},{_,_->},{})
             frame.setBackgroundColor(0xff15101e.toInt())
             frame.addView(overlay.view,FILL,FILL)
             overlay.render(0,rows,true)
             render(frame,"quick-list")
+            frame.removeAllViews()
+            val saved = Library(activity)
+            rows.take(4).forEach { saved.toggle(it) }
+            saved.group(rows.first().id,2)
+            val arrangement = FavoritePanel(ui,saved,rows.first(),0) {}
+            frame.addView(arrangement.view,FILL,FILL)
+            arrangement.focus()
+            render(frame,"favorites")
+            frame.removeAllViews()
+            val guide = SchedulePanel(ui,rows.first()) {}
+            frame.addView(guide.view,FILL,FILL)
+            val now = java.time.LocalDateTime.of(2026,6,7,18,10).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            val start = now - 600000L
+            guide.render(listOf("خبر عصرگاهی", "گفت‌وگوی ویژه", "ورزش", "جهان امروز", "مستند", "مرور مطبوعات", "خبر شبانگاهی")
+                .mapIndexed { i, title -> Programme(title, start+i*1800000L, start+(i+1)*1800000L) },true,now)
+            guide.focus()
+            render(frame,"schedule")
         } finally {
             controller.pause().stop().destroy()
         }

@@ -142,8 +142,11 @@ internal class CountryPanel(
 
 internal class SettingsPanel(
     private val ui: TvUi, private val library: Library, stats: String,
-    private val refresh: (Boolean) -> Unit, dismiss: () -> Unit
+    private val refresh: (Boolean) -> Unit, dismiss: () -> Unit,
+    private val extras: () -> Unit = {}
 ): Panel {
+    private val files = ui.action("فهرست و جدول پخش",16,extras)
+    fun focusFiles() { files.requestFocus() }
     private val status = ui.label("در حال خواندن وضعیت…",15,color=MUTED).apply {
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         setSingleLine(false)
@@ -172,7 +175,8 @@ internal class SettingsPanel(
         setPadding(ui.d(70),ui.d(20),ui.d(70),ui.d(20))
         put(ui.line().apply {
             put(ui.label("تنظیمات کاشی لایو",25,true),0,FILL,1f)
-            put(ui.action("بازگشت",16,dismiss),ui.d(108),FILL)
+            put(files,ui.d(195),FILL)
+            put(ui.action("بازگشت",16,dismiss),ui.d(108),FILL,gap=ui.d(10))
         },FILL,ui.d(45))
         put(ui.label("منابع پخش",19,true,GOLD),FILL,ui.d(42),gap=ui.d(8))
         put(ui.label("برای به‌روز کردن نشانی پخش شبکه‌های موجود، فهرست عمومی از اینترنت دریافت می‌شود.",15,color=MUTED),FILL,ui.d(32))
@@ -192,7 +196,18 @@ internal class SettingsPanel(
             setPadding(ui.d(16),0,ui.d(16),0)
             background = ui.shape(CARD)
         },FILL,ui.d(50))
-        put(ui.label("نسخهٔ ۰٫۲٫۰     ·     جست‌وجو روی همین دستگاه انجام می‌شود.",14,color=MUTED),FILL,ui.d(40))
+        put(ui.line().apply {
+            val switch = ui.action("", 15) {}
+            fun label() { switch.text = if (library.logos) "لوگوها روشن‌اند" else "لوگوها خاموش‌اند" }
+            label()
+            switch.setOnClickListener {
+                library.logos = !library.logos
+                label()
+            }
+            put(switch,ui.d(196),FILL)
+            put(ui.label("لوگوی شبکه‌های روی صفحه از اینترنت دریافت و روی دستگاه ذخیره می‌شود.",14,color=MUTED),0,FILL,1f,ui.d(16))
+        },FILL,ui.d(44),gap=ui.d(10))
+        put(ui.label("نسخهٔ ۰٫۳٫۰     ·     جست‌وجو روی همین دستگاه انجام می‌شود.",14,color=MUTED),FILL,ui.d(40))
     }
     init {
         updateHistory()

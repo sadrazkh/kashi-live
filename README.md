@@ -12,6 +12,17 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.3 highlights
+
+- Enter a name on the TV keyboard to see up to three suggestions. Press Up from the number row and select a suggestion to start playback. **دیدن نتایج** still opens the full results. The existing phone text field updates the grid as you type.
+- In **تنظیمات**, enable **لوگوها** for on-demand [channel artwork](docs/LOGOS.md). This is optional and off by default. Requests go directly to image hosts. The app bundles 4,916 references and displays initials when no image is available.
+- Open **تنظیمات** → **فهرست و جدول پخش** to import a personal [M3U playlist](docs/PLAYLIST.md) or a recent [XMLTV guide](docs/GUIDE.md) through the Android file picker. Open **فهرست من** to search personal channels and group names. Imports work without an account. A supported system file picker is required.
+- During playback, press Info or select **جدول پخش** for up to 12 current and upcoming programmes. Guide data comes from your file. Import your playlist before the guide to include its custom channel IDs.
+- In **علاقه‌مندی‌ها**, choose **چیدمان**, select a card and move it or assign it to one of three groups. Select **همهٔ علاقه‌ها** repeatedly to cycle through groups. Group membership and order are local.
+- With history enabled, the player [learns which sources worked](docs/SOURCES.md) within the selected language and edition. Manual selection remains available. Clearing or disabling history resets this learning.
+
+[Programme guide with sample data](docs/screenshots/schedule.png) · [File imports](docs/screenshots/imports.png) · [Organize favorites](docs/screenshots/favorites.png)
+
 ## Version 0.2 highlights
 
 - Type **اخبار انگلیسی**, **ورزشی فارسی**, **ترکیه ورزشی**, **فیلم فارسی** or **France 24 Arabic**. The search engine understands channel aliases, languages, genres and countries. A language request also moves matching sources to the front. Full channel names take precedence over inferred filters.

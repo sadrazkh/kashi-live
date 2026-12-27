@@ -16,10 +16,16 @@ Implemented in 0.2.0. A localized, paginated country selector separates broadcas
 
 The settings screen supports local metrics, history controls, a user-initiated source refresh and a return to packaged links. Updates use owner-initiated HTTPS download and validation against the existing channel and origin set. No custom sync backend is required.
 
+## Phase 3 — personal lists, schedules and source reliability
+
+Implemented in 0.3.0. Use the existing local query results for three keyboard suggestions. Download artwork for visible cards only when enabled. Favor sources that played reliably on this device within the same language and edition. Keep history controls authoritative. Allow user-provided XMLTV guides and M3U playlists, bounded imports, three favorite groups and reordering. The app can continue playing while the viewer reads a schedule.
+
+This version adds no runtime library, startup task, storage permission, pairing service or dedicated backend. The launcher starts Live by package and supplies no theme identifier. Keep the existing palette until a compatible interface becomes available. The original launcher stays unchanged.
+
 ## Subsequent work
 
 1. Test with the actual box, paired phone and network. Measure decoder memory, latency, remote-key behavior and link availability. Capture any device-specific layout issues.
-2. Evaluate expanded publisher-approved channel coverage, an externally signed full catalog, optional personal playlists and guide data with appropriate rights.
+2. Evaluate expanded publisher-approved channel coverage, an externally signed full catalog, and a licensed source of automatically updated programme data.
 3. Gather independent multilingual query examples and improve aliases without breaking number handling or name precedence. Explore optional theme synchronization when the launcher can provide a theme ID.
 4. Keep a phone layout and other distribution targets separate from the TV milestones.
 

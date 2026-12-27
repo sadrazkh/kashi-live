@@ -1,5 +1,23 @@
 # Kashi Live preview verification
 
+## Version 0.3.0
+
+The optimized preview uses version code 3 for Android 8.0 and up. Target API 35. The APK is 1,707,769 bytes, an increase of 91,750 bytes from 0.2.0. SHA-256 is `7f890e58a0437f71775e1d16fc11bbda40a03571b0b0c4a7ee2f36a7b3938ae1`.
+
+| Check | Result |
+| --- | --- |
+| Android JVM | 50 tests passed with zero errors, failures or skipped tests. The two optional export replays ran with local input files. |
+| Packaging | Verified signature and identical test certificate to 0.2.0, ZIP alignment, archive integrity, packaged catalog, logo references and both bundled fonts. Only internet and network-state permissions are declared. |
+| Catalog and index | Seven Python checks passed. All 4,916 logo references resolve to allowed URL shapes. Directory counts are unchanged. |
+| Search and personal lists | Tested direct launch from changing keyboard suggestions, custom M3U search and matching by group, private favorites, reordering and group selection. |
+| Schedule | Replayed 1,199 programmes from a historical XMLTV snapshot at a fixed test time. A separate test imports a synthetic playlist and guide through the activity result handler, then checks the matching programme during simulated playback. The [schedule screenshot](screenshots/schedule.png) uses illustrative titles. |
+| Manifest check | Twelve of twelve sampled priority links returned HTTP 200 and the HLS header on this host. Nine required a same-provider HTTPS redirect. No media segments were requested. |
+| Source reliability | Tested order, persistence, expiry, history controls and failure classification. Recovery and player controls use simulated playback. The Media3 smoke test opens and closes a real engine without a stream. |
+
+The optional network command `python -B tools/check_manifests.py` requests the top-ranked playlist of twelve Persian channels. Each provider can see the development machine's network address. This command runs separately from offline tests. The public stream-directory replay and historical XMLTV replay use `KASHI_STREAM_EXPORT` and `KASHI_GUIDE_EXPORT`. Both tests skip when their input files are unavailable.
+
+No physical box or paired phone was available. [Device checks](DEVICE-CHECKS.md) cover codec output, actual remote delivery, file-picker support, network performance, memory, regional availability and upgrade behavior. The launcher code inspected here starts the ordinary TV intent without a theme value. The Kashi TV source was left unchanged.
+
 ## Version 0.2.0
 
 The optimized APK has version code 2, minimum API 26 and target API 35. The APK is 1,616,019 bytes. Its SHA-256 is `eb97e9218ae498c0cbde58775277f476a91528430f3bf37daae06f78b75f298e`.

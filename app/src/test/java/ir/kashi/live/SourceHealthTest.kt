@@ -1,0 +1,103 @@
+package ir.kashi.live
+
+import android.content.Context
+import androidx.media3.common.PlaybackException
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class SourceHealthTest {
+    private val app get() = RuntimeEnvironment.getApplication()
+    private val data get() = app.getSharedPreferences("source_health", Context.MODE_PRIVATE)
+    private val first = Source("https://a.example/live.m3u8", "main", "fas", "720p")
+    private val second = first.copy(url = "https://b.example/live.mpd")
+    private val base = listOf(first, second)
+    private var time = 1_800_000_000_000L
+    private val health by lazy { SourceHealth(app) { time } }
+
+    @Before fun reset() {
+        health.clear()
+        app.getSharedPreferences("library", Context.MODE_PRIVATE).edit().putBoolean("remember", true).apply()
+    }
+
+    @Test fun stableStartSurvivesReopeningAndRespectsLanguageEditionAndManualOverride() {
+        val english = second.copy(lang = "eng")
+        val local = second.copy(feed = "local")
+        val mixed = listOf(first, english, local, second)
+        health.stable(second)
+        time++
+        health.stable(english)
+        health.stable(local)
+        val reopened = SourceHealth(app) { time }
+        val ranked = reopened.order(mixed)
+        assertEquals(listOf(second, english, local, first), ranked)
+        assertEquals(second, Recovery(ranked).current)
+        val explicit = Recovery(listOf(first) + (ranked - first))
+        assertEquals(first, explicit.current)
+        assertTrue(explicit.advance(1, false))
+        assertEquals(second, explicit.current)
+        assertFalse(explicit.advance(2, false))
+        time += 86_400_000L
+        assertEquals(mixed, reopened.order(mixed))
+    }
+
+    @Test fun endpointFailureCoolsDownAndExpiresWithoutRemovingSources() {
+        health.failed(first, PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS)
+        assertEquals(base.reversed(), health.order(base))
+        time += 300_000
+        assertEquals(base, health.order(base))
+        health.failed(first, PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED)
+        assertEquals(base.reversed(), health.order(base))
+        health.stable(first)
+        assertEquals(base, health.order(base))
+        val single = listOf(first)
+        assertSame(single, health.order(single))
+    }
+
+    @Test fun networkClockAndDecoderEventsDoNotDemoteSources() {
+        for (code in listOf(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+            PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW, PlaybackException.ERROR_CODE_DECODING_FAILED)) {
+            health.failed(first, code)
+        }
+        assertTrue(data.all.isEmpty())
+        health.stable(second)
+        time -= 1_000
+        assertEquals(base, health.order(base))
+        assertFalse(Recovery(listOf(first, first, second.copy(lang = "ara"))).hasAlternatives)
+    }
+
+    @Test fun storageIsBoundedAndContainsNoUrls() {
+        repeat(103) {
+            time++
+            health.stable(first.copy(url = first.url + "?secret=" + it))
+        }
+        assertEquals(96, data.all.size)
+        assertTrue(data.all.keys.all { it.length == 22 && !it.contains("secret") && !it.contains("https:") })
+        assertTrue(data.all.values.all { it is Long })
+    }
+
+    @Test fun disablingOrClearingHistoryDiscardsLearning() {
+        val library = Library(app)
+        health.stable(second)
+        library.clearRecent()
+        assertTrue(data.all.isEmpty())
+        health.stable(second)
+        library.remember = false
+        health.stable(second)
+        health.failed(first, PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS)
+        assertTrue(data.all.isEmpty())
+        assertEquals(base, health.order(base))
+        library.remember = true
+        assertEquals(base, health.order(base))
+    }
+}

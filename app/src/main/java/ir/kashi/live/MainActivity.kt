@@ -22,6 +22,10 @@ private const val PAGE = 8
 /** The catalog can be replaced without overwriting viewer data. No account or background service. */
 internal class Library(context: Context) {
     private val prefs = context.getSharedPreferences("library", Context.MODE_PRIVATE)
+    private val health = SourceHealth(context)
+    var logos: Boolean
+        get() = prefs.getBoolean("logos", false)
+        set(value) { prefs.edit().putBoolean("logos",value).apply() }
     private fun load(key: String) = runCatching {
         val array = JSONArray(prefs.getString(key, "[]") ?: "[]")
         MutableList(array.length()) { array.getString(it) }
@@ -30,8 +34,42 @@ internal class Library(context: Context) {
     val recent = load("recent")
     var remember: Boolean
         get() = prefs.getBoolean("remember", true)
-        set(value) { prefs.edit().putBoolean("remember",value).apply() }
+        set(value) {
+            prefs.edit().putBoolean("remember",value).apply()
+            if (!value) health.clear()
+        }
+    fun groupOf(id: String) = prefs.getInt("folder:$id",0).coerceIn(folders.indices)
+
+    fun members(group: Int) = if (group == 0) favorites.toList() else favorites.filter { groupOf(it) == group }
+
+    fun group(id: String, group: Int) {
+        require(group in folders.indices)
+        if (group == 0) prefs.edit().remove("folder:$id").apply()
+        else if (id in favorites) prefs.edit().putInt("folder:$id",group).apply()
+    }
+
+    fun move(id: String, group: Int, step: Int) {
+        val ordered = members(group)
+        val index = ordered.indexOf(id)
+        if (index < 0) return
+        val to = (index + step).coerceIn(ordered.indices)
+        if (index == to) return
+        val target = favorites.indexOf(ordered[to])
+        favorites.remove(id)
+        favorites.add(target,id)
+        save("favorites",favorites)
+    }
+
+    fun clearLocal() {
+        val edit = prefs.edit()
+        favorites.filter { it.startsWith("m3u:") }.forEach { edit.remove("folder:$it") }
+        edit.apply()
+        for ((key, items) in listOf("favorites" to favorites,"recent" to recent)) {
+            if (items.removeAll { it.startsWith("m3u:") }) save(key,items)
+        }
+    }
     fun clearRecent() {
+        health.clear()
         recent.clear()
         save("recent", recent)
     }
@@ -40,7 +78,7 @@ internal class Library(context: Context) {
     }
     fun toggle(channel: Channel): Boolean {
         val added = !favorites.remove(channel.id)
-        if (added) favorites.add(0, channel.id)
+        if (added) favorites.add(0, channel.id) else group(channel.id,0)
         save("favorites", favorites)
         return added
     }
@@ -57,6 +95,7 @@ class MainActivity : Activity() {
     private lateinit var ui: TvUi
     private lateinit var root: FrameLayout
     private lateinit var home: BrowseScreen
+    private lateinit var logos: LogoLoader
     private lateinit var library: Library
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -72,6 +111,7 @@ class MainActivity : Activity() {
     private var starts = 0
     private var resultPending = false
     private var count = 0
+    private var group = 0
     private var filter = ""
     private var page = 0
     private var pageRows = emptyList<Channel>()
@@ -79,6 +119,12 @@ class MainActivity : Activity() {
     private var selected = 0
     private var keyboard: TvKeyboard? = null
     private var player: PlayerScreen? = null
+    private val playlist by lazy { Playlist(applicationContext) }
+    private val guide by lazy { Guide(applicationContext) }
+    private var sheet: SchedulePanel? = null
+    private var scheduleUpdate: Runnable? = null
+    private var files: ImportPanel? = null
+    private var importing: AtomicBoolean? = null
     private var quick: QuickList? = null
     private var selectionIds: List<String>? = null
     @Volatile private var revision = 0
@@ -91,6 +137,7 @@ class MainActivity : Activity() {
         super.onCreate(state)
         ui = TvUi(this)
         library = Library(this)
+        logos = LogoLoader(applicationContext).apply { enabled = library.logos }
         root = FrameLayout(this).apply {
             setBackgroundColor(BG)
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -98,21 +145,30 @@ class MainActivity : Activity() {
         home = BrowseScreen(ui, onQuery = {
             if (ready) request(0, debounce = true)
         }, onFilter = {
+            home.doneEditing()
+            group = 0
             filter = it
             request(0)
         }, onPage = { direction -> movePage(direction) },
             onPlay = { index -> activate(index) }, onKeyboard = { openKeyboard() },
-            onCountries = ::openCountries, onSettings = ::openSettings,
+            onGroup = {
+                if (filter == "favorites") {
+                    group = (group+1) % folders.size
+                    request(0)
+                }
+            }, logos = logos, onCountries = ::openCountries, onSettings = ::openSettings,
             onSpeak = if (speechIntent().resolveActivity(packageManager) != null) ::speak else null)
         root.addView(home.view, FILL, FILL)
         setContentView(root)
         immersive()
+        group = state?.getInt("group")?.coerceIn(folders.indices) ?: 0
         filter = state?.getString("filter") ?: ""
         home.input.setText(state?.getString("term") ?: "")
         home.input.setSelection(home.input.length())
         home.input.requestFocus()
         ready = true
         request(state?.getInt("page") ?: 0)
+        if (state?.getBoolean("files") == true) { openSettings(); showImports() }
     }
 
     @Suppress("DEPRECATION")
@@ -128,15 +184,28 @@ class MainActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("term", home.input.text.toString())
+        outState.putInt("group",group)
         outState.putString("filter", filter)
         outState.putInt("page", page)
+        outState.putBoolean("files", files != null)
         super.onSaveInstanceState(outState)
     }
 
     private fun personalIds() = when (filter) {
-        "favorites" -> library.favorites.toList()
+        "favorites" -> library.members(group)
         "recent" -> library.recent.toList()
         else -> null
+    }
+
+    private fun rows(db: Catalog, query: String, scope: String, ids: List<String>?, offset: Int): List<Channel> {
+        if (scope == "mine") return playlist.search(query,PAGE+1,offset)
+        if (ids == null) return db.search(query,scope,PAGE+1,offset)
+        if (ids.none { it.startsWith("m3u:") }) return db.personal(ids,query,PAGE+1,offset)
+        return ids.asSequence().chunked(96).flatMap { chunk ->
+            val (mine, bundled) = chunk.partition { it.startsWith("m3u:") }
+            val hits = (db.personal(bundled,query,96,0) + playlist.personal(mine,query)).associateBy { it.id }
+            chunk.asSequence().mapNotNull(hits::get)
+        }.drop(offset).take(PAGE+1).toList()
     }
 
     private data class Batch(val rows: List<Channel>, val total: Int, val streams: List<Source>)
@@ -146,6 +215,8 @@ class MainActivity : Activity() {
         val ticket = ++revision
         val began = SystemClock.elapsedRealtime()
         resultPending = play == null
+        if (panel == null) keyboard?.suggest(null)
+        if (debounce && home.editing) home.doneEditing()
         if (play != null) selectedAt = began
         val query = home.input.text.toString().trim()
         val scope = filter
@@ -168,14 +239,17 @@ class MainActivity : Activity() {
                         }
                     }
                     val offset = targetPage * PAGE
-                    val rows = if (ids == null) catalog.search(query, scope, PAGE + 1, offset)
-                        else catalog.personal(ids, query, PAGE + 1, offset)
+                    val rows = rows(catalog,query,scope,ids,offset)
                     val chosen = play?.let { rows.take(PAGE).getOrNull(it) }
-                    val sources = if (chosen == null) emptyList() else {
+                    val sources = if (chosen == null) emptyList()
+                    else if (chosen.id.startsWith("m3u:")) playlist.sources(chosen.id)
+                    else {
                         val lang = if (scope in listOf("eng", "fas", "tur", "ara")) scope
                             else catalog.preferredLanguage(query)
                         val original = catalog.sources(chosen.id)
-                        (links?.sources(chosen.id, original) ?: original).sortedByDescending { it.lang == lang }
+                        SourceHealth(applicationContext).order(
+                            (links?.sources(chosen.id, original) ?: original).sortedByDescending { it.lang == lang }
+                        )
                     }
                     Batch(rows, count, sources)
                 }
@@ -185,6 +259,8 @@ class MainActivity : Activity() {
                     resultPending = false
                     val batch = result.getOrNull()
                     if (batch == null) {
+                        pageRows = emptyList()
+                        keyboard?.suggest(emptyList())
                         if (player != null) leavePlayer()
                         home.showError("فهرست باز نشد. فضای خالی دستگاه را بررسی کنید و دوباره تلاش کنید.")
                         return@post
@@ -196,7 +272,8 @@ class MainActivity : Activity() {
                     page = targetPage
                     pageRows = batch.rows.take(PAGE)
                     more = batch.rows.size > PAGE
-                    home.render(pageRows, filter, page, more, batch.total, library.favorites.toSet())
+                    home.render(pageRows, filter, page, more, batch.total, library.favorites.toSet(), group)
+                    if (panel == null) keyboard?.suggest(pageRows)
                     if (debounce && panel == null) searchMs = SystemClock.elapsedRealtime() - began
                     if (play != null && started && panel == null && keyboard == null) {
                         val channel = pageRows.getOrNull(play) ?: return@post
@@ -219,6 +296,11 @@ class MainActivity : Activity() {
 
     private fun activate(index: Int) {
         if (keyboard != null || panel != null || resultPending || !started || index !in pageRows.indices) return
+        if (filter == "favorites" && home.editing) {
+            selected = index
+            openPanel(FavoritePanel(ui, library, pageRows[index], group, ::closePanel))
+            return
+        }
         selectionIds = personalIds()
         request(page, play = index)
     }
@@ -235,6 +317,7 @@ class MainActivity : Activity() {
 
     private fun newPlayer(): PlayerScreen {
         home.view.visibility = View.GONE
+        logos.pause()
         return PlayerScreen(ui, ::leavePlayer, ::changeChannel, { it.id in library.favorites },
             library::toggle, {
                 firstFrameMs = SystemClock.elapsedRealtime() - selectedAt
@@ -242,6 +325,7 @@ class MainActivity : Activity() {
                 library.watched(it)
             }).also {
             player = it
+            it.schedule = ::openSchedule
             it.browseWhilePlaying = ::openQuickList
             prepareScreen(it)
             root.addView(it.view, FILL, FILL)
@@ -249,6 +333,7 @@ class MainActivity : Activity() {
     }
 
     private fun leavePlayer() {
+        closeSchedule()
         closeQuickList()
         revision++
         pendingPlay = false
@@ -257,12 +342,132 @@ class MainActivity : Activity() {
         screen.close()
         root.removeView(screen.view)
         home.view.visibility = View.VISIBLE
+        if (started) logos.resume()
         selectionIds = null
         if (filter == "recent" || filter == "favorites") {
             request(if (filter == "recent") 0 else page, focus = if (filter == "recent") 0 else selected)
         } else {
             home.render(pageRows, filter, page, more, count, library.favorites.toSet())
             home.focusCard(selected)
+        }
+    }
+
+    private fun openSchedule(channel: Channel) {
+        val screen = player ?: return
+        if (pendingPlay || quick != null || sheet != null) return
+        val overlay = SchedulePanel(ui,channel,::closeSchedule)
+        screen.browsing(true)
+        sheet = overlay
+        root.addView(overlay.view,FILL,FILL)
+        overlay.focus()
+        loadSchedule(overlay, channel.id)
+    }
+
+    private fun loadSchedule(overlay: SchedulePanel, id: String) {
+        if (sheet !== overlay || worker.isShutdown) return
+        worker.execute {
+            val rows = runCatching {
+                val key = if (id.startsWith("m3u:")) playlist.guideId(id) else id
+                key?.let { guide.schedule(it) }.orEmpty()
+            }.getOrDefault(emptyList())
+            val installed = guide.installed()
+            main.post {
+                if (sheet !== overlay || isDestroyed) return@post
+                overlay.render(rows, installed)
+                val now = System.currentTimeMillis()
+                val first = rows.firstOrNull() ?: return@post
+                val deadline = if (first.start > now) first.start else first.end
+                val refresh = Runnable { loadSchedule(overlay,id) }
+                scheduleUpdate = refresh
+                main.postDelayed(refresh, (deadline-now).coerceIn(1000L, 60 * 60_000L))
+            }
+        }
+    }
+
+    private fun closeSchedule() {
+        val old = sheet ?: return
+        scheduleUpdate?.let { main.removeCallbacks(it) }
+        scheduleUpdate = null
+        sheet = null
+        root.removeView(old.view)
+        player?.browsing(false)
+    }
+
+    private fun showImports() {
+        val settings = panel as? SettingsPanel ?: return
+        settings.view.visibility = View.GONE
+        val next = ImportPanel(ui,::pickFile,{ importFile(it,null) },{ importing?.set(true) },::hideImports)
+        files = next
+        root.addView(next.view,FILL,FILL)
+        next.focus()
+        updateImports()
+    }
+
+    private fun updateImports(note: String = "") {
+        val screen = files ?: return
+        worker.execute {
+            val m3u = playlist.installed()
+            val xml = guide.installed()
+            main.post {
+                if (files === screen && !isDestroyed) screen.display(m3u,xml,importing != null,note)
+            }
+        }
+    }
+
+    private fun hideImports() {
+        val old = files ?: return
+        importing?.set(true)
+        files = null
+        root.removeView(old.view)
+        panel?.view?.visibility = View.VISIBLE
+        (panel as? SettingsPanel)?.focusFiles()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun pickFile(kind: FileKind) {
+        if (importing != null) return
+        for (action in listOf(Intent.ACTION_OPEN_DOCUMENT, Intent.ACTION_GET_CONTENT)) {
+            try {
+                startActivityForResult(Intent(action).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), kind.code)
+                return
+            } catch (_: RuntimeException) { /* Try the alternate system picker. */ }
+        }
+        updateImports("روی این دستگاه برنامه‌ای برای انتخاب فایل پیدا نشد.")
+    }
+
+    private fun importFile(kind: FileKind, uri: android.net.Uri?) {
+        if (importing != null || files == null) return
+        val stop = AtomicBoolean(false)
+        importing = stop
+        updateImports("در حال بررسی…")
+        val resolver = applicationContext.contentResolver
+        kotlin.concurrent.thread(name = "file-import", isDaemon = true) {
+            val result = runCatching {
+                if (uri == null) {
+                    if (kind == FileKind.GUIDE) guide.clear() else playlist.clear()
+                    0
+                } else {
+                    require(uri.scheme == "content")
+                    requireNotNull(resolver.openInputStream(uri)).use { input ->
+                        if (kind == FileKind.GUIDE) guide.replace(input,cancelled=stop::get)
+                        else playlist.replace(input,stop::get)
+                    }
+                }
+            }
+            main.post {
+                if (isDestroyed || worker.isShutdown) return@post
+                importing = null
+                if (result.isSuccess && kind == FileKind.PLAYLIST && uri == null) library.clearLocal()
+                val note = when {
+                    result.isSuccess && uri == null -> "داده‌های ${kind.title} حذف شد."
+                    result.isSuccess && kind == FileKind.GUIDE -> "${result.getOrThrow()} برنامه ذخیره شد."
+                    result.isSuccess -> "${result.getOrThrow()} شبکه به «فهرست من» وارد شد."
+                    stop.get() -> "لغو شد. داده‌های قبلی حفظ شد."
+                    kind == FileKind.GUIDE -> "جدول معتبر و به‌روز پیدا نشد. تاریخ و شناسهٔ شبکه‌ها را بررسی کنید."
+                    else -> "فهرست خوانده نشد. قالب M3U و لینک‌های HTTPS را بررسی کنید."
+                }
+                updateImports(note.faDigits())
+            }
         }
     }
 
@@ -286,8 +491,7 @@ class MainActivity : Activity() {
         worker.execute {
             val db = database ?: return@execute
             val rows = runCatching {
-                if (ids != null) db.personal(ids,query,PAGE+1,to*PAGE)
-                else db.search(query,scope,PAGE+1,to*PAGE)
+                rows(db,query,scope,ids,to*PAGE)
             }.getOrDefault(emptyList())
             main.post {
                 if (quick === list && !isDestroyed) list.render(to,rows.take(PAGE),rows.size>PAGE)
@@ -305,6 +509,7 @@ class MainActivity : Activity() {
     private fun openPanel(next: Panel) {
         if (pendingPlay) leavePlayer()
         panel = next
+        logos.pause()
         home.view.visibility = View.GONE
         root.addView(next.view, FILL, FILL)
         next.focus()
@@ -312,12 +517,20 @@ class MainActivity : Activity() {
 
     private fun closePanel() {
         val old = panel ?: return
+        if (old is FavoritePanel) home.doneEditing()
         updating?.set(true)
         panel = null
         root.removeView(old.view)
         home.view.visibility = View.VISIBLE
-        home.focusFooter(old is CountryPanel)
-        if (filter == "recent") request(page)
+        if (old is FavoritePanel) {
+            home.focusCard(selected)
+            request(page,focus=selected)
+        } else home.focusFooter(old is CountryPanel)
+        if (old is SettingsPanel) logos.enabled = library.logos
+        if (started) logos.resume()
+        if (old is SettingsPanel) {
+            request(if (filter == "mine" || personalIds() != null) 0 else page)
+        }
     }
 
     private fun openCountries() {
@@ -337,7 +550,7 @@ class MainActivity : Activity() {
     private fun openSettings() {
         fun ms(t: Long?) = t?.let { "$it میلی‌ثانیه" } ?: "—"
         val stats = "آخرین جست‌وجو  ${ms(searchMs)}     ·     اولین تصویر  ${ms(firstFrameMs)}     ·     $starts پخش موفق"
-        val next = SettingsPanel(ui, library, stats.faDigits(), ::refresh, ::closePanel)
+        val next = SettingsPanel(ui, library, stats.faDigits(), ::refresh, ::closePanel, ::showImports)
         next.showState(updating != null, lastUpdate)
         openPanel(next)
     }
@@ -403,6 +616,11 @@ class MainActivity : Activity() {
     @Deprecated("Standard activity result callback on TV")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode,resultCode,data)
+        val kind = FileKind.entries.firstOrNull { it.code == requestCode }
+        if (kind != null) {
+            if (resultCode == RESULT_OK) data?.data?.let { importFile(kind,it) }
+            return
+        }
         if (requestCode != 72 || resultCode != RESULT_OK) return
         val text = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
             ?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() } ?: return
@@ -414,11 +632,23 @@ class MainActivity : Activity() {
     private fun openKeyboard(target: EditText = home.input) {
         if (keyboard != null || player != null) return
         if (pendingPlay) leavePlayer()
-        val keys = TvKeyboard(ui, target, ::closeKeyboard)
+        val keys = TvKeyboard(ui, target, if (target === home.input) ::pickSuggestion else null, ::closeKeyboard)
+        if (target === home.input) {
+            if (page > 0 && target.text.isNotBlank()) request(0)
+            keys.suggest(if (resultPending) null else pageRows)
+        }
         keyboard = keys
+        logos.pause()
         (panel?.view ?: home.view).visibility = View.INVISIBLE
         root.addView(keys.view, FILL, FILL)
         keys.focusFirst()
+    }
+
+    private fun pickSuggestion(index: Int) {
+        if (resultPending || panel != null || !started || index !in pageRows.indices) return
+        closeKeyboard(false)
+        if (home.editing) home.doneEditing()
+        activate(index)
     }
 
     private fun closeKeyboard(results: Boolean) {
@@ -431,11 +661,19 @@ class MainActivity : Activity() {
             return
         }
         home.view.visibility = View.VISIBLE
+        if (started) logos.resume()
         home.input.requestFocus()
         if (results) request(0, focus = 0)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (sheet != null) {
+            if (event.keyCode == KeyEvent.KEYCODE_INFO) {
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) closeSchedule()
+                return true
+            }
+            return super.dispatchKeyEvent(event)
+        }
         if (quick != null) {
             if (event.keyCode == KeyEvent.KEYCODE_GUIDE || event.keyCode == KeyEvent.KEYCODE_MENU) {
                 if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) closeQuickList()
@@ -460,10 +698,13 @@ class MainActivity : Activity() {
         val screen = player
         when {
             keyboard != null -> closeKeyboard(false)
+            sheet != null -> closeSchedule()
+            files != null -> if (files?.back() != true) hideImports()
             quick != null -> closeQuickList()
             panel != null -> if (panel?.back() != true) closePanel()
             screen != null -> if (!screen.back()) leavePlayer()
             pendingPlay -> leavePlayer()
+            home.editing -> home.doneEditing()
             home.input.length() > 0 -> { home.input.text.clear(); home.input.requestFocus() }
             filter.isNotEmpty() || page != 0 -> {
                 filter = ""
@@ -474,10 +715,12 @@ class MainActivity : Activity() {
         }
     }
 
-    override fun onStart() { super.onStart(); started = true }
+    override fun onStart() { super.onStart(); started = true; if (panel == null && keyboard == null) logos.resume() }
 
     override fun onStop() {
         started = false
+        logos.pause()
+        importing?.set(true)
         updating?.set(true)
         if (player != null || pendingPlay) leavePlayer()
         super.onStop()
@@ -486,6 +729,8 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         revision++
         main.removeCallbacksAndMessages(null)
+        importing?.set(true)
+        logos.close()
         player?.close()
         worker.execute { database?.close(); links?.close() }
         worker.shutdown()

@@ -28,12 +28,14 @@ internal class BrowseScreen(
     val onKeyboard: () -> Unit,
     val onCountries: () -> Unit = {},
     val onSettings: () -> Unit = {},
-    val onSpeak: (() -> Unit)? = null
+    val onSpeak: (() -> Unit)? = null,
+    private val logos: LogoLoader? = null,
+    private val onGroup: () -> Unit = {}
 ) {
     private fun d(n: Int) = ui.d(n)
     private val context = ui.activity
     private val filters = listOf(
-        "" to "همهٔ شبکه‌ها", "favorites" to "علاقه‌مندی‌ها", "recent" to "تازه دیده‌اید",
+        "" to "همهٔ شبکه‌ها", "favorites" to "علاقه‌مندی‌ها", "mine" to "فهرست من", "recent" to "تازه دیده‌اید",
         "fas" to "فارسی", "eng" to "انگلیسی", "ara" to "عربی", "tur" to "ترکی",
         "news" to "خبری", "sports" to "ورزشی", "movies" to "فیلم و سریال",
         "music" to "موسیقی", "kids" to "کودک"
@@ -41,7 +43,31 @@ internal class BrowseScreen(
     private val tabs = linkedMapOf<String, TextView>()
     private val cards = List(8) { ChannelCard(it) }
     private val heading = ui.label("همهٔ شبکه‌ها", 18, true)
+    private var normalTitle: CharSequence = "همهٔ شبکه‌ها"
     private val pageName = ui.label("", 14, color = MUTED)
+    var editing = false
+        private set
+    private val groupButton = ui.action(folders[0],14,onGroup)
+    private val edit: TextView = ui.action("چیدمان",14) {
+        if (editing) doneEditing()
+        else {
+            editing = true
+            updateEditButton()
+            focusCard(0)
+        }
+    }
+
+    private fun updateEditButton() {
+        heading.text = if (editing) "شبکه‌ای برای چیدمان انتخاب کنید" else normalTitle
+        edit.text = if (editing) "پایان ویرایش" else "چیدمان"
+        ui.style(edit, editing)
+    }
+
+    fun doneEditing() {
+        editing = false
+        updateEditButton()
+    }
+
     private val counter = ui.label("", 14, color = MUTED)
     private val previous = ui.action("صفحهٔ قبل", 14) { onPage(-1) }
     private val next = ui.action("صفحهٔ بعد", 14) { onPage(1) }
@@ -87,7 +113,8 @@ internal class BrowseScreen(
                 }
                 KeyEvent.KEYCODE_DPAD_DOWN -> {
                     if (e.action == KeyEvent.ACTION_DOWN) {
-                        if (hasResults()) focusCard(0) else tabs[""]?.requestFocus()
+                        if (hasResults()) focusCard(0) else if (groupButton.isShown) groupButton.requestFocus()
+                        else tabs[""]?.requestFocus()
                     }
                     true
                 }
@@ -179,7 +206,7 @@ internal class BrowseScreen(
             tabs[key] = tab
             put(tab, FILL, 0, 1f, d(when (i) {
                 0 -> 0
-                3, 7 -> 8
+                4, 8 -> 6
                 else -> 1
             }))
         }
@@ -196,6 +223,8 @@ internal class BrowseScreen(
         put(ui.line().apply {
             put(heading, 0, FILL, 1f)
             put(counter, FIT, FILL)
+            put(edit.apply { visibility = View.GONE }, d(118), FILL,gap=d(8))
+            put(groupButton.apply { visibility = View.GONE }, d(142), FILL,gap=d(8))
         }, FILL, d(31))
         val grid = ui.line(true).apply {
             clipChildren = false
@@ -232,18 +261,26 @@ internal class BrowseScreen(
         button.alpha = if (enable) 1f else .4f
     }
 
-    fun render(channels: List<Channel>, filter: String, page: Int, more: Boolean, count: Int, favorites: Set<String>) {
+    fun render(channels: List<Channel>, filter: String, page: Int, more: Boolean, count: Int, favorites: Set<String>, group: Int = 0) {
         val oldCard = cards.indexOfFirst { it.tile.hasFocus() }
         val hadPager = previous.hasFocus() || next.hasFocus()
         val searching = input.text.isNotBlank()
         val country = filter.startsWith("country:")
         val title = if (country) countryName(filter.substringAfter(':')) else tabs[filter]?.text ?: "همهٔ شبکه‌ها"
         ui.style(countries, country)
-        heading.text = when {
+        normalTitle = when {
             !searching -> title
             filter.isEmpty() -> "نتایج جست‌وجو"
             else -> "جست‌وجو در $title"
         }
+        heading.text = if (editing) "شبکه‌ای برای چیدمان انتخاب کنید" else normalTitle
+        val saved = filter == "favorites"
+        groupButton.visibility = if (saved) View.VISIBLE else View.GONE
+        groupButton.text = folders[group]
+        groupButton.contentDescription = "تغییر گروه، " + folders[group]
+        edit.visibility = if (saved && channels.isNotEmpty()) View.VISIBLE else View.GONE
+        if (!saved || channels.isEmpty()) doneEditing()
+        counter.visibility = if (saved) View.GONE else View.VISIBLE
         counter.text = if (count > 0) "کل فهرست  ·  ${String.format(Locale.US, "%,d", count).replace(',', '٬').faDigits()} شبکه" else ""
         tabs.forEach { (key, tab) ->
             tab.isSelected = key == filter
@@ -252,13 +289,15 @@ internal class BrowseScreen(
         cards.forEachIndexed { i, card ->
             val channel = channels.getOrNull(i)
             card.tile.visibility = if (channel == null) View.INVISIBLE else View.VISIBLE
-            if (channel != null) card.bind(channel, channel.id in favorites)
+            if (channel != null) card.bind(channel, channel.id in favorites) else card.clear()
         }
         val empty = channels.isEmpty()
         message.visibility = if (empty) View.VISIBLE else View.GONE
         if (empty) message.text = when {
             searching && filter.isNotEmpty() -> "در این بخش چیزی پیدا نشد. «همهٔ شبکه‌ها» را انتخاب کنید."
             searching -> "شبکه‌ای پیدا نشد. بخش کوتاه‌تری از نام را بنویسید."
+            filter == "mine" -> "در تنظیمات، «فهرست و جدول پخش» را باز کنید و فایل M3U خود را انتخاب کنید."
+            saved && group > 0 -> "این گروه خالی است. در «همهٔ علاقه‌ها» از دکمهٔ چیدمان استفاده کنید."
             filter == "favorites" -> "برای افزودن شبکه، هنگام پخش دکمهٔ علاقه‌مندی را بزنید."
             filter == "recent" -> "شبکه‌هایی که تماشا می‌کنید اینجا می‌آیند."
             else -> "در این بخش شبکه‌ای پیدا نشد."
@@ -270,12 +309,16 @@ internal class BrowseScreen(
         val fallback = tabs[filter] ?: tabs.values.first()
         val firstId = if (empty) fallback.id else first.id
         input.nextFocusRightId = fallback.id
-        input.nextFocusDownId = firstId
+        input.nextFocusDownId = if (saved && empty) groupButton.id else firstId
         clear.nextFocusDownId = if (channels.size >= 2) cards[1].tile.id else firstId
         keyboard.nextFocusDownId = clear.nextFocusDownId
         cards.forEachIndexed { i, card ->
             val tile = card.tile
-            tile.nextFocusUpId = if (i < 2) input.id else cards[i - 2].tile.id
+            tile.nextFocusUpId = when {
+                i >= 2 -> cards[i-2].tile.id
+                saved -> if (i == 0) edit.id else groupButton.id
+                else -> input.id
+            }
             tile.nextFocusDownId = when {
                 i + 2 < minOf(8, channels.size) -> cards[i + 2].tile.id
                 i % 2 == 1 && i + 1 < minOf(8, channels.size) -> cards[i + 1].tile.id
@@ -287,7 +330,9 @@ internal class BrowseScreen(
             tile.nextFocusRightId = if (i % 2 == 1) cards[i - 1].tile.id else fallback.id
             tile.nextFocusLeftId = if (i % 2 == 0 && i + 1 < channels.size) cards[i + 1].tile.id else tile.id
         }
-        tabs.values.forEach { it.nextFocusLeftId = if (empty) input.id else firstId }
+        tabs.values.forEach { it.nextFocusLeftId = if (saved && empty) groupButton.id else if (empty) input.id else firstId }
+        groupButton.nextFocusDownId = if (empty) settings.id else firstId
+        edit.nextFocusDownId = firstId
         tabs.values.last().nextFocusDownId = countries.id
         countries.nextFocusRightId = fallback.id
         countries.nextFocusUpId = if (empty) input.id else cards[(channels.lastIndex / 2) * 2].tile.id
@@ -324,6 +369,13 @@ internal class BrowseScreen(
         private val title = ui.label("", 18, true)
         private val info = ui.label("", 13, color = MUTED)
         private val badge = ui.label("", 17, true, DARK).apply { gravity = Gravity.CENTER }
+        private val image = ImageView(context).apply {
+            visibility = View.GONE
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            background = ui.shape(0xfffaf7ff.toInt(), 13)
+            setPadding(d(4), d(4), d(4), d(4))
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
         private val mark = ui.label("★", 17, color = GOLD).apply { gravity = Gravity.CENTER }
         val tile = ui.line().apply {
             id = View.generateViewId()
@@ -331,7 +383,10 @@ internal class BrowseScreen(
             visibility = View.INVISIBLE
             remoteTarget()
             setOnClickListener { onPlay(index) }
-            put(badge, d(49), d(49))
+            put(FrameLayout(context).apply {
+                addView(badge, FILL, FILL)
+                addView(image, FILL, FILL)
+            }, d(49), d(49))
             put(ui.line(true).apply {
                 put(title, FILL, d(30))
                 put(info, FILL, d(23))
@@ -351,6 +406,8 @@ internal class BrowseScreen(
             mark.setTextColor(if (focused) DARK else GOLD)
         }
 
+        fun clear() { logos?.unbind(image) }
+
         fun bind(c: Channel, favorite: Boolean) {
             title.text = c.fa.ifBlank { c.name }
             val lang = c.langs.substringBefore(',')
@@ -363,6 +420,7 @@ internal class BrowseScreen(
             }
             info.text = listOfNotNull(language, country, categories[c.cats.substringBefore(',')])
                 .filter { it.isNotBlank() }.joinToString("  ·  ")
+            if (c.id.startsWith("m3u:")) info.text = c.cats.ifBlank { "فهرست من" }
             val words = c.name.split(' ').filter { it.isNotBlank() }
             val initials = if (words.size > 1) words.take(3).joinToString("") { it.take(1) } else c.name.take(2)
             badge.text = when {
@@ -371,6 +429,7 @@ internal class BrowseScreen(
                 else -> initials.uppercase(Locale.ROOT)
             }
             badge.background = ui.shape(tints[Math.floorMod(c.id.hashCode(), tints.size)], 13)
+            logos?.bind(c.id, image, badge)
             mark.visibility = if (favorite) View.VISIBLE else View.GONE
             tile.contentDescription = listOfNotNull(title.text, info.text, if (favorite) "علاقه‌مندی" else null)
                 .joinToString("، ")
