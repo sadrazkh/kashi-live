@@ -28,6 +28,15 @@ import kotlin.math.roundToInt
 
 data class Source(val url: String, val feed: String, val lang: String, val quality: String)
 
+/** The view can be exercised with a deterministic source instead of buffering a real feed. */
+internal interface LiveEngine {
+    val activeSource: Source?
+    fun start(name: String, sources: List<Source>)
+    fun toggle()
+    fun retry()
+    fun close()
+}
+
 /** Fit the decoded display aspect ratio, including non-square broadcast pixels. */
 internal fun fitVideo(width: Int, height: Int, ratio: Double): Pair<Int, Int>? {
     if (width <= 0 || height <= 0 || !ratio.isFinite() || ratio <= 0) return null
@@ -87,12 +96,12 @@ internal class Recovery(input: List<Source>) {
 
 /** One instance per visible player. All calls and callbacks run on the main looper. */
 @androidx.annotation.OptIn(UnstableApi::class)
-class Playback(
+internal class Playback(
     context: Context,
     private val surface: SurfaceView,
     private val onStatus: (String) -> Unit,
     private val onPlaying: (Boolean) -> Unit
-) {
+) : LiveEngine {
     private val handler = Handler(Looper.getMainLooper())
     private val network = context.getSystemService(ConnectivityManager::class.java)
     private val player = ExoPlayer.Builder(context)
@@ -117,6 +126,7 @@ class Playback(
     private var wanted = false
     private var sources = emptyList<Source>()
     private var recovery = Recovery(sources)
+    override val activeSource: Source? get() = recovery.current
     private var attempt = 0L
     private var listener: Player.Listener? = null
     private var connection: ConnectivityManager.NetworkCallback? = null
@@ -151,7 +161,7 @@ class Playback(
         fitSurface()
     }
 
-    fun start(name: String, sources: List<Source>) {
+    override fun start(name: String, sources: List<Source>) {
         if (closed) return
         this.sources = sources.toList()
         session.setMetadata(MediaMetadata.Builder()
@@ -160,7 +170,7 @@ class Playback(
         retry()
     }
 
-    fun retry() {
+    override fun retry() {
         if (closed) return
         cancelAttempt()
         wanted = true
@@ -168,7 +178,7 @@ class Playback(
         connect()
     }
 
-    fun toggle() {
+    override fun toggle() {
         if (closed) return
         if (wanted) {
             wanted = false
@@ -339,7 +349,7 @@ class Playback(
         publish(PlaybackState.STATE_ERROR, message)
     }
 
-    fun close() {
+    override fun close() {
         if (closed) return
         closed = true
         wanted = false

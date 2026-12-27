@@ -1,0 +1,383 @@
+package ir.kashi.live
+
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.text.Editable
+import android.text.InputFilter
+import android.text.InputType
+import android.text.TextWatcher
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.TextView
+import java.util.Locale
+
+/** Keep the focusable views alive across pages, including when the remote replaces the query. */
+internal class BrowseScreen(
+    val ui: TvUi,
+    val onQuery: (String) -> Unit,
+    val onFilter: (String) -> Unit,
+    val onPage: (Int) -> Unit,
+    val onPlay: (Int) -> Unit,
+    val onKeyboard: () -> Unit
+) {
+    private fun d(n: Int) = ui.d(n)
+    private val context = ui.activity
+    private val filters = listOf(
+        "" to "همهٔ شبکه‌ها", "favorites" to "علاقه‌مندی‌ها", "recent" to "تازه دیده‌اید",
+        "fas" to "فارسی", "eng" to "انگلیسی", "ara" to "عربی", "tur" to "ترکی",
+        "news" to "خبری", "sports" to "ورزشی", "movies" to "فیلم و سریال",
+        "music" to "موسیقی", "kids" to "کودک"
+    )
+    private val tabs = linkedMapOf<String, TextView>()
+    private val cards = List(8) { ChannelCard(it) }
+    private val heading = ui.label("همهٔ شبکه‌ها", 18, true)
+    private val pageName = ui.label("", 14, color = MUTED)
+    private val counter = ui.label("", 14, color = MUTED)
+    private val previous = ui.action("صفحهٔ قبل", 14) { onPage(-1) }
+    private val next = ui.action("صفحهٔ بعد", 14) { onPage(1) }
+    private val message = ui.label("در حال آماده‌سازی فهرست…", 18, color = MUTED).apply {
+        gravity = Gravity.CENTER
+        setSingleLine(false)
+        maxLines = 4
+        setPadding(d(30), 0, d(30), 0)
+    }
+    private val searchBox = ui.line()
+    val input = EditText(context).apply {
+        id = View.generateViewId()
+        hint = "جست‌وجوی نام شبکه به فارسی یا انگلیسی"
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        setSingleLine()
+        filters = arrayOf(InputFilter.LengthFilter(96))
+        imeOptions = EditorInfo.IME_ACTION_SEARCH
+        showSoftInputOnFocus = false
+        setBackgroundColor(Color.TRANSPARENT)
+        setPadding(d(6), 0, d(10), 0)
+        typeface = ui.regular
+        gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        textDirection = View.TEXT_DIRECTION_FIRST_STRONG_RTL
+        setTextSize(TypedValue.COMPLEX_UNIT_PX, d(17).toFloat())
+        setTextColor(TEXT)
+        setHintTextColor(MUTED)
+        onFocusChangeListener = View.OnFocusChangeListener { _, _ -> styleSearch() }
+        setOnClickListener { onKeyboard() }
+        setOnEditorActionListener { _, action, _ ->
+            if (action == EditorInfo.IME_ACTION_SEARCH) {
+                focusCard(0)
+                true
+            } else false
+        }
+        // A single-line editor on some AOSP boxes consumes DPAD_CENTER to launch the IME.
+        setOnKeyListener { _, key, e ->
+            when (key) {
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                    if (e.action == KeyEvent.ACTION_UP && !e.isCanceled) performClick()
+                    true
+                }
+                KeyEvent.KEYCODE_DPAD_DOWN -> {
+                    if (e.action == KeyEvent.ACTION_DOWN) {
+                        if (hasResults()) focusCard(0) else tabs[""]?.requestFocus()
+                    }
+                    true
+                }
+                else -> false
+            }
+        }
+    }
+    private val clear = ui.action("پاک کردن", 14) {
+        input.text.clear()
+        input.requestFocus()
+    }
+    private val keyboard = ui.action("صفحه‌کلید", 15, onKeyboard)
+    val view: View = ui.line(true).apply {
+        setBackgroundColor(BG)
+        clipChildren = false
+        setPadding(d(28), d(19), d(28), d(19))
+        put(header(), FILL, d(49))
+        val body = ui.line().apply {
+            clipChildren = false
+            put(sidebar(), d(164), FILL)
+            put(results(), 0, FILL, 1f, d(20))
+        }
+        put(body, FILL, 0, 1f, d(16))
+    }
+
+    init {
+        styleSearch()
+        styleClear()
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                styleClear()
+                onQuery(s?.toString().orEmpty())
+            }
+        })
+    }
+
+    private fun styleClear() {
+        val enabled = input.text.isNotEmpty()
+        clear.isEnabled = enabled
+        clear.isFocusable = enabled
+        clear.alpha = if (enabled) 1f else .45f
+        input.nextFocusLeftId = if (enabled) clear.id else keyboard.id
+        keyboard.nextFocusRightId = if (enabled) clear.id else input.id
+    }
+
+    private fun styleSearch() {
+        searchBox.background = ui.shape(CARD, 14, if (input.hasFocus()) GOLD else ACTIVE)
+    }
+
+    private fun header() = ui.line().apply {
+        val mark = ui.line().apply {
+            put(ImageView(context).apply {
+                setImageResource(R.drawable.icon)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, d(47), d(47))
+            put(ui.label("کاشی لایو", 22, true), 0, FILL, 1f, d(6))
+        }
+        put(mark, d(164), FILL)
+        searchBox.apply {
+            setPadding(d(14), 0, d(7), 0)
+            put(SearchIcon(), d(21), d(21))
+            put(input, 0, FILL, 1f, d(3))
+            setOnClickListener { input.requestFocus(); onKeyboard() }
+            isFocusable = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        put(searchBox, 0, FILL, 1f, d(20))
+        put(clear, d(85), FILL, gap = d(8))
+        put(keyboard, d(105), FILL, gap = d(8))
+    }
+
+    private fun sidebar() = ui.line(true).apply {
+        background = ui.shape(0xff302541.toInt(), 18)
+        setPadding(d(7), d(7), d(7), d(7))
+        filters.forEachIndexed { i, (key, title) ->
+            val tab = ui.action(title, 15) { onFilter(key) }.apply {
+                gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                setPadding(d(15), 0, d(10), 0)
+                onFocusChangeListener = View.OnFocusChangeListener { _, _ -> styleTab(this) }
+                styleTab(this)
+            }
+            tabs[key] = tab
+            put(tab, FILL, 0, 1f, d(when (i) {
+                0 -> 0
+                3, 7 -> 8
+                else -> 1
+            }))
+        }
+        tabs.values.first().nextFocusUpId = input.id
+    }
+
+    private fun styleTab(tab: TextView) {
+        ui.style(tab)
+        if (!tab.hasFocus() && !tab.isSelected) tab.setBackgroundColor(Color.TRANSPARENT)
+    }
+
+    private fun results() = ui.line(true).apply {
+        clipChildren = false
+        put(ui.line().apply {
+            put(heading, 0, FILL, 1f)
+            put(counter, FIT, FILL)
+        }, FILL, d(31))
+        val grid = ui.line(true).apply {
+            clipChildren = false
+            repeat(4) { row ->
+                val line = ui.line().apply {
+                    clipChildren = false
+                    repeat(2) { col ->
+                        put(cards[row * 2 + col].tile, 0, FILL, 1f, if (col == 0) 0 else d(12))
+                    }
+                }
+                put(line, FILL, 0, 1f, if (row == 0) 0 else d(10))
+            }
+        }
+        put(FrameLayout(context).apply {
+            clipChildren = false
+            addView(grid, FILL, FILL)
+            addView(message, FILL, FILL)
+        }, FILL, 0, 1f, d(8))
+        put(ui.line().apply {
+            put(pageName, 0, FILL, 1f)
+            put(previous, d(106), FILL)
+            put(next, d(106), FILL, gap = d(9))
+        }, FILL, d(38), gap = d(12))
+        enablePager(next, false)
+        enablePager(previous, false)
+    }
+
+    private fun enablePager(button: TextView, enable: Boolean) {
+        button.isEnabled = enable
+        button.isFocusable = enable
+        button.alpha = if (enable) 1f else .4f
+    }
+
+    fun render(channels: List<Channel>, filter: String, page: Int, more: Boolean, count: Int, favorites: Set<String>) {
+        val oldCard = cards.indexOfFirst { it.tile.hasFocus() }
+        val hadPager = previous.hasFocus() || next.hasFocus()
+        val searching = input.text.isNotBlank()
+        val title = tabs[filter]?.text ?: "همهٔ شبکه‌ها"
+        heading.text = when {
+            !searching -> title
+            filter.isEmpty() -> "نتایج جست‌وجو"
+            else -> "جست‌وجو در $title"
+        }
+        counter.text = if (count > 0) "کل فهرست  ·  ${String.format(Locale.US, "%,d", count).replace(',', '٬').faDigits()} شبکه" else ""
+        tabs.forEach { (key, tab) ->
+            tab.isSelected = key == filter
+            styleTab(tab)
+        }
+        cards.forEachIndexed { i, card ->
+            val channel = channels.getOrNull(i)
+            card.tile.visibility = if (channel == null) View.INVISIBLE else View.VISIBLE
+            if (channel != null) card.bind(channel, channel.id in favorites)
+        }
+        val empty = channels.isEmpty()
+        message.visibility = if (empty) View.VISIBLE else View.GONE
+        if (empty) message.text = when {
+            searching && filter.isNotEmpty() -> "در این بخش چیزی پیدا نشد. «همهٔ شبکه‌ها» را انتخاب کنید."
+            searching -> "شبکه‌ای پیدا نشد. بخش کوتاه‌تری از نام را بنویسید."
+            filter == "favorites" -> "برای افزودن شبکه، هنگام پخش دکمهٔ علاقه‌مندی را بزنید."
+            filter == "recent" -> "شبکه‌هایی که تماشا می‌کنید اینجا می‌آیند."
+            else -> "در این بخش شبکه‌ای پیدا نشد."
+        }
+        pageName.text = if (empty) "" else "صفحهٔ ${(page + 1).toString().faDigits()}"
+        enablePager(previous, page > 0)
+        enablePager(next, more)
+        val first = cards.first().tile
+        val fallback = tabs[filter] ?: tabs.values.first()
+        val firstId = if (empty) fallback.id else first.id
+        input.nextFocusRightId = fallback.id
+        input.nextFocusDownId = firstId
+        clear.nextFocusDownId = if (channels.size >= 2) cards[1].tile.id else firstId
+        keyboard.nextFocusDownId = clear.nextFocusDownId
+        cards.forEachIndexed { i, card ->
+            val tile = card.tile
+            tile.nextFocusUpId = if (i < 2) input.id else cards[i - 2].tile.id
+            tile.nextFocusDownId = when {
+                i + 2 < minOf(8, channels.size) -> cards[i + 2].tile.id
+                i % 2 == 1 && i + 1 < minOf(8, channels.size) -> cards[i + 1].tile.id
+                more -> next.id
+                page > 0 -> previous.id
+                else -> tile.id
+            }
+            tile.nextFocusRightId = if (i % 2 == 1) cards[i - 1].tile.id else fallback.id
+            tile.nextFocusLeftId = if (i % 2 == 0 && i + 1 < channels.size) cards[i + 1].tile.id else tile.id
+        }
+        tabs.values.forEach { it.nextFocusLeftId = if (empty) input.id else firstId }
+        when {
+            oldCard >= 0 && oldCard >= channels.size -> focusCard(channels.lastIndex)
+            hadPager && !previous.hasFocus() && !next.hasFocus() -> focusCard(0)
+        }
+    }
+
+    private fun hasResults() = cards.first().tile.visibility == View.VISIBLE
+
+    fun focusCard(index: Int) {
+        val card = cards.getOrNull(index)?.tile
+        if (card != null && card.visibility == View.VISIBLE) card.requestFocus()
+        else if (hasResults()) cards.first().tile.requestFocus()
+        else input.requestFocus()
+    }
+
+    fun showError(message: String) {
+        cards.forEach { it.tile.visibility = View.INVISIBLE }
+        this.message.text = message
+        this.message.visibility = View.VISIBLE
+        pageName.text = ""
+        enablePager(previous, false)
+        enablePager(next, false)
+        input.requestFocus()
+    }
+
+    private inner class ChannelCard(index: Int) {
+        private val title = ui.label("", 18, true)
+        private val info = ui.label("", 13, color = MUTED)
+        private val badge = ui.label("", 17, true, DARK).apply { gravity = Gravity.CENTER }
+        private val mark = ui.label("★", 17, color = GOLD).apply { gravity = Gravity.CENTER }
+        val tile = ui.line().apply {
+            id = View.generateViewId()
+            setPadding(d(13), 0, d(13), 0)
+            visibility = View.INVISIBLE
+            isFocusable = true
+            setOnClickListener { onPlay(index) }
+            put(badge, d(49), d(49))
+            put(ui.line(true).apply {
+                put(title, FILL, d(30))
+                put(info, FILL, d(23))
+            }, 0, FILL, 1f, d(13))
+            put(mark, d(22), FILL, gap = d(3))
+            onFocusChangeListener = View.OnFocusChangeListener { v, focused ->
+                style(v, focused)
+                ui.floatFocus(v, focused)
+            }
+            style(this, false)
+        }
+
+        private fun style(v: View, focused: Boolean) {
+            v.background = ui.shape(if (focused) GOLD else CARD, 16)
+            title.setTextColor(if (focused) DARK else TEXT)
+            info.setTextColor(if (focused) DARK else MUTED)
+            mark.setTextColor(if (focused) DARK else GOLD)
+        }
+
+        fun bind(c: Channel, favorite: Boolean) {
+            title.text = c.fa.ifBlank { c.name }
+            val lang = c.langs.substringBefore(',')
+            val language = languageNames[lang] ?: lang.uppercase(Locale.ROOT)
+            val country = when (c.country) {
+                "UK", "GB" -> "بریتانیا"
+                "US" -> "آمریکا"
+                "AE" -> "امارات"
+                else -> Locale("", c.country).getDisplayCountry(persian)
+            }
+            info.text = listOfNotNull(language, country, categories[c.cats.substringBefore(',')])
+                .filter { it.isNotBlank() }.joinToString("  ·  ")
+            val words = c.name.split(' ').filter { it.isNotBlank() }
+            val initials = if (words.size > 1) words.take(3).joinToString("") { it.take(1) } else c.name.take(2)
+            badge.text = when {
+                c.name.startsWith("IRIB ") -> c.name.removePrefix("IRIB ").take(2).faDigits()
+                words.firstOrNull()?.length == 3 -> words.first().uppercase(Locale.ROOT)
+                else -> initials.uppercase(Locale.ROOT)
+            }
+            badge.background = ui.shape(tints[Math.floorMod(c.id.hashCode(), tints.size)], 13)
+            mark.visibility = if (favorite) View.VISIBLE else View.GONE
+            tile.contentDescription = listOfNotNull(title.text, info.text, if (favorite) "علاقه‌مندی" else null)
+                .joinToString("، ")
+        }
+    }
+
+    private inner class SearchIcon : View(this@BrowseScreen.context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = GOLD
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeWidth = d(2).toFloat()
+        }
+        override fun onDraw(canvas: Canvas) {
+            val unit = width / 20f
+            canvas.drawCircle(8 * unit, 8 * unit, 6 * unit, paint)
+            canvas.drawLine(13 * unit, 13 * unit, 18 * unit, 18 * unit, paint)
+        }
+    }
+
+    private companion object {
+        val persian = Locale("fa")
+        val tints = intArrayOf(GREEN, 0xffffd39b.toInt(), 0xffc6bcff.toInt(), 0xfff0b6d6.toInt(),
+            0xffacdafe.toInt(), 0xffccdba5.toInt())
+        val languageNames = mapOf("fas" to "فارسی", "eng" to "انگلیسی", "ara" to "عربی",
+            "tur" to "ترکی", "spa" to "اسپانیایی", "hin" to "هندی", "rus" to "روسی",
+            "fra" to "فرانسوی", "ita" to "ایتالیایی", "por" to "پرتغالی", "deu" to "آلمانی",
+            "zho" to "چینی", "kur" to "کردی", "aze" to "آذری", "urd" to "اردو")
+        val categories = mapOf("news" to "خبری", "sports" to "ورزشی", "movies" to "فیلم",
+            "kids" to "کودک", "music" to "موسیقی", "general" to "عمومی",
+            "entertainment" to "سرگرمی", "culture" to "فرهنگی", "documentary" to "مستند")
+    }
+}

@@ -1,6 +1,7 @@
 """Build the bundled read-only SQLite catalog. No network access unless --fetch is used."""
 import argparse
 import collections
+import contextlib
 import hashlib
 import json
 import pathlib
@@ -69,8 +70,10 @@ def accepted(s):
     """Keep simple direct manifest URLs and no client-specific playback requirements."""
     if s.get("referrer") or s.get("user_agent"):
         return False
-    url = s["url"]
-    if not url.startswith("https://") or len(url) > 1024 or any(c.isspace() for c in url):
+    url = s.get("url")
+    if not isinstance(url, str) or not url.startswith("https://") or len(url) > 1024:
+        return False
+    if any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in url):
         return False
     try:
         u = urllib.parse.urlsplit(url)
@@ -79,7 +82,9 @@ def accepted(s):
             return False
     except ValueError:
         return False
-    if not re.fullmatch(r"[a-z0-9.-]+\.[a-z]{2,}", host):
+    if len(host) > 253 or not re.fullmatch(
+        r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", host
+    ):
         return False
     if any(host == x or host.endswith("." + x) for x in (
         "local", "internal", "localhost", "jmp2.uk", "freem3u.xyz", "raw.githubusercontent.com",
@@ -87,6 +92,8 @@ def accepted(s):
     )):
         return False
     path = urllib.parse.unquote(u.path).lower()
+    if any(c in path for c in "\r\n\x00") or any(part in (".", "..") for part in path.split("/")):
+        return False
     if re.search(r"(?:token|auth|secret|signature|password|hdnts|hdnea|key)=|[a-z0-9]{64,}|[\\?#]", path):
         return False
     return u.path.lower().endswith((".m3u8", ".mpd"))
@@ -108,7 +115,12 @@ def load(folder, fetch):
         if fetch:
             folder.mkdir(parents=True, exist_ok=True)
             with urllib.request.urlopen(BASE + path.name, timeout=60) as res:
-                raw = res.read(64 * 1024 * 1024)
+                if urllib.parse.urlsplit(res.url).scheme != "https":
+                    raise ValueError(f"Refusing insecure redirect for {path.name}")
+                size_limit = 64 * 1024 * 1024
+                raw = res.read(size_limit + 1)
+                if len(raw) > size_limit:
+                    raise ValueError(f"Export exceeds 64 MiB: {path.name}")
         else:
             raw = path.read_bytes()
         data[name] = json.loads(raw)
@@ -153,7 +165,7 @@ def populate(db, data, hashes, approved=None):
             feed = f["id"] if f else s["feed"] or ""
             order = (lang != "fas", not (f and f["is_main"]), lang != "eng",
                      *preference(s, c.get("website")))
-            variants.append((order, s["url"], feed, lang, s["quality"] or ""))
+            variants.append((order, s["url"], feed, lang, s.get("quality") or ""))
         for rank, (_, url, feed, lang, quality) in enumerate(sorted(variants)):
             db.execute("INSERT INTO stream VALUES(?,?,?,?,?,?)", (i, url, feed, lang, quality, rank))
         extra = aliases.get(i, [])
@@ -176,17 +188,36 @@ def populate(db, data, hashes, approved=None):
     print("Persian display name", db.execute("SELECT count(*) FROM channel WHERE fa <> ''").fetchone()[0])
 
 
+def verify_inputs(path, hashes):
+    """Refuse a pinned rebuild if upstream input bytes changed."""
+    with contextlib.closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        expected = dict(db.execute("SELECT source,sha256 FROM provenance"))
+    if expected != hashes:
+        changed = sorted(x for x in set(expected) | set(hashes) if expected.get(x) != hashes.get(x))
+        raise ValueError("Source digest mismatch: " + ", ".join(changed))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=pathlib.Path, help="Local directory of the four upstream JSON exports")
     parser.add_argument("--out", type=pathlib.Path, default=DATABASE)
     parser.add_argument("--fetch", action="store_true", help="Download fresh public metadata to folder")
     parser.add_argument("--approved", type=pathlib.Path, help="Optional reviewed channel ID and exact URL pairs, TSV")
+    parser.add_argument("--verify-inputs", type=pathlib.Path, help="Require the same metadata digests as an existing catalog")
     args = parser.parse_args()
     approved = None
     if args.approved:
-        approved = {tuple(row.split("\t")) for row in args.approved.read_text(encoding="utf-8-sig").splitlines() if row}
+        approved = set()
+        for number, row in enumerate(args.approved.read_text(encoding="utf-8-sig").splitlines(), start=1):
+            if not row.strip():
+                continue
+            fields = row.split("\t")
+            if len(fields) != 2 or not fields[0] or not accepted({"url": fields[1]}):
+                parser.error(f"Invalid reviewed pair at line {number}")
+            approved.add(tuple(fields))
     data, hashes = load(args.folder, args.fetch)
+    if args.verify_inputs:
+        verify_inputs(args.verify_inputs, hashes)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=args.out.parent) as tmp:
         path = pathlib.Path(tmp) / "new.db"

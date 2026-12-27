@@ -1,0 +1,150 @@
+package ir.kashi.live
+
+import android.app.Activity
+import android.os.Looper
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.TextView
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.LooperMode
+import java.util.concurrent.TimeUnit
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "land-xhdpi")
+@LooperMode(LooperMode.Mode.PAUSED)
+class PlayerScreenTest {
+    private class Fake(
+        val status: (String) -> Unit,
+        val playing: (Boolean) -> Unit
+    ) : LiveEngine {
+        override var activeSource: Source? = null
+        var starts = 0
+        var toggles = 0
+        var retries = 0
+        var closes = 0
+
+        override fun start(name: String, sources: List<Source>) {
+            starts++
+            activeSource = sources.firstOrNull()
+            playing(true)
+            status("در حال اتصال")
+        }
+
+        fun firstFrame() {
+            playing(true)
+            status("")
+        }
+
+        override fun retry() { retries++ }
+        override fun toggle() { toggles++ }
+        override fun close() { closes++ }
+    }
+
+    private val channel = Channel("Demo.tv", "Demo", "نمونه", "IR", "fas", "general")
+    private val feeds = (1..7).map { Source("https://example.org/$it.m3u8", "HD", "fas", "720p") }
+    private val moves = mutableListOf<Int>()
+    private val watched = mutableListOf<Channel>()
+    private lateinit var screen: PlayerScreen
+    private lateinit var fake: Fake
+    private var saved = false
+    private var exits = 0
+
+    @Before fun setup() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        screen = PlayerScreen(TvUi(activity), { exits++ }, { moves.add(it) },
+            { saved }, { saved = !saved; saved }, { watched.add(it) })
+        screen.engineFactory = { _, status, playing -> Fake(status, playing).also { fake = it } }
+        activity.setContentView(screen.view)
+        screen.show(channel, feeds)
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @After fun cleanup() = screen.close()
+
+    private fun key(code: Int) {
+        for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+            assertTrue(screen.key(KeyEvent(action, code)))
+        }
+    }
+
+    private fun find(v: View, text: String): View? {
+        if (v.visibility != View.VISIBLE) return null
+        if (v.contentDescription == text || v is TextView && v.text.toString().startsWith(text)) return v
+        if (v is ViewGroup) for (i in 0 until v.childCount) find(v.getChildAt(i), text)?.let { return it }
+        return null
+    }
+
+    private fun tap(label: String) {
+        val target = checkNotNull(find(screen.view, label)) { label }
+        assertTrue(label, target.isFocusable && target.isClickable)
+        assertTrue(label, target.performAccessibilityAction(AccessibilityNodeInfo.ACTION_FOCUS, null) || target.hasFocus())
+        assertTrue(label, target.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null))
+    }
+
+    @Test fun phoneCanOpenOverlaySelectAnAlternateAndReturn() {
+        fake.firstFrame()
+        tap("نمایش کنترل پخش")
+        assertTrue(find(screen.view, "مکث")?.hasFocus() == true)
+        tap("مکث")
+        assertEquals(1, fake.toggles)
+        tap("☆")
+        assertTrue(saved)
+        tap("منبع پخش")
+        assertTrue(screen.back())
+        assertTrue(find(screen.view, "منبع پخش")?.hasFocus() == true)
+        tap("منبع پخش")
+        tap("بعدی")
+        tap("منبع ۵")
+        assertEquals(feeds[4], fake.activeSource)
+        fake.firstFrame()
+        assertEquals(listOf(channel), watched)
+        assertTrue(screen.back())
+        assertFalse(screen.back())
+    }
+
+    @Test fun hiddenRemoteKeysAndClickableActionsSwitchOncePerPress() {
+        key(KeyEvent.KEYCODE_DPAD_UP)
+        key(KeyEvent.KEYCODE_DPAD_DOWN)
+        key(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+        assertEquals(1, fake.toggles)
+        fake.playing(false)
+        fake.status("توقف")
+        tap("تلاش دوباره")
+        assertEquals(1, fake.retries)
+        tap("شبکهٔ بعدی")
+        tap("شبکهٔ قبلی")
+        tap("فهرست")
+        assertEquals(listOf(1, -1, 1, -1), moves)
+        assertEquals(1, exits)
+    }
+
+    @Test fun controlsFadeOnlyAfterPictureAndCloseIsIdempotent() {
+        tap("نمایش کنترل پخش")
+        shadowOf(Looper.getMainLooper()).idleFor(7, TimeUnit.SECONDS)
+        assertTrue(screen.back())
+        fake.firstFrame()
+        tap("نمایش کنترل پخش")
+        shadowOf(Looper.getMainLooper()).idleFor(7, TimeUnit.SECONDS)
+        assertFalse(screen.back())
+        screen.show(channel.copy(id = "next"), feeds)
+        assertEquals(2, fake.starts)
+        screen.close()
+        screen.close()
+        fake.firstFrame()
+        assertEquals(listOf(channel), watched)
+        assertEquals(1, fake.closes)
+        assertFalse(screen.key(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_UP)))
+    }
+}

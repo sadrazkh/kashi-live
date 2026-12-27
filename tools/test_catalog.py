@@ -3,7 +3,7 @@ import json
 import sqlite3
 import unittest
 
-from build_catalog import DATABASE, TOOLS, accepted, keys, normalize, populate
+from build_catalog import DATABASE, TOOLS, accepted, keys, normalize, populate, verify_inputs
 
 
 class CatalogTests(unittest.TestCase):
@@ -36,6 +36,17 @@ class CatalogTests(unittest.TestCase):
         plan = self.db.execute("EXPLAIN QUERY PLAN SELECT id FROM channel ORDER BY priority DESC,id LIMIT 20")
         self.assertIn("priority_index", " ".join(r[3] for r in plan))
 
+    def test_pinned_build_detects_missing_and_changed_exports(self):
+        hashes = dict(self.db.execute("SELECT source,sha256 FROM provenance"))
+        verify_inputs(DATABASE, hashes)
+        name = next(iter(hashes))
+        hashes[name] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "Source digest mismatch"):
+            verify_inputs(DATABASE, hashes)
+        del hashes[name]
+        with self.assertRaisesRegex(ValueError, "Source digest mismatch"):
+            verify_inputs(DATABASE, hashes)
+
     def test_normalization_and_suffixes(self):
         self.assertEqual(normalize("شَبَكَـه‌ ۳"), normalize("شبکه ٣"))
         self.assertEqual(normalize("آي‌فيلم ۲"), normalize("ای فیلم2"))
@@ -63,7 +74,9 @@ class CatalogTests(unittest.TestCase):
         for url in ("http://example.org/a.m3u8", "https://127.0.0.1/a.m3u8", good+"?token=x",
                     "https://foo@example.org/live.mpd", "https://example.org/index.html",
                     "https://example.org:80/a.mpd", "https://host.local/a.mpd",
-                    "https://example.org/auth%3Dx/live.m3u8", "https://jmp2.uk/a.m3u8"):
+                    "https://example.org/auth%3Dx/live.m3u8", "https://jmp2.uk/a.m3u8",
+                    "https://example.org/%2e%2e/live.m3u8", "https://a..org/x.mpd",
+                    "https://bad-.org/x.mpd", "https://example.org/%0D%0A/x.mpd", None):
             self.assertFalse(accepted({"url": url}))
         for key in ("referrer", "user_agent"):
             self.assertFalse(accepted({"url": good, key: "custom"}))
