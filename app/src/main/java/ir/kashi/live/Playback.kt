@@ -44,6 +44,8 @@ internal class StreamOption(val label: String, val active: Boolean, val select: 
 /** The view can be exercised with a deterministic source instead of buffering a real feed. */
 internal interface LiveEngine {
     val activeSource: Source?
+    val resolution: String get() = ""
+    fun onResolution(receive: (String) -> Unit) {}
     fun start(name: String, sources: List<Source>)
     fun toggle()
     fun retry()
@@ -111,6 +113,34 @@ internal class Recovery(input: List<Source>) {
     }
 }
 
+/** Counter samples avoid a callback and allocation per rendered frame. */
+internal class FrameWatch {
+    private var last: Int? = null
+    private var changedAt = 0L
+
+    fun progressing(now: Long) = last != null && now - changedAt in 0L..2_500L
+
+    fun frozen(now: Long, count: Int?): Boolean {
+        if (count == null || last != count || now < changedAt) {
+            last = count
+            changedAt = now
+            return false
+        }
+        return now - changedAt >= 8_000L
+    }
+
+    fun reset() { last = null }
+}
+
+internal fun lowerLimit(requested: VideoLimit, height: Int): VideoLimit {
+    val current = minOf(requested.height, if (height > 0) height else requested.height)
+    return when {
+        current > 720 -> VideoLimit.HD
+        current > 480 -> VideoLimit.SD
+        else -> VideoLimit.SAVE
+    }
+}
+
 /** One instance per visible player. All calls and callbacks run on the main looper. */
 @androidx.annotation.OptIn(UnstableApi::class)
 internal class Playback(
@@ -127,7 +157,7 @@ internal class Playback(
             .setConnectTimeoutMs(4_000).setReadTimeoutMs(6_000)))
         .setLoadControl(DefaultLoadControl.Builder()
             .setBufferDurationsMs(4_000, 14_000, 900, 1_800)
-            .setTargetBufferBytes(10 * 1024 * 1024)
+            .setTargetBufferBytes(DeviceProfile.of(context).bufferMiB * 1024 * 1024)
             .build())
         .setAudioAttributes(AudioAttributes.DEFAULT, true)
         .setHandleAudioBecomingNoisy(true)
@@ -156,11 +186,34 @@ internal class Playback(
     private val resize = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fitSurface() }
     private var caption: (String) -> Unit = {}
 
+    private var pictureSize = ""
+    private var report: (String) -> Unit = {}
+    override val resolution: String get() = pictureSize
+    override fun onResolution(receive: (String) -> Unit) {
+        report = receive
+        report(pictureSize)
+    }
+
+    private var preference = VideoLimit.AUTO
+    private var limited = false
+    private var connectedAt = 0L
+    private var startupMs = -1L
+    private var stalls = 0
+    private var stalledAt = 0L
+    private var bufferingMs = 0L
+    private val frames = FrameWatch()
+
     override fun onCaption(receive: (String) -> Unit) { caption = receive }
 
     // Media3 can exceed a cap if there is no matching supported variant. Never suppress video.
     override fun quality(value: VideoLimit) {
         if (closed) return
+        preference = value
+        limited = false
+        applyLimit(value)
+    }
+
+    private fun applyLimit(value: VideoLimit) {
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setMaxVideoSize(Int.MAX_VALUE, value.height)
             .setMaxVideoBitrate(value.bitrate)
@@ -221,6 +274,8 @@ internal class Playback(
 
     private fun setVideoSize(size: VideoSize) {
         if (size.width <= 0 || size.height <= 0) return
+        pictureSize = "${size.width}×${size.height}"
+        report(pictureSize)
         val parent = surface.parent as? FrameLayout ?: return
         if (container !== parent) {
             container?.removeOnLayoutChangeListener(resize)
@@ -243,6 +298,7 @@ internal class Playback(
     override fun retry() {
         if (closed) return
         cancelAttempt()
+        quality(preference)
         wanted = true
         recovery = Recovery(sources)
         connect()
@@ -252,11 +308,13 @@ internal class Playback(
         if (closed) return
         if (wanted) {
             wanted = false
+            frames.reset()
+            stalledAt = 0L
             cancelTimer()
             stopWatchingNetwork()
             player.pause()
             publish(PlaybackState.STATE_PAUSED, "پخش متوقف است")
-        } else if (listener != null && player.playbackState == Player.STATE_READY && frame) {
+        } else if (listener != null && player.playbackState == Player.STATE_READY && (frame || audioOnly())) {
             wanted = true
             recovery.ready()
             buffering = false
@@ -312,6 +370,9 @@ internal class Playback(
                 .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
                 .build()
         }
+        pictureSize = ""
+        if (!closed) report("")
+        frames.reset()
         buffering = false
         frame = false
         ratio = 0.0
@@ -346,6 +407,11 @@ internal class Playback(
     private fun connect() {
         val source = recovery.current ?: return stopWithError("این شبکه منبع پخش ندارد")
         if (offline()) return waitForConnection()
+        connectedAt = SystemClock.elapsedRealtime()
+        startupMs = -1L
+        stalls = 0
+        stalledAt = 0L
+        bufferingMs = 0L
         val id = attempt
         val events = object : Player.Listener {
             override fun onCues(cueGroup: CueGroup) {
@@ -394,35 +460,80 @@ internal class Playback(
         later(recovery.timeout(SystemClock.elapsedRealtime())) { fail(true) }
     }
 
+    private fun downshift() {
+        if (limited || preference == VideoLimit.SAVE || audioOnly()) return
+        limited = true
+        applyLimit(lowerLimit(preference,player.videoSize.height))
+    }
+
+    private fun observe(since: Long, stable: Boolean = false) {
+        later(2_000) {
+            if (!player.isPlaying || buffering) return@later
+            val now = SystemClock.elapsedRealtime()
+            val visible = frame && surface.isShown && surface.holder.surface.isValid &&
+                player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)
+            val count = if (visible) player.videoDecoderCounters?.run {
+                ensureUpdated()
+                renderedOutputBufferCount
+            } else null
+            if (frames.frozen(now, count)) {
+                downshift()
+                fail(true)
+                return@later
+            }
+            val sustained = stable || (now - since >= 10_000L && (frames.progressing(now) || audioOnly()))
+            if (!stable && sustained) {
+                recovery.stable()
+                recovery.current?.let { health.stable(it,startupMs,stalls,bufferingMs) }
+            }
+            if (limited && now - since >= 30_000L && frames.progressing(now)) quality(preference)
+            if (player.isPlaying && !buffering && !closed) observe(since,sustained)
+        }
+    }
+
+    private fun audioOnly() = player.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO) &&
+        !player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)
+
     private fun update() {
         if (!wanted || closed || listener == null) return
         when {
             player.playbackState == Player.STATE_ENDED -> fail(false)
             player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE -> {
                 cancelTimer()
+                frames.reset()
+                stalledAt = 0L
                 buffering = false
                 recovery.ready()
                 publish(PlaybackState.STATE_PAUSED, "منتظر آزاد شدن صدا…")
             }
-            player.isPlaying && frame -> if (buffering) {
+            player.isPlaying && (frame || audioOnly()) -> if (buffering) {
+                val now = SystemClock.elapsedRealtime()
+                if (startupMs < 0L) startupMs = now - connectedAt
+                if (stalledAt != 0L) {
+                    bufferingMs += (now - stalledAt).coerceAtLeast(0)
+                    stalledAt = 0L
+                }
                 buffering = false
                 recovery.ready()
                 publish(PlaybackState.STATE_PLAYING, "")
-                later(10_000) {
-                    if (player.isPlaying && frame) {
-                        recovery.stable()
-                        if (recovery.hasAlternatives) recovery.current?.let(health::stable)
-                    }
-                }
+                observe(now)
             }
-            else -> waitForVideo()
+            else -> {
+                if (!buffering && frame && player.playbackState == Player.STATE_BUFFERING) {
+                    frames.reset()
+                    stalls++
+                    stalledAt = SystemClock.elapsedRealtime()
+                    waitForVideo()
+                    downshift()
+                } else waitForVideo()
+            }
         }
     }
 
     private fun fail(transient: Boolean, errorCode: Int? = null) {
         cancelAttempt()
         if (offline()) return waitForConnection()
-        if (errorCode != null && recovery.hasAlternatives) {
+        if (errorCode != null) {
             recovery.current?.let { health.failed(it, errorCode) }
         }
         if (!recovery.advance(SystemClock.elapsedRealtime(), transient)) {

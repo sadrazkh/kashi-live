@@ -1,5 +1,13 @@
 # Kashi Live device checks
 
+## Version 0.5 acceptance checks
+
+1. Verify the profile in Settings. Measure cold start, process memory, search latency and time to first frame on a low-memory box.
+2. With the paired Kashi phone, enter `shabake se`, **فوتبال الان** and a malformed alias. Check D-pad navigation, a two-digit jump, out-of-range numbers, Back during digit entry and last-channel toggle.
+3. Compare the current and following broadcasts with the provider at the same instant. Check an empty day, conflicting manual schedule, favorites and disabled downloads.
+4. During playback, inspect the reported dimensions. Restrict bandwidth, restore it and verify recovery and the saved quality preference. Pause for longer than ten seconds. Exercise Home and screen-off.
+5. Record a four-hour playback run separately with first-frame failures, dropped frames, stalls, reconnects and peak memory. Automated clock tests cannot establish endurance.
+
 Keep the installed Kashi TV version unchanged. Record box model, Android version, remote type, network and build ID. Do not collect viewer queries, URLs, credentials or screenshots of private content.
 
 ## Install and discover

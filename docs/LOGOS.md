@@ -9,8 +9,8 @@ A host-side header check for two Imgur references returned status 200 with a reg
 ## Resource limits
 
 - Each card waits 300 ms before starting work. The loader cancels superseded bindings, ignores stale completions and uses a single worker. Idle workers retire after ten seconds.
-- The app builds URLs from a fixed HTTPS origin and restricted asset path. It declines redirects and decodes PNGs up to 128 KiB and 2,048 pixels per side, sampling to a maximum edge of 128 pixels.
-- The decoded bitmap cache holds 1 MiB. At most 95 validated disk entries hold under 12 MiB of payload in app cache, plus keys and transient writes. A key mismatch or a 30-day expiry triggers a fresh lookup. Clear the Android app cache to remove local copies.
+- The app builds URLs from a fixed HTTPS origin and restricted asset path. It declines redirects and decodes PNGs up to 128 KiB and 2,048 pixels per side, sampling to a profile limit of 72, 96 or 128 pixels.
+- The decoded bitmap cache holds 512 KiB, 1 MiB or 2 MiB by device class. At most 95 validated disk entries hold under 12 MiB of payload in app cache, plus keys and transient writes. A key mismatch or a 30-day expiry triggers a fresh lookup. Clear the Android app cache to remove local copies.
 - Disabling the option does not delete existing disk cache entries. No download scheduler or persistent service is installed.
 
 ## Rebuild the reference index

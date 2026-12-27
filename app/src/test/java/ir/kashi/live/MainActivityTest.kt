@@ -331,6 +331,52 @@ https://example.org/test.m3u8""")
         assertEquals(2,started)
     }
 
+    @Test fun liveShortcutAndPhoneFindOnlyCurrentTitles() {
+        val clock = java.time.Instant.now()
+        val stamp = java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss",java.util.Locale.US)
+            .withZone(java.time.ZoneOffset.UTC)
+        val first = stamp.format(clock.minusSeconds(90))
+        val next = stamp.format(clock.plusSeconds(900))
+        val end = stamp.format(clock.plusSeconds(1800))
+        val xml = """<tv>
+          <programme channel="IRIB3.ir" start="$first" stop="$next"><title>فوتبال استقلال</title></programme>
+          <programme channel="IRIB2.ir" start="$next" stop="$end"><title>فوتبال آینده</title></programme>
+        </tv>"""
+        assertEquals(2,Guide(activity).replace(xml.byteInputStream()))
+        button("ورزش الان").click()
+        waitFor { views().any { it.contentDescription?.contains("فوتبال استقلال") == true } }
+        assertNull(text("شبکه دو"))
+        send("فوتبال الان")
+        // Press OK before the debounce expires. The highlighted station still matches.
+        key(KeyEvent.KEYCODE_DPAD_DOWN)
+        key(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitFor { started == 1 }
+        key(KeyEvent.KEYCODE_BACK)
+        waitFor { closed == 1 }
+    }
+
+    @Test fun pendingClickMustNeverPlayAReplacementStation() {
+        send("shabake se")
+        key(KeyEvent.KEYCODE_DPAD_DOWN)
+        key(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitFor { text("شبکه سه") != null && text("ایران اینترنشنال") == null }
+        assertEquals(0, started)
+    }
+
+    @Test fun numberAndLastChannelReuseEngine() {
+        key(KeyEvent.KEYCODE_DPAD_DOWN)
+        key(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitFor { started == 1 }
+        key(KeyEvent.KEYCODE_3)
+        key(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitFor { started == 2 }
+        key(KeyEvent.KEYCODE_LAST_CHANNEL)
+        waitFor { started == 3 }
+        assertEquals(0,closed)
+        key(KeyEvent.KEYCODE_BACK)
+        waitFor { closed == 1 }
+    }
+
     @Test fun nextChannelCrossesPageWithoutCreatingAnotherSession() {
         key(KeyEvent.KEYCODE_DPAD_DOWN)
         key(KeyEvent.KEYCODE_DPAD_CENTER)

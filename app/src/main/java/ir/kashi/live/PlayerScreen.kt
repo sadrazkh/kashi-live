@@ -23,6 +23,18 @@ internal class PlayerScreen(
     internal var engineFactory: (SurfaceView, (String) -> Unit, (Boolean) -> Unit) -> LiveEngine =
         { surface, status, playing -> Playback(ui.activity, surface, status, playing) }
 
+    var jump: ((Int) -> Unit)? = null
+    var recall: (() -> Unit)? = null
+    private var digits = ""
+    private val submit = Runnable {
+        val number = digits.toIntOrNull() ?: 0
+        digits = ""
+        peek.visibility = View.GONE
+        if (!closed && number > 0) jump?.invoke(number)
+    }
+    private val broadcast = ui.label("",15,true,GREEN).apply { visibility = View.GONE }
+    private val format = ui.label("",14,true,GOLD).apply { gravity = Gravity.CENTER }
+    private var position = 0
     var schedule: ((Channel) -> Unit)? = null
     private var engine: LiveEngine? = null
     private var closed = false
@@ -121,6 +133,11 @@ internal class PlayerScreen(
             put(button("مرور شبکه‌ها") { browseWhilePlaying?.invoke() }, ui.d(140),ui.d(40),gap=ui.d(12))
         }
         panel.put(header, FILL, ui.d(48))
+        panel.put(ui.line().apply {
+            put(format,ui.d(132),FILL)
+            put(broadcast,0,FILL,1f,ui.d(8))
+            put(button("آخرین شبکه") { recall?.invoke() },ui.d(136),FILL,gap=ui.d(10))
+        },FILL,ui.d(36))
         panel.put(help, FILL, ui.d(34))
         panel.put(actions, FILL, ui.d(50), gap = ui.d(10))
         panel.put(versions, FILL, ui.d(58), gap = ui.d(10))
@@ -150,8 +167,28 @@ internal class PlayerScreen(
         }
     }
 
-    fun show(channel: Channel, sources: List<Source>) {
+    fun details(id: String, events: List<Programme>) {
+        if (closed || channel?.id != id) return
+        val now = System.currentTimeMillis()
+        val live = events.firstOrNull { now in it.start until it.end }
+        val next = events.firstOrNull { it.start > now }
+        broadcast.text = listOfNotNull(live?.let { "${it.title}  ·  ${(it.end-now+59999)/60000} دقیقه مانده" },
+            next?.let { "بعدی  ·  ${it.title}" }).joinToString("       ").faDigits()
+        broadcast.visibility = if (broadcast.text.isBlank()) View.INVISIBLE else View.VISIBLE
+    }
+
+    private fun refreshFormat(size:String) {
+        format.text = listOfNotNull(if (position > 0) position.toString().faDigits() else null,
+            size.takeIf { it.isNotBlank() }).joinToString("  ·  ")
+    }
+
+    fun show(channel: Channel, sources: List<Source>, number:Int = 0) {
         if (closed) return
+        view.removeCallbacks(submit)
+        digits = ""
+        position = number
+        refreshFormat("")
+        broadcast.visibility = View.INVISIBLE
         this.channel = channel
         this.sources = sources.distinctBy { it.url }
         title.text = channel.fa.ifBlank { channel.name }
@@ -159,7 +196,7 @@ internal class PlayerScreen(
         markFavorite(favorite(channel))
         choose.visibility = if (this.sources.size > 1) View.VISIBLE else View.GONE
         hidePanel()
-        peek.text = title.text
+        peek.text = (if (number>0) number.toString().faDigits()+"    " else "") + title.text
         peek.visibility = View.VISIBLE
         view.removeCallbacks(dismissPeek)
         view.postDelayed(dismissPeek, 3_000)
@@ -176,6 +213,7 @@ internal class PlayerScreen(
         val ordered = if (preferred == null || index == 0) sources else listOf(preferred) + (sources - preferred)
         val current = engine ?: engineFactory(surface, ::onStatus) { playing = it }.also { live ->
             engine = live
+            live.onResolution { if (!closed) refreshFormat(it) }
             live.quality(limit)
             live.onCaption { text ->
                 caption.text = text
@@ -188,6 +226,7 @@ internal class PlayerScreen(
     private fun onStatus(message: String) {
         if (closed) return
         hasPicture = message.isEmpty()
+        refreshFormat(engine?.resolution.orEmpty())
         status.text = message
         status.visibility = if (hasPicture) View.GONE else View.VISIBLE
         play.text = if (playing) "مکث" else "پخش"
@@ -374,6 +413,12 @@ internal class PlayerScreen(
     }
 
     fun back(): Boolean {
+        if (digits.isNotEmpty()) {
+            view.removeCallbacks(submit)
+            digits = ""
+            peek.visibility = View.GONE
+            return true
+        }
         if (closed || panel.visibility != View.VISIBLE) return false
         when (layer) {
             Layer.LIMIT, Layer.AUDIO, Layer.SUBTITLES -> openSettings(layer)
@@ -386,9 +431,29 @@ internal class PlayerScreen(
 
     fun key(event: KeyEvent): Boolean {
         if (closed || event.keyCode == KeyEvent.KEYCODE_BACK) return false
+        val digit = when (event.keyCode) {
+            in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> event.keyCode-KeyEvent.KEYCODE_0
+            in KeyEvent.KEYCODE_NUMPAD_0..KeyEvent.KEYCODE_NUMPAD_9 -> event.keyCode-KeyEvent.KEYCODE_NUMPAD_0
+            else -> null
+        }
+        if (digit != null || digits.isNotEmpty() && event.keyCode in listOf(KeyEvent.KEYCODE_DPAD_CENTER,KeyEvent.KEYCODE_ENTER)) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                view.removeCallbacks(submit)
+                view.removeCallbacks(dismissPeek)
+                if (digit == null) submit.run() else {
+                    if (digits.length == 5) digits = ""
+                    digits += digit
+                    peek.text = "شمارهٔ شبکه   " + digits.faDigits()
+                    peek.visibility = View.VISIBLE
+                    view.postDelayed(submit,1500)
+                }
+            }
+            return true
+        }
         val hidden = panel.visibility != View.VISIBLE
         if (event.action == KeyEvent.ACTION_DOWN) resetTimer()
         val action: () -> Unit = when (event.keyCode) {
+            KeyEvent.KEYCODE_LAST_CHANNEL -> ({ recall?.invoke() })
             KeyEvent.KEYCODE_INFO -> ({ channel?.let { schedule?.invoke(it) } })
             KeyEvent.KEYCODE_GUIDE, KeyEvent.KEYCODE_MENU -> ({ browseWhilePlaying?.invoke() })
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE -> ({ engine?.toggle() })
@@ -409,6 +474,7 @@ internal class PlayerScreen(
     fun close() {
         if (closed) return
         closed = true
+        view.removeCallbacks(submit)
         view.removeCallbacks(dismissPeek)
         view.removeCallbacks(dismiss)
         engine?.close()

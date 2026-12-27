@@ -44,6 +44,15 @@ internal class TimelinePanel(
 
     private val previous = ui.action("صفحهٔ قبل") { if (page > 0) { page--; reload() } }
     private val next = ui.action("صفحهٔ بعد") { page++; reload() }
+    private val maxHour = DeviceProfile.of(ui.activity).guideHours - 1
+    var onlyFavorites = false
+        private set
+    private val savedOnly: TextView = ui.action("علاقه‌ها",14) {
+        onlyFavorites = !onlyFavorites
+        styleSaved()
+        shift(0)
+    }
+    private fun styleSaved() = ui.style(savedOnly,onlyFavorites)
     private val earlier = ui.action("یک ساعت قبل") { shift(hour-1) }
     private val later = ui.action("یک ساعت بعد") { shift(hour+1) }
     private val now = ui.action("اکنون") { shift(0) }
@@ -113,7 +122,8 @@ internal class TimelinePanel(
             put(now,ui.d(95),FILL,gap=ui.d(9))
             put(later,ui.d(122),FILL,gap=ui.d(9))
             put(status,0,FILL,1f)
-            put(fetch,ui.d(102),FILL)
+            put(savedOnly,ui.d(100),FILL)
+            put(fetch,ui.d(102),FILL,gap=ui.d(9))
         },FILL,ui.d(39),gap=ui.d(13))
         for (row in buttons) put(ui.line().apply {
             row.forEachIndexed { col, button ->
@@ -140,7 +150,7 @@ internal class TimelinePanel(
         if (!results || waiting || rows.isEmpty()) search.requestFocus() else buttons.first().first().requestFocus()
     }
     private fun shift(to:Int) {
-        hour = to.coerceIn(0,47)
+        hour = to.coerceIn(0,maxHour)
         page = 0
         reload()
     }
@@ -154,7 +164,7 @@ internal class TimelinePanel(
         waiting = true
         status.text = "در حال خواندن جدول…"
         enable(earlier,hour>0)
-        enable(later,hour<47)
+        enable(later,hour<maxHour)
         enable(previous,false)
         enable(next,false)
         load(search.text.toString().trim(),page,start())
@@ -167,6 +177,7 @@ internal class TimelinePanel(
         val t = System.currentTimeMillis()
         val at = stamp.format(Instant.ofEpochMilli(start())).faDigits()
         status.text = when {
+            rows.isEmpty() && onlyFavorites -> "برنامه‌ای در علاقه‌ها پیدا نشد"
             rows.isEmpty() -> if (search.length() == 0) "جدول خالی است. تازه‌سازی یا ورود فایل از تنظیمات" else "برنامه‌ای با این نام پیدا نشد"
             hour == 0 -> "از اکنون   ·   $at"
             else -> "از $at"

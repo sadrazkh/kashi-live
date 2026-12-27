@@ -69,6 +69,13 @@ internal class BrowseScreen(
         updateEditButton()
     }
 
+    private val suggestions = listOf("ورزش" to "ورزش الان", "فیلم" to "فیلم الان", "خبر" to "اخبار الان").map { (label,query) ->
+        ui.action("$label الان",13) {
+            input.setText(query)
+            input.setSelection(input.length())
+            input.requestFocus()
+        }
+    }
     private val counter = ui.label("", 14, color = MUTED)
     private val previous = ui.action("صفحهٔ قبل", 14) { onPage(-1) }
     private val next = ui.action("صفحهٔ بعد", 14) { onPage(1) }
@@ -224,7 +231,8 @@ internal class BrowseScreen(
         clipChildren = false
         put(ui.line().apply {
             put(heading, 0, FILL, 1f)
-            put(counter, FIT, FILL)
+            suggestions.forEach { put(it,d(98),FILL,gap=d(6)) }
+            put(counter, FIT, FILL,gap=d(10))
             put(edit.apply { visibility = View.GONE }, d(118), FILL,gap=d(8))
             put(groupButton.apply { visibility = View.GONE }, d(142), FILL,gap=d(8))
         }, FILL, d(31))
@@ -268,6 +276,7 @@ internal class BrowseScreen(
         val oldCard = cards.indexOfFirst { it.tile.hasFocus() }
         val hadPager = previous.hasFocus() || next.hasFocus()
         val searching = input.text.isNotBlank()
+        suggestions.forEach { it.visibility = if (!searching && filter.isEmpty()) View.VISIBLE else View.GONE }
         val country = filter.startsWith("country:")
         val title = if (country) countryName(filter.substringAfter(':')) else tabs[filter]?.text ?: "همهٔ شبکه‌ها"
         ui.style(countries, country)
@@ -292,11 +301,14 @@ internal class BrowseScreen(
         cards.forEachIndexed { i, card ->
             val channel = channels.getOrNull(i)
             card.tile.visibility = if (channel == null) View.INVISIBLE else View.VISIBLE
+            card.number.text = (page*8+i+1).toString().faDigits()
             if (channel != null) card.bind(channel, channel.id in favorites) else card.clear()
         }
         val empty = channels.isEmpty()
         message.visibility = if (empty) View.VISIBLE else View.GONE
         if (empty) message.text = when {
+            searching && ProgrammeQuery.parse(input.text.toString()).liveOnly ->
+                "در جدول‌های موجود برنامهٔ زندهٔ مطابقی پیدا نشد. جدول پخش را تازه‌سازی کنید."
             searching && filter.isNotEmpty() -> "در این بخش چیزی پیدا نشد. «همهٔ شبکه‌ها» را انتخاب کنید."
             searching -> "شبکه‌ای پیدا نشد. بخش کوتاه‌تری از نام را بنویسید."
             filter == "mine" -> "در تنظیمات، «فهرست و جدول پخش» را باز کنید و فایل M3U خود را انتخاب کنید."
@@ -353,6 +365,8 @@ internal class BrowseScreen(
         cards.forEach { it.display(rows,now) }
     }
 
+    fun availability(recent:Set<String>) { cards.forEach { it.availability(recent) } }
+
     fun focusFooter(country: Boolean) {
         (if (country) countries else settings).requestFocus()
     }
@@ -393,6 +407,7 @@ internal class BrowseScreen(
             setPadding(d(4), d(4), d(4), d(4))
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
+        val number = ui.label("",13,true,MUTED).apply { gravity = Gravity.CENTER }
         private val mark = ui.label("★", 17, color = GOLD).apply { gravity = Gravity.CENTER }
         val tile = ui.line().apply {
             id = View.generateViewId()
@@ -410,7 +425,11 @@ internal class BrowseScreen(
                 put(progress,FILL,d(5))
                 put(upcoming,FILL,d(18))
             }, 0, FILL, 1f, d(13))
-            put(mark, d(22), FILL, gap = d(3))
+            put(ui.line(true).apply {
+                gravity = Gravity.CENTER
+                put(number,FILL,d(22))
+                put(mark,FILL,d(22))
+            },d(38),FILL,gap=d(3))
             onFocusChangeListener = View.OnFocusChangeListener { v, focused ->
                 style(v, focused)
                 ui.floatFocus(v, focused)
@@ -424,10 +443,18 @@ internal class BrowseScreen(
             info.setTextColor(if (focused) DARK else MUTED)
             upcoming.setTextColor(if (focused) DARK else GREEN)
             progress.progressTintList = android.content.res.ColorStateList.valueOf(if(focused) DARK else GOLD)
+            number.setTextColor(if (focused) DARK else MUTED)
             mark.setTextColor(if (focused) DARK else GOLD)
         }
 
         fun clear() { logos?.unbind(image) }
+
+        fun availability(recent:Set<String>) {
+            number.text = number.text.toString().removePrefix("✓")
+            if (tile.visibility != View.VISIBLE || idOnCard !in recent) return
+            number.text = "✓" + number.text
+            tile.contentDescription = tile.contentDescription.toString()+"، پخش موفق اخیر"
+        }
 
         fun display(rows: Map<String,List<Programme>>, now: Long) {
             if (tile.visibility != View.VISIBLE) return

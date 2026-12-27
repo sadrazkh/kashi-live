@@ -26,6 +26,10 @@ class EngineTest {
         var playing = false
         val engine = Playback(activity, surface, { status = it }, { playing = it })
         try {
+            var last: String? = null
+            engine.onResolution { last = it }
+            assertEquals("",last)
+            assertEquals("",engine.resolution)
             for (preset in VideoLimit.entries) engine.quality(preset)
             engine.start("نمونه", emptyList())
             assertFalse(playing)

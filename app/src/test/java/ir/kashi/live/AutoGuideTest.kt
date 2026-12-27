@@ -30,7 +30,7 @@ class AutoGuideTest {
         assertEquals("Live",Guide(app).schedule("TRTWorld.tr").single().title)
         assertEquals(-1,auto.refresh("UK",true))
         assertTrue(urls.last().endsWith("/epg/gb.xml.gz"))
-        Guide.prune(app,now+74*HOUR_MS)
+        Guide.prune(app,now+98*HOUR_MS)
         assertFalse(Guide(app,"tr").installed())
     }
 

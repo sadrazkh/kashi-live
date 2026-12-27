@@ -40,6 +40,7 @@ internal class LogoCache(
     private val fetch: ((String) -> ByteArray?)? = null
 ) {
     private val app = context.applicationContext
+    private val profile = DeviceProfile.of(context)
     private var imgurRetryAt = 0L
     private val directory by lazy { File(app.cacheDir, "logos1").apply { mkdirs() } }
     private var index: List<String>? = null
@@ -76,7 +77,7 @@ internal class LogoCache(
                 file.inputStream().use { stream ->
                     val actual = ByteArray(key.size)
                     if (stream.read(actual) == key.size && actual.contentEquals(key))
-                        readLimited(stream)?.let { decode(it, true) } else null
+                        readLimited(stream)?.let { decode(it, profile.logoEdge, true) } else null
                 }
             }.getOrNull()
             if (hit != null) return hit
@@ -88,7 +89,7 @@ internal class LogoCache(
     @Suppress("DEPRECATION")
     private fun fetchAndStore(url: String, key: ByteArray, file: File): Bitmap? {
         val data = (if (fetch == null) download(url) else fetch.invoke(url)) ?: return null
-        val bitmap = decode(data) ?: return null
+        val bitmap = decode(data,profile.logoEdge) ?: return null
         if (!Thread.currentThread().isInterrupted) runCatching {
             val tmp = File.createTempFile("logo", ".part", directory)
             try {
@@ -178,7 +179,7 @@ internal class LogoCache(
             return null
         }
 
-        private fun decode(data: ByteArray, disk: Boolean = false): Bitmap? {
+        private fun decode(data: ByteArray, maxEdge:Int, disk: Boolean = false): Bitmap? {
             if (data.size !in 33..MAX_BYTES) return null
             val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(data, 0, data.size, opts)
@@ -186,7 +187,7 @@ internal class LogoCache(
             if ((opts.outMimeType != "image/png" && !(disk && opts.outMimeType == "image/webp")) || edge !in 16..2048 ||
                 minOf(opts.outHeight, opts.outWidth) < 4) return null
             opts.inJustDecodeBounds = false
-            while (edge > 128 * opts.inSampleSize.coerceAtLeast(1)) {
+            while (edge > maxEdge * opts.inSampleSize.coerceAtLeast(1)) {
                 opts.inSampleSize = opts.inSampleSize.coerceAtLeast(1) * 2
             }
             return BitmapFactory.decodeByteArray(data, 0, data.size, opts)

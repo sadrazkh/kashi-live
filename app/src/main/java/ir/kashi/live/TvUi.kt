@@ -96,8 +96,8 @@ internal class TvUi(val activity: Activity) {
     }
 
     fun floatFocus(view: View, focused: Boolean) {
+        if (DeviceProfile.of(activity) == DeviceProfile.LOW) return
         val s = if (focused) 1.025f else 1f
         view.animate().scaleX(s).scaleY(s).setDuration(100).start()
     }
 }
-

@@ -113,6 +113,7 @@ class MainActivity : Activity() {
     private var selectedAt = 0L
     private var starts = 0
     private var resultPending = false
+    private var requestedCard: Pair<Int,String>? = null
     private var count = 0
     private var group = 0
     private var filter = ""
@@ -205,6 +206,7 @@ class MainActivity : Activity() {
         override fun run() {
             if (!started) return
             reminders.due().forEach { Toast.makeText(this@MainActivity,it,Toast.LENGTH_LONG).show() }
+            if (player != null) fillPlayer()
             if (player == null && keyboard == null) {
                 if (panel == null) fillCards()
                 (panel as? TimelinePanel)?.reload()
@@ -246,8 +248,10 @@ class MainActivity : Activity() {
         kotlin.concurrent.thread(name="live-data",isDaemon=true) {
             val auto = AutoGuide(app,remote)
             val result = runCatching {
+                val domestic = RadioTelevision.update(app,force,stop::get)
+                val satellite = PersianaGuide.update(app,force,stop::get).coerceAtLeast(0)
                 val first = auto.refresh("fa",force,stop::get)
-                val direct = if (!stop.get()) BroadcasterGuide.update(app,force,stop::get) else 0
+                val direct = domestic + satellite + if (!stop.get()) BroadcasterGuide.update(app,force,stop::get) else 0
                 val other = if (region !in listOf("fa","ir")) auto.refresh(region,force,stop::get) else 0
                 when {
                     direct > 0 || first > 0 || other > 0 -> first.coerceAtLeast(0)+other.coerceAtLeast(0)+direct
@@ -261,7 +265,9 @@ class MainActivity : Activity() {
                 if (!stop.get()) {
                     checked[region] = SystemClock.elapsedRealtime() + 15 * 60_000L
                     if (result > 0 && started) {
-                        fillCards()
+                        if (panel == null && player == null && keyboard == null && !resultPending &&
+                            pageRows.isEmpty() && ProgrammeQuery.parse(home.input.text.toString()).liveOnly) request(0)
+                        else fillCards()
                         (panel as? TimelinePanel)?.reload()
                     }
                     if (force && panel is TimelinePanel && started) {
@@ -325,8 +331,19 @@ class MainActivity : Activity() {
                 val result = guide.nowNext(keys.values.filterNotNull())
                 keys.mapValues { result[it.value].orEmpty() }
             }.getOrDefault(emptyMap())
+            val successful = runCatching {
+                val health = SourceHealth(applicationContext)
+                snapshot.filter { c ->
+                    val sources = if (c.id.startsWith("m3u:")) playlist.sources(c.id)
+                        else database?.sources(c.id).orEmpty().let { links?.sources(c.id,it) ?: it }
+                    health.recentSuccess(sources)
+                }.map { it.id }.toSet()
+            }.getOrDefault(emptySet())
             main.post {
-                if (started && snapshot === pageRows && player == null) home.programmes(data)
+                if (started && snapshot === pageRows && player == null) {
+                    home.programmes(data)
+                    home.availability(successful)
+                }
             }
         }
     }
@@ -356,15 +373,25 @@ class MainActivity : Activity() {
         val current = panel as? TimelinePanel ?: return
         val token = ++timelineRevision
         val favored = library.favorites.toSet()
+        val onlyFavorites = current.onlyFavorites
         worker.execute {
             if (token != timelineRevision) return@execute
             val data = runCatching {
                 val db = database ?: return@runCatching emptyList()
-                val matches = guide.search(query,256,time).groupBy({ it.first },{ it.second })
+                val intent = ProgrammeQuery.parse(query)
+                if (onlyFavorites && query.isBlank()) {
+                    val ids = favored.associateWith { if (it.startsWith("m3u:")) playlist.guideId(it) else it }
+                    val available = guide.nowNext(ids.values.filterNotNull(),time)
+                    return@runCatching ids.asSequence().filter { it.value in available }.mapNotNull { (id,key) ->
+                        val channel = db.channel(id) ?: playlist.channel(id) ?: return@mapNotNull null
+                        channel to key!!
+                    }.drop(pos*5).take(6).map { (channel,key) -> channel to guide.schedule(key,time) }.toList()
+                }
+                val matches = guide.discover(intent,time).groupBy({ it.first },{ it.second })
                 val ids = matches.keys.sortedByDescending { it in favored }
                 val items = ids.asSequence().mapNotNull { id ->
                     db.channel(id) ?: playlist.byGuide(id)
-                }.drop(pos*5).take(6).toList()
+                }.filter { !onlyFavorites || it.id in favored }.filter { c -> intent.language?.let { it in c.langs.split(",") } ?: true }.drop(pos*5).take(6).toList()
                 val keys = items.associateWith { if (it.id.startsWith("m3u:")) playlist.guideId(it.id)!! else it.id }
                 keys.map { (c,k) -> c to if(query.isBlank()) guide.schedule(k,time) else matches[k].orEmpty() }
             }.getOrDefault(emptyList())
@@ -383,7 +410,31 @@ class MainActivity : Activity() {
         else -> null
     }
 
-    private fun rows(db: Catalog, query: String, scope: String, ids: List<String>?, offset: Int): List<Channel> {
+    // Worker-owned snapshot keeps programme changes from retargeting a highlighted card.
+    private var liveHits: List<Channel>? = null
+    private var liveKey: Pair<String,String>? = null
+    private fun rows(db: Catalog, query: String, scope: String, ids: List<String>?, offset: Int, replay: Boolean = false): List<Channel> {
+        if (ids == null && scope != "mine" && query.isNotBlank()) {
+            val intent = ProgrammeQuery.parse(query)
+            if (intent.liveOnly) {
+                val key = query to scope
+                if ((!replay && offset == 0) || key != liveKey) {
+                    val time = System.currentTimeMillis()
+                    liveHits = guide.discover(intent,time).asSequence().map { it.first }.distinct()
+                        .mapNotNull(db::channel).filter { c ->
+                            (intent.language == null || intent.language in c.langs.split(",")) && when {
+                                scope.isEmpty() -> true
+                                scope.startsWith("country:") -> c.country.equals(scope.substringAfter(':'),true)
+                                else -> scope in c.langs.split(",") || scope in c.cats.split(",")
+                            }
+                        }.toList()
+                    liveKey = key
+                }
+                if (!liveHits.isNullOrEmpty() || intent.category != null || intent.terms.isEmpty())
+                    return liveHits.orEmpty().drop(offset).take(PAGE+1)
+                // A station name followed by “live” can still be tuned without a guide.
+            }
+        }
         if (scope == "mine") return playlist.search(query,PAGE+1,offset)
         if (ids == null) return db.search(query,scope,PAGE+1,offset)
         if (ids.none { it.startsWith("m3u:") }) return db.personal(ids,query,PAGE+1,offset)
@@ -400,7 +451,10 @@ class MainActivity : Activity() {
     private fun request(targetPage: Int, play: Int? = null, focus: Int? = null, debounce: Boolean = false) {
         val ticket = ++revision
         val began = SystemClock.elapsedRealtime()
+        requestedCard = null
         resultPending = play == null
+        val samePage = if (play != null && player != null && page == targetPage) pageRows else null
+        val keepMore = samePage != null && more
         if (panel == null) keyboard?.suggest(null)
         if (debounce && home.editing) home.doneEditing()
         if (play != null) selectedAt = began
@@ -426,7 +480,7 @@ class MainActivity : Activity() {
                         }
                     }
                     val offset = targetPage * PAGE
-                    val rows = rows(catalog,query,scope,ids,offset)
+                    val rows = samePage ?: rows(catalog,query,scope,ids,offset,play != null)
                     val chosen = play?.let { rows.take(PAGE).getOrNull(it) }
                     val sources = if (chosen == null) emptyList()
                     else if (chosen.id.startsWith("m3u:")) playlist.sources(chosen.id)
@@ -452,15 +506,29 @@ class MainActivity : Activity() {
                         home.showError("فهرست باز نشد. فضای خالی دستگاه را بررسی کنید و دوباره تلاش کنید.")
                         return@post
                     }
+                    if (play != null && play !in batch.rows.take(PAGE).indices) {
+                        if (player == null) leavePlayer()
+                        Toast.makeText(this,"این شماره در فهرست نیست",Toast.LENGTH_SHORT).show()
+                        return@post
+                    }
+                    if (play != null && player != null && page*PAGE+selected != targetPage*PAGE+play)
+                        previousIndex = page*PAGE+selected
                     if (targetPage > 0 && batch.rows.isEmpty() && play == null) {
                         request(targetPage - 1, focus = 0)
                         return@post
                     }
                     page = targetPage
                     pageRows = batch.rows.take(PAGE)
-                    more = batch.rows.size > PAGE
+                    more = keepMore || batch.rows.size > PAGE
                     home.render(pageRows, filter, page, more, batch.total, library.favorites.toSet(), group)
                     if (play == null) {
+                        val confirm = requestedCard
+                        requestedCard = null
+                        if (confirm != null && pageRows.getOrNull(confirm.first)?.id == confirm.second &&
+                            started && panel == null && keyboard == null && player == null && !home.editing) {
+                            activate(confirm.first)
+                            return@post
+                        }
                         fillCards()
                         if (!debounce && panel == null && filter in listOf("favorites","recent")) syncData()
                     }
@@ -473,7 +541,8 @@ class MainActivity : Activity() {
                         }
                         selected = play
                         val live = player ?: newPlayer()
-                        live.show(channel, batch.streams)
+                        live.show(channel, batch.streams,page*PAGE+selected+1)
+                        fillPlayer()
                     } else if (focus != null && keyboard == null && panel == null && pageRows.isNotEmpty()) {
                         home.focusCard(focus.coerceIn(0, pageRows.lastIndex))
                     }
@@ -489,7 +558,11 @@ class MainActivity : Activity() {
     }
 
     private fun activate(index: Int) {
-        if (keyboard != null || panel != null || resultPending || !started || index !in pageRows.indices) return
+        if (keyboard != null || panel != null || !started || index !in pageRows.indices) return
+        if (resultPending) {
+            if (!home.editing) requestedCard = index to pageRows[index].id
+            return
+        }
         if (filter == "favorites" && home.editing) {
             selected = index
             openPanel(FavoritePanel(ui, library, pageRows[index], group, ::closePanel))
@@ -509,6 +582,24 @@ class MainActivity : Activity() {
         }
     }
 
+    private var previousIndex: Int? = null
+
+    private fun jumpTo(pos: Int) {
+        if (pos >= 0 && !pendingPlay && player != null) request(pos/PAGE, play=pos%PAGE)
+    }
+
+    private fun fillPlayer() {
+        val screen = player ?: return
+        val id = pageRows.getOrNull(selected)?.id ?: return
+        worker.execute {
+            val data = runCatching {
+                val key = if (id.startsWith("m3u:")) playlist.guideId(id) else id
+                key?.let { guide.schedule(it) }.orEmpty()
+            }.getOrDefault(emptyList())
+            main.post { if (screen === player) screen.details(id,data) }
+        }
+    }
+
     private fun newPlayer(): PlayerScreen {
         sync?.set(true)
         home.view.visibility = View.GONE
@@ -520,6 +611,11 @@ class MainActivity : Activity() {
                 library.watched(it)
             }).also {
             player = it
+            it.jump = { number -> jumpTo(number-1) }
+            it.recall = {
+                previousIndex?.let(::jumpTo)
+                    ?: Toast.makeText(this,"هنوز شبکه‌ای عوض نشده",Toast.LENGTH_SHORT).show()
+            }
             it.schedule = ::openSchedule
             it.browseWhilePlaying = ::openQuickList
             prepareScreen(it)
@@ -528,6 +624,7 @@ class MainActivity : Activity() {
     }
 
     private fun leavePlayer() {
+        previousIndex = null
         closeSchedule()
         closeQuickList()
         revision++
@@ -698,7 +795,7 @@ class MainActivity : Activity() {
         worker.execute {
             val db = database ?: return@execute
             val rows = runCatching {
-                rows(db,query,scope,ids,to*PAGE)
+                rows(db,query,scope,ids,to*PAGE,true)
             }.getOrDefault(emptyList())
             main.post {
                 if (quick === list && !isDestroyed) list.render(to,rows.take(PAGE),rows.size>PAGE)
@@ -953,6 +1050,7 @@ class MainActivity : Activity() {
     }
 
     override fun onStop() {
+        requestedCard = null
         started = false
         main.removeCallbacks(tick)
         sync?.set(true)

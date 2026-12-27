@@ -24,6 +24,29 @@ class RecoveryTest {
         assertNull(fitVideo(1920, 1080, 0.0))
     }
 
+    @Test fun rendererWatchRequiresContinuousEligibleStall() {
+        val watch = FrameWatch()
+        assertFalse(watch.frozen(0, 400))
+        assertFalse(watch.frozen(7_900, 401))
+        assertTrue(watch.progressing(8_000))
+        assertFalse(watch.frozen(14_000, 401))
+        assertFalse(watch.progressing(14_000))
+        assertTrue(watch.frozen(15_900, 401))
+        assertFalse(watch.frozen(16_000, null))
+        assertFalse(watch.frozen(60_000, null))
+        assertFalse(watch.frozen(66_000, 401))
+        watch.reset()
+        assertFalse(watch.frozen(80_000, 401))
+        assertFalse(watch.frozen(83_000, 0))
+    }
+
+    @Test fun fallbackNeverRaisesTheChosenLimit() {
+        assertEquals(VideoLimit.HD, lowerLimit(VideoLimit.AUTO,1080))
+        assertEquals(VideoLimit.SD, lowerLimit(VideoLimit.HD,1080))
+        assertEquals(VideoLimit.SAVE, lowerLimit(VideoLimit.FULL,480))
+        assertEquals(VideoLimit.SAVE, lowerLimit(VideoLimit.SAVE,0))
+    }
+
     @Test fun noFeedDoesNotRetry() {
         val plan = Recovery(emptyList())
         assertNull(plan.current)

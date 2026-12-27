@@ -20,7 +20,7 @@ internal class LogoLoader(context: Context, private val cache: LogoCache = LogoC
         allowCoreThreadTimeOut(true)
     }
     private val main = Handler(Looper.getMainLooper())
-    private val memory = object : LruCache<String, Bitmap>(1024 * 1024) {
+    private val memory = object : LruCache<String, Bitmap>(DeviceProfile.of(context).logoKiB * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
     }
     private val misses = LruCache<String, Long>(128)

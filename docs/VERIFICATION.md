@@ -1,5 +1,19 @@
 # Kashi Live preview verification
 
+## Version 0.5.0
+
+The optimized preview is 1,748,677 bytes, an increase of 15,004 bytes over 0.4.0. SHA-256 is `a5ece64807d51377cd63eac064dcb5a93b65195319eb86cb6833ca31396542d2`. Verified the same preview signing certificate as 0.4.0, ZIP alignment, package `ir.kashi.live`, version code 5, minimum API 26, target API 35, Android TV launch entry, 5,014 artwork references, two fonts and the bundled catalog. Permissions remain INTERNET and ACCESS_NETWORK_STATE.
+
+The final offline build ran 79 Android JVM tests with no failures or skips, plus seven catalog tests and four static feed tests. The suite covers same-card confirmation during an outstanding search, rejected replacement cards, numeric channel selection, last channel recall, current programme queries, frame counter stalls, buffer recovery, memory profiles and guide overlap handling. The Android Gradle plugin could not write local analytics settings. Compilation, tests and packaging completed.
+
+### Programme coverage
+
+For a common measurement instant of 2026-12-27 12:00 UTC, `RadioTelevisionTest.measureSameClockCoverage` loaded saved domestic XMLTV, regional Iran XMLTV and Iran International schedule exports. The device profile selected by the test runtime limits automatic lookahead. Of 172 Persian-tagged channels, 24 had at least one current or upcoming listing, eight had a programme in progress and seven had both a current and a following programme. Fourteen had two or more catalog URLs for the same language and edition. These are metadata results. Availability of the corresponding streams was not tested on a TV.
+
+The domestic fixture alone yielded 78 entries for 21 stations. Independent regional replays imported 65 Iran and 517 Turkey entries. The separate 06:00 UTC Iran International replay imported 53. The [Persiana replay](PERSIANA.md) imported 153 historical rows for December 25. Its December 27 and 28 responses were empty, so no historical Persiana rows were counted in same-clock coverage. These counts depend on the fixture, time and profile. Repeat with local files supplied through `KASHI_IRIB_EXPORT`, `KASHI_IRAN_EXPORT`, `KASHI_INTL_EXPORT`, `KASHI_TURKEY_EXPORT`, `KASHI_PERSIANA_EXPORT`, `KASHI_STREAM_EXPORT` and `KASHI_GUIDE_EXPORT`.
+
+[Home](screenshots/now.png) and [timeline](screenshots/timeline.png) images use illustrative listings rendered by the test harness. A physical box, paired Kashi phone, four-hour viewing run, memory and latency measurements remain [device checks](DEVICE-CHECKS.md). The app and local Git history are independent of the launcher.
+
 ## Version 0.4.0
 
 This is an optimized Android TV preview, version code 4, minimum API 26 and target API 35. It retains the local test signing identity used by 0.3.0. The APK is 1,733,673 bytes, 25,904 bytes larger than the previous test APK. Its SHA-256 is `8c2b40308fa6d0bb4a3286b3c0d3313c41f0dad6b6b87f98d34d2bdb9fd8cd03`.

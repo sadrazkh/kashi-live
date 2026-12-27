@@ -12,7 +12,14 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
-## Version 0.4 highlights
+## Version 0.5 highlights
+
+- Try `shabake se`, `bbc parsi` or `iran intl` in the search bar. The home shortcuts look for current sports, film/series and news titles. Search for **فوتبال الان** to find scheduled football. See [local query matching](docs/SEARCH.md).
+- Choose **علاقه‌ها** in the timeline to narrow the schedule to saved stations. The [domestic schedule reader](docs/AUTO-GUIDE.md) and the [Persiana reader](docs/PERSIANA.md) add sources. Listings depend on freshness, matching station IDs and the box clock.
+- Type a channel number during playback, then press OK or wait 1.5 seconds. Numbers follow the current results, including filters and pages. The last-channel key and **آخرین شبکه** toggle the previous selection in this session. The controls show video dimensions and available now/next titles. A check mark indicates a recent successful stream on this device.
+- [Playback recovery](docs/SOURCES.md) uses rendered-frame counters and a temporary quality limit. Device memory determines buffer targets and decoded image size. No new runtime dependency, account or companion server is needed.
+
+## Guide and artwork
 
 ![Kashi Live guide on a TV grid with illustrative data](docs/screenshots/now.png)
 
@@ -52,7 +59,7 @@ During playback, Up and Down change channels. Press OK or tap the picture to sho
 - Native Android views and Kotlin. A fixed eight-card TV grid with explicit paging limits view allocation. Theme 9 colors and Vazirmatn align with Kashi. The launcher does not supply its active theme.
 - A versioned SQLite asset provides local search, country and language metadata, Persian aliases and bounded typo matching. A single worker serializes interactive queries. A separate short-lived worker handles manual updates. Older requests cannot overwrite later selections.
 - Favorites and recent channel IDs stay in the app's private storage. No sign-in, analytics or dedicated server. Live playback sends requests to media providers, which can see the device's IP address.
-- Media3 1.5.1 uses one player and a system media session. It can retry a temporary failure or switch to another URL for the same edition and language. A 10 MiB target for the media buffer is separate from total app and decoder memory.
+- Media3 1.5.1 uses one player and a system media session. It can retry a temporary failure or switch to another URL for the same edition and language. The 4, 8 or 12 MiB target for the media buffer is separate from total app and decoder memory.
 - The packaged directory is a development snapshot. Coverage and link availability change. Review rights and territory constraints before distributing any stream list. See [catalog provenance and rebuilding](docs/CATALOG.md). The APK includes the Vazirmatn [font license](app/src/main/assets/OFL-Vazirmatn.txt).
 
 ## Build

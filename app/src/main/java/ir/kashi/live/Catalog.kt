@@ -30,6 +30,20 @@ class Catalog(context: Context) : Closeable {
     }
     private val parser by lazy { QueryParser(codes) }
 
+    internal fun broadcastKeys(): Map<String,String> {
+        val prefix = "https://ncdn.telewebion.ir/"
+        val items = mutableMapOf<String,String>()
+        db.rawQuery("SELECT id,url FROM stream WHERE url LIKE ?",arrayOf(prefix+"%")).use {
+            while (it.moveToNext()) {
+                val id = it.getString(0)
+                val key = it.getString(1).removePrefix(prefix).substringBefore('/')
+                val old = items[key]
+                items[key] = if(old == null || old == id) id else ""
+            }
+        }
+        return items.filterValues { it.isNotEmpty() }
+    }
+
     fun countries(): List<String> = codes.toList()
 
     fun preferredLanguage(query: String): String? = parser.parse(query).language
@@ -85,7 +99,8 @@ class Catalog(context: Context) : Closeable {
         return find(interpret(query), filter, limit, offset)
     }
 
-    private fun find(query: Query, filter: String, limit: Int, offset: Int, saved: List<String> = emptyList()): List<Channel> {
+    private fun find(query: Query, filter: String, limit: Int, offset: Int, saved: List<String> = emptyList(),
+                     correctAlias: Boolean = true): List<Channel> {
         val key = query.name
         val args = mutableListOf<String>()
         val scope = buildString {
@@ -142,6 +157,9 @@ class Catalog(context: Context) : Closeable {
                 arrayOf(key, key + END) + filters
             ).use { it.moveToFirst() }) return emptyList()
 
+        if (correctAlias) StationAliases.correction(key)?.let { alias ->
+            return find(query.copy(name = alias),filter,limit,offset,saved,false)
+        }
         // Run typo correction only after a miss. Never walk the entire dictionary on a TV box.
         val prefix = key.take(2)
         val fuzzyArgs = arrayOf(prefix, prefix + END, key) + filters

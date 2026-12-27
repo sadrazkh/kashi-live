@@ -43,7 +43,7 @@ internal data class Programme(val title: String, val start: Long, val end: Long)
 /** All file access belongs on a worker. An import never holds the catalog open during parsing. */
 internal class Guide(context: Context, private val region: String? = null) {
     private val app = context.applicationContext
-    init { require(region == null || Regex("[a-z]{2}").matches(region)) }
+    init { require(region == null || region == "persiana" || Regex("[a-z]{2}").matches(region)) }
     private val file get() = File(app.noBackupFilesDir, if (region == null) "guide-v1.db" else "auto-guide-$region.db")
 
     fun installed(): Boolean = file.isFile
@@ -54,7 +54,8 @@ internal class Guide(context: Context, private val region: String? = null) {
     }
 
     private fun readAll(read: (SQLiteDatabase) -> Boolean) {
-        for (source in (listOf(file) + autoFiles(app)).distinct()) {
+        val extra = autoFiles(app).sortedBy { if (it.name in setOf("auto-guide-ii.db","auto-guide-persiana.db")) 0 else 1 }
+        for (source in (listOf(file) + extra).distinct()) {
             if (!source.isFile) continue
             val done = runCatching {
                 SQLiteDatabase.openDatabase(source.path,null,SQLiteDatabase.OPEN_READONLY).use(read)
@@ -74,7 +75,7 @@ internal class Guide(context: Context, private val region: String? = null) {
         val unique = ids.distinct()
         readAll { db ->
             for (channelId in unique) {
-                if (channelId in result) continue
+                val prior = result[channelId].orEmpty()
                 val instant = now.toString()
                 val programmes = db.rawQuery(
                     """SELECT title,start,stop FROM guide WHERE id=? AND start>=COALESCE(
@@ -86,24 +87,60 @@ internal class Guide(context: Context, private val region: String? = null) {
                         while (rows.moveToNext()) add(Programme(rows.getString(0), rows.getLong(1), rows.getLong(2)))
                     }
                 }
-                if (programmes.isNotEmpty()) result[channelId] = programmes
+                val merged = mergeGuide(prior,programmes,size)
+                if (merged.isNotEmpty()) result[channelId] = merged
             }
-            result.size == unique.size
+            false
         }
         return result
     }
 
-    fun search(query: String, limit: Int = 48, now: Long = System.currentTimeMillis()): List<Pair<String,Programme>> {
+    internal fun mergeGuide(first:List<Programme>, second:List<Programme>, size:Int):List<Programme> {
+        if (second.isEmpty()) return first
+        val accepted = first.toMutableList()
+        second.forEach { item ->
+            if (first.none { it.start < item.end && item.start < it.end }) accepted.add(item)
+        }
+        return accepted.sortedBy { it.start }.take(size)
+    }
+
+    fun discover(intent: ProgrammeQuery, now:Long):List<Pair<String,Programme>> {
+        if (intent.liveOnly) {
+            // Read current titles once per file. The viewer's own schedule wins even
+            // when the competing automatic title would have matched the keyword.
+            val seen = HashSet<String>()
+            val hits = ArrayList<Pair<String,Programme>>()
+            readAll { db ->
+                db.rawQuery("SELECT id,title,start,stop FROM guide WHERE start<=? AND stop>? ORDER BY id,start DESC LIMIT 2048",
+                    arrayOf(now.toString(),now.toString())).use { rows ->
+                    while (hits.size < 256 && rows.moveToNext()) {
+                        val id = rows.getString(0)
+                        if (!seen.add(id)) continue
+                        val title = rows.getString(1)
+                        if (intent.matches(title)) hits.add(id to Programme(title,rows.getLong(2),rows.getLong(3)))
+                    }
+                }
+                hits.size >= 256
+            }
+            return hits
+        }
+        val seeds = intent.terms.ifEmpty { listOf("") }
+        return seeds.asSequence().flatMap { search(it,256,now,intent.liveOnly).asSequence() }
+            .filter { intent.matches(it.second,now) }
+            .distinctBy { it.first to it.second.start }.sortedBy { it.second.start }.take(256).toList()
+    }
+
+    fun search(query: String, limit: Int = 48, now: Long = System.currentTimeMillis(), liveOnly:Boolean=false): List<Pair<String,Programme>> {
         val cap = limit.coerceIn(0,256)
         if (cap == 0) return emptyList()
         val result = mutableListOf<Pair<String,Programme>>()
         val key = query.trim().take(96).replace('ي','ی').replace('ك','ک')
         readAll { db ->
             db.rawQuery(
-                """SELECT id,title,start,stop FROM guide WHERE stop>? AND
+                """SELECT id,title,start,stop FROM guide WHERE stop>? AND start<=? AND
                    (?='' OR instr(lower(replace(replace(title,'ي','ی'),'ك','ک')), lower(?)) > 0)
                    ORDER BY start,id LIMIT ?""",
-                arrayOf(now.toString(),key,key,cap.toString())
+                arrayOf(now.toString(),(if(liveOnly) now else Long.MAX_VALUE).toString(),key,key,cap.toString())
             ).use { cursor ->
                 while (cursor.moveToNext()) result.add(cursor.getString(0) to
                     Programme(cursor.getString(1),cursor.getLong(2),cursor.getLong(3)))
@@ -123,6 +160,7 @@ internal class Guide(context: Context, private val region: String? = null) {
         }
         val tmp = File(app.noBackupFilesDir, "guide-staging.db")
         try {
+            val horizon = now + DeviceProfile.of(app).guideHours * HOUR_MS
             val count = input.use {
                 checkActive()
                 SQLiteDatabase.deleteDatabase(tmp)
@@ -140,7 +178,7 @@ internal class Guide(context: Context, private val region: String? = null) {
                             val xml = if (gzipped) LimitedInput(GZIPInputStream(stream), ::checkActive) else stream
                             xml.use {
                                 readGuide(it, now, channels) { id, start, stop, title ->
-                                    if (region != null && start >= now + 48 * HOUR_MS) return@readGuide
+                                    if (region != null && start >= horizon) return@readGuide
                                     statement.bindString(1, id)
                                     statement.bindLong(2, start)
                                     statement.bindLong(3, stop)
@@ -165,9 +203,9 @@ internal class Guide(context: Context, private val region: String? = null) {
                 require(tmp.length() <= budget)
                 var bytes = tmp.length()
                 var files = 1
-                val keep = autoFiles(app).filter { it != file }.sortedByDescending { it.name == "auto-guide-fa.db" }
+                val keep = autoFiles(app).filter { it != file }.sortedByDescending { it.name in setOf("auto-guide-fa.db","auto-guide-ii.db","auto-guide-persiana.db","auto-guide-rb.db") }
                 for (other in keep) {
-                    if (files >= 4 || bytes + other.length() > budget || now - other.lastModified() > 72*HOUR_MS)
+                    if (files >= 7 || bytes + other.length() > budget || now - other.lastModified() > 96*HOUR_MS)
                         expired.add(other)
                     else {
                         bytes += other.length()
@@ -187,10 +225,10 @@ internal class Guide(context: Context, private val region: String? = null) {
     companion object {
         private val writer = Any()
         fun prune(app: Context, now: Long) {
-            // No accepted event can end later than 48 hours plus one day after import.
-            if (autoFiles(app).none { now-it.lastModified() > 72*HOUR_MS }) return
+            // No accepted event can end later than 72 hours plus one day after import.
+            if (autoFiles(app).none { now-it.lastModified() > 96*HOUR_MS }) return
             synchronized(writer) {
-                autoFiles(app).filter { now-it.lastModified() > 72*HOUR_MS }.forEach { it.delete() }
+                autoFiles(app).filter { now-it.lastModified() > 96*HOUR_MS }.forEach { it.delete() }
             }
         }
     }
@@ -222,7 +260,9 @@ private class GuideChannels(context: Context, checkActive: () -> Unit, private v
 
     init {
         Playlist(context).collectGuideIds(ids)
-        Catalog(context).use { catalog ->
+        if (region == "rb") {
+            mapped.putAll(RadioTelevision.ids(context))
+        } else Catalog(context).use { catalog ->
             for (offset in 0 until catalog.count() step 256) {
                 checkActive()
                 for (row in catalog.search("", "", 256, offset)) {
@@ -235,6 +275,7 @@ private class GuideChannels(context: Context, checkActive: () -> Unit, private v
         }
     }
 
+    val broadcastNames get() = region == "rb"
     private fun keyOf(value: String): String {
         if (region != "tr") return SearchKey.normalize(value)
         val local = value.trim().replace(turkishSuffix, "").replace('ı', 'i')
@@ -249,6 +290,7 @@ private class GuideChannels(context: Context, checkActive: () -> Unit, private v
     }
 
     fun alias(key: String, name: String) {
+        if (broadcastNames) return
         val normalized = keyOf(name)
         if (normalized in genericNames) return
         val found = names[normalized] ?: return
@@ -349,7 +391,8 @@ private fun readGuide(
                 1 -> complete = parser.name == "tv"
                 3 -> when (parser.name) {
                     "display-name" -> if (key.isNotEmpty()) channels.alias(key, text.toString())
-                    "title" -> if (id != null && (title.isEmpty() || persian) && text.isNotBlank()) {
+                    "title","sub-title" -> if (id != null && text.isNotBlank() &&
+                        (if (channels.broadcastNames) parser.name == "sub-title" else parser.name == "title" && (title.isEmpty() || persian))) {
                         for (i in text.indices) {
                             val c = text[i]
                             if (c.isISOControl() || c in '\u202a'..'\u202e' || c in '\u2066'..'\u2069') text[i] = ' '

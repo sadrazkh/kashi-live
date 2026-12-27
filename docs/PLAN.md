@@ -1,5 +1,21 @@
 # Kashi Live delivery plan
 
+## Version 0.5.0 delivery and acceptance
+
+This preview adds domestic and Persiana schedule adapters, current-title shortcuts, favorite schedules, dual-script search, numeric tuning, last channel recall, frame monitoring and temporary quality fallback. All processing remains on the device.
+
+| Device class | Media buffer target | Decoded artwork | Long edge | Automatic lookahead |
+| --- | --- | --- | --- | --- |
+| Low | 4 MiB | 512 KiB | 72 px | 24 hours |
+| Normal | 8 MiB | 1 MiB | 96 px | 48 hours |
+| High | 12 MiB | 2 MiB | 128 px | 72 hours |
+
+Android low-RAM mode, up to 1536 MiB of reported RAM or a heap class up to 96 MiB selects Low. High requires at least 3584 MiB of RAM and a heap class of at least 256 MiB. Other devices use Normal. Decoder allocations, temporary files and process memory are separate. The preview APK budget stays at 2.5 MB.
+
+Open acceptance work includes on-box remote, decoder, latency and endurance checks. Measure the 100 ms search and 2 second tune goals separately. Count actual fresh listings against all 172 Persian-tagged channels at one instant. A 70% target requires at least 121 channels. Historic rows from different dates cannot be added together. Only 14 channels in this set carry an alternate URL in the packaged catalog. The target of 60 needs more confirmed sources. A second URL alone cannot establish an independent working feed.
+
+## Previous milestones
+
 ## Phase 1 — independent TV app
 
 The first release targets Android 8 and later. The main use case is a viewer choosing the app on a Kashi tile, entering a Persian channel name with the phone, and pressing OK to start a live stream. A physical D-pad must cover the same path. Kashi stays the Home app. Kashi Live must never take the foreground on boot or resume playback after the user has left.

@@ -213,7 +213,7 @@ internal class SettingsPanel(
             label()
             auto.setOnClickListener { library.auto = !library.auto; label() }
             put(auto,ui.d(196),FILL)
-            put(ui.label("۰٫۴٫۰  ·  به‌روزرسانی جدول پخش و فهرست‌ها هنگام استفاده از برنامه",14,color=MUTED),0,FILL,1f,ui.d(16))
+            put(ui.label("۰٫۵٫۰  ·  حالت ${DeviceProfile.of(ui.activity).label}  ·  دریافت جدول و فهرست حین استفاده",14,color=MUTED),0,FILL,1f,ui.d(16))
         },FILL,ui.d(38),gap=ui.d(6))
     }
     init {

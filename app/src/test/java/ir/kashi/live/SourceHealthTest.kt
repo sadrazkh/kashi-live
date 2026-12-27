@@ -76,6 +76,30 @@ class SourceHealthTest {
         assertFalse(Recovery(listOf(first, first, second.copy(lang = "ara"))).hasAlternatives)
     }
 
+    @Test fun stableNetworkWithFewerStallsCanBeatFasterButUnreliableStart() {
+        assertFalse(health.recentSuccess(base))
+        health.stable(second,1800)
+        time += 5_000
+        health.stable(first,800,1,1500)
+        assertEquals(base.reversed(),health.order(base))
+        assertTrue(health.recentSuccess(listOf(first)))
+        health.stable(first,600)
+        assertEquals(base,health.order(base))
+        time += 86_400_000
+        assertFalse(health.recentSuccess(base))
+    }
+
+    @Test fun recentSuccessHandlesOldTimestampsAndDisablingHistory() {
+        health.stable(first,400)
+        data.edit().putLong(data.all.keys.single(),time).apply()
+        assertTrue(health.recentSuccess(base))
+        health.failed(first,PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS)
+        assertFalse(health.recentSuccess(base))
+        health.stable(second)
+        Library(app).remember = false
+        assertFalse(health.recentSuccess(base))
+    }
+
     @Test fun storageIsBoundedAndContainsNoUrls() {
         repeat(103) {
             time++

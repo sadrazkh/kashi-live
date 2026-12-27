@@ -18,13 +18,23 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
         return Base64.encodeToString(digest, 0, 16, Base64.NO_WRAP or Base64.NO_PADDING)
     }
 
-    // Positive values are sustained starts, negative values are endpoint errors.
+    // Older releases stored wall time alone. Successes add a marker and 10 bits of cost.
+    private fun stamp(value: Long): Long = if (value >= MARK) (value - MARK) ushr 10 else abs(value)
+
+    private fun rank(value: Any?, time: Long): Long {
+        val result = score(value,time)
+        if (result <= 0) return result
+        val cost = if (value is Long && value >= MARK) value and 1023L else 0L
+        // Within one point prefer the more recent sample. Age matters over a few hours.
+        return result - cost * 600_000L
+    }
+
     private fun score(value: Any?, time: Long): Long {
         if (value !is Long || value == Long.MIN_VALUE) return 0L
-        val age = time - abs(value)
+        val age = time - stamp(value)
         return when {
             age < 0 -> 0L
-            value > 0 && age < 24 * 60 * 60_000L -> value
+            value > 0 && age < 24 * 60 * 60_000L -> stamp(value)
             value < 0 && age < 5 * 60_000L -> value
             else -> 0L
         }
@@ -39,14 +49,24 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
         val state = prefs.all
         if (state.isEmpty()) return input
         val time = now()
-        val ranked = slots.map { input[it] to score(state[key(input[it])], time) }
+        val ranked = slots.map { input[it] to rank(state[key(input[it])], time) }
             .sortedByDescending { it.second }
         return input.toMutableList().apply {
             slots.forEachIndexed { i, index -> this[index] = ranked[i].first }
         }
     }
 
-    fun stable(source: Source) = record(source, true)
+    fun recentSuccess(sources: List<Source>): Boolean {
+        if (!enabled) return false
+        val time = now()
+        return sources.any { score(prefs.getLong(key(it),0), time) > 0 }
+    }
+
+    fun stable(source: Source, startupMs: Long = 0, stalls: Int = 0, bufferingMs: Long = 0) {
+        val cost = startupMs.coerceIn(0,12_000) / 100 +
+            stalls.coerceIn(0,8) * 50 + bufferingMs.coerceIn(0,24_000) / 100
+        record(source,true,cost)
+    }
 
     fun failed(source: Source, code: Int) {
         when (code) {
@@ -57,7 +77,7 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
         }
     }
 
-    private fun record(source: Source, success: Boolean) {
+    private fun record(source: Source, success: Boolean, cost: Long = 0L) {
         if (!enabled) return
         val time = now()
         if (time <= 0) return
@@ -74,12 +94,13 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
         if (retained.size >= CAPACITY) {
             retained.sortedByDescending { it.second }.drop(CAPACITY - 1).forEach { edit.remove(it.first) }
         }
-        edit.putLong(id, if (success) time else -time).apply()
+        edit.putLong(id, if (success) MARK + (time shl 10) + cost else -time).apply()
     }
 
     fun clear() = prefs.edit().clear().apply()
 
     private companion object {
         const val CAPACITY = 96
+        const val MARK = 1L shl 61
     }
 }
