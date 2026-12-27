@@ -1,5 +1,11 @@
 # Kashi Live delivery plan
 
+## Version 0.7.0 delivery and acceptance
+
+Keep the optimized APK below 2 MB. Use a single on-demand worker and packet-aligned buffering for saved programmes. Support scheduled starts, repeats, explicit stop, retained partial files, a local library and optional document-tree storage. Keep the launcher independent. Validate transfer rules with synthetic fixtures and run a real device test across Home, sleep, reboot, low space and removal of a USB drive before wider distribution.
+
+Measure programme coverage at the same UTC instant for all 172 Persian-tagged channels. The target remains more than 80 stations with current or upcoming programmes. Count distinct live alternatives separately. Test playback on demand to avoid continuous background probing. Document actual results and missing evidence in [verification](VERIFICATION.md).
+
 ## Version 0.6.0 delivery and acceptance
 
 Keep the independent Android TV launcher entry, the native Kashi-compatible editor and the 0.5 memory profiles. Aim for an optimized preview below 2 MB. The directory still ships with 172 Persian-tagged stations. Count fresh current listings, current-plus-next and any upcoming listing separately at a common time. Compare against the target of 80 to 120 stations with schedules. For backup paths, count distinct URLs with the same station ID, edition and language against a 60 to 80 station target. Verify playback independently on a real box.

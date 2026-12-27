@@ -232,6 +232,7 @@ https://example.org/test.m3u8""")
         waitFor { text("صفحهٔ ۲") != null }
         button("صفحهٔ قبل").click()
         waitFor { text("صفحهٔ ۱") != null }
+        button("دسته‌های بیشتر").click()
         button("ورزشی").click()
         waitFor { button("ورزشی").isSelected }
     }

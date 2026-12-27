@@ -1,5 +1,34 @@
 # Kashi Live preview verification
 
+## Version 0.7.0
+
+The preview APK is 1,793,259 bytes, up 28,736 bytes from 0.6.0. SHA-256 is `eeaaac259c1fa452e8a2522953f34559997e8485ab5453e838b6fb153684b3e0`. The Android build tools verified the signature against the previous preview, ZIP alignment, package `ir.kashi.live`, version code 7, minimum API 26 and target API 35. Both launcher entries open the same standalone activity. The APK includes the previous catalog, 5,014 logo references, 144 backup rows, license notice and two fonts. See [recording behaviour](RECORDINGS.md) for additional permissions and system limits.
+
+### Build and transfer checks
+
+Gradle `testDebugUnitTest assemblePreview --continue` passed with 106 JVM and Robolectric tests, zero failures and zero skips. All 14 Python host tests for the catalog, static feed and backup importer passed. A metrics settings warning on this Windows host did not prevent the build. The [library image](screenshots/recordings.png) uses simulated items and the [player image](screenshots/sources.png) uses an empty video surface.
+
+A synthetic five-second MPEG-TS file with test video and generated tone went through a controlled transfer into the recording service. The 500,832-byte result matched the input. The [host decoder](../tools/verify_playback.py) sampled 20 distinct video frames at four frames per second and 237 audio blocks, with no FFmpeg diagnostics. FFmpeg is a developer tool only.
+
+### Live network samples
+
+An initial bounded desktop check tried 12 URLs from four news stations. Counts refer to a single short segment sampled at four frames per second, with at most eight seconds decoded. The first run rejected responses above its size limits. The tool now allows a packet-aligned prefix of a large segment.
+
+| Station | First path | Alternatives |
+| --- | --- | --- |
+| Iran International | Timeout | 24 distinct frames, 280 audio blocks |
+| VOA Persian | 32 distinct frames, 375 audio blocks | 20 distinct frames, 235 audio blocks, decoder diagnostics |
+| IRINN | Redirect | Three samples exceeded the initial limits |
+| IRINN 2 | Redirect | Three samples exceeded the initial limits |
+
+These results demonstrate short audio and video decode on three paths, including two alternatives. Rejections and timeouts are inconclusive. Availability depends on region, bandwidth and time. In the app, **منبع پخش** → **آزمایش منابع** uses the existing player to test one station's options in sequence with a 23-second deadline per option. Press Back to cancel. The complete catalog has not been playback-tested.
+
+### Guide and channel coverage
+
+At 2026-12-27 12:00 UTC, the [same-clock fixture replay](persian-coverage.csv) still showed 30 of 172 Persian-tagged stations with a current or upcoming listing, 20 current, 19 current plus next, and 77 with an additional same-edition URL. The goal of more than 80 stations with schedules remains open. No extra private sources were included in this measurement. Three optional [XMLTV slots](EXTRA-GUIDE.md) are available. The [seven collections](CHANNELS.md) organize existing entries. No new stream URLs were admitted.
+
+Physical box checks are pending, including the Kashi phone, notifications, alarms after idle or reboot, USB storage, sustained recording across Home and the four-hour soak. Follow the [device checklist](DEVICE-CHECKS.md).
+
 ## Version 0.6.0
 
 The signed TV preview is 1,764,523 bytes. Growth over 0.5.0 is 15,846 bytes. SHA-256 is `1cf6d49ea1cb30d131c7f007034257404c6e91b4607864a9013ca0663b35af1a`. The Android build tools verified the same signing certificate as 0.5.0, ZIP alignment, package `ir.kashi.live`, version code 6, API 26 minimum and API 35 target. The only permissions are INTERNET and ACCESS_NETWORK_STATE. Asset checks cover the bundled catalog, 5,014 artwork records, 144 backup rows, their MIT notice and two fonts.

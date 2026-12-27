@@ -20,6 +20,25 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @org.robolectric.annotation.TextLayoutMode(org.robolectric.annotation.TextLayoutMode.Mode.REALISTIC)
 class RenderingTest {
+    @Test fun renderLibrary() {
+        val activity = org.robolectric.RuntimeEnvironment.getApplication()
+        val book = RecordBook(activity)
+        val start = System.currentTimeMillis()
+        val items = listOf(
+            Capture("a","شبکه سه","فوتبال",start+HOUR_MS,start+3*HOUR_MS),
+            Capture("b","شبکه مستند","حیات وحش",start+5*HOUR_MS,start+6*HOUR_MS,7),
+            Capture("c","شبکه یک","سریال شبانه",start-HOUR_MS,start,state=Capture.DONE,uri="file:///sample",bytes=300_000_000),
+            Capture("d","شبکه خبر","اخبار",start-4*HOUR_MS,start-3*HOUR_MS,state=Capture.PARTIAL,note="قطع دریافت")
+        )
+        items.forEach(book::put)
+        val controller = Robolectric.buildActivity(RecordingsActivity::class.java).setup()
+        try { render(controller.get().body,"recordings") }
+        finally {
+            controller.pause().stop().destroy()
+            items.forEach(book::forget)
+        }
+    }
+
     @Test fun renderTvViews() {
         val controller = Robolectric.buildActivity(Activity::class.java).setup()
         val activity = controller.get()

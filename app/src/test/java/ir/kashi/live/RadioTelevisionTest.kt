@@ -67,7 +67,7 @@ class RadioTelevisionTest {
                 catalog.sources(id).groupBy { it.lang to it.feed }.values.any { it.distinctBy { s -> s.url }.size > 1 }
             }
             val report = java.io.File("build/reports/persian-coverage.csv")
-            report.parentFile.mkdirs()
+            requireNotNull(report.parentFile).mkdirs()
             report.bufferedWriter().use { out ->
                 out.write("\uFEFFObserved UTC,Station ID,Display name,Has listing,On now,Now and next,URL count,Matching alternative,Provider hosts\n")
                 for (id in ids) {

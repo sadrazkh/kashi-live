@@ -112,6 +112,16 @@ class PlayerScreenTest {
         assertFalse(SourceHealth(screen.view.context).preferred(channel.id,feeds.first()))
     }
 
+    @Test fun recordKeyOpensDurationPickerWithoutStartingTransfer() {
+        fake.firstFrame()
+        key(KeyEvent.KEYCODE_MEDIA_RECORD)
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        assertTrue(dialog.isShowing)
+        assertTrue(find(dialog.window!!.decorView,"۳۰ دقیقه") != null)
+        assertTrue(RecordBook(screen.view.context).all().isEmpty())
+        dialog.dismiss()
+    }
+
     @Test fun phoneCanOpenOverlaySelectAnAlternateAndReturn() {
         fake.firstFrame()
         tap("نمایش کنترل پخش")

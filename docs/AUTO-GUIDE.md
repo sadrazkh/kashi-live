@@ -16,7 +16,7 @@ Each successful regional check defers refresh for six hours. Failure defers anot
 
 Exact channel identifiers have priority. For regional files excluding the multilingual Persian feed, display-name matching only considers stations registered in the chosen country. The Turkish matcher folds accents, dotless i and common HD/SD suffixes while excluding ambiguous names.
 
-The automatic store keeps up to nine snapshots and 15 MiB total, with preference for Persian and newer regions. Temporary staging files and the separate user-supplied guide are outside that budget. Opening a channel prioritizes its unexpired manual schedule. Title search merges available snapshots, deduplicating equal channel IDs and start times, with a maximum of 256 results. Clearing the manual guide leaves automatic snapshots in place.
+The automatic store keeps up to twelve snapshots including [additional XMLTV sources](EXTRA-GUIDE.md) and 15 MiB total, with preference for Persian and newer regions. Temporary staging files and the separate user-supplied guide are outside that budget. Opening a channel prioritizes its unexpired manual schedule. Title search merges available snapshots, deduplicating equal channel IDs and start times, with a maximum of 256 results. Clearing the manual guide leaves automatic snapshots in place.
 
 ## Source checks on December 27, 2026
 

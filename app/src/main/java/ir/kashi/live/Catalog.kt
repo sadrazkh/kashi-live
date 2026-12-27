@@ -62,6 +62,10 @@ class Catalog(context: Context) : Closeable {
         val raw = SearchKey.normalize(query)
         if (raw.length < 2) return Query(raw)
         val parsed = parser.parse(query)
+        if (raw == "مستند") return parsed
+        if (raw in setOf("فوتبال","soccer","football","futbal","footbal")) return Query("",category="football")
+        if (raw in setOf("فیلمایرانی","سینمایایران","iranianmovies")) return Query("",category="iran_movies")
+        if (raw in setOf("سریالایرانی","iranianseries")) return Query("",category="iran_series")
         // Whole aliases outrank inferred facets. For example the channel "شبکه ورزش" is an exact name.
         if (parsed.name != raw && db.rawQuery(
                 "SELECT 1 FROM term WHERE k=? AND kind=0 LIMIT 1", arrayOf(raw)
@@ -120,6 +124,21 @@ class Catalog(context: Context) : Closeable {
                 append(" AND instr(',' || c.$field || ',', ',' || ? || ',') > 0")
                 args.add(value)
             }
+            fun scopeMember(value:String) {
+                val ids = ChannelGroups.ids(value)
+                if (ids.isEmpty()) {
+                    member(if (value in QueryParser.languages.values) "langs" else "cats",value)
+                    return
+                }
+                append(" AND (c.id IN (" + ids.joinToString(",") { "?" } + ")")
+                args.addAll(ids)
+                if (value == "aze" || value == "documentary") {
+                    val field = if (value == "aze") "langs" else "cats"
+                    append(" OR instr(',' || c.$field || ',', ',' || ? || ',') > 0")
+                    args.add(value)
+                }
+                append(")")
+            }
             if (saved.isNotEmpty()) {
                 append(" AND c.id IN (" + saved.joinToString(",") { "?" } + ")")
                 args.addAll(saved)
@@ -128,11 +147,10 @@ class Catalog(context: Context) : Closeable {
                 append(" AND c.country=?")
                 args.add(filter.substringAfter(':').uppercase(Locale.ROOT))
             } else if (filter.isNotEmpty()) {
-                if (filter in QueryParser.languages.values) member("langs", filter)
-                else member("cats", filter)
+                scopeMember(filter)
             }
-            query.language?.let { member("langs", it) }
-            query.category?.let { member("cats", it) }
+            query.language?.let(::scopeMember)
+            query.category?.let(::scopeMember)
             query.country?.let { country ->
                 append(" AND (c.country=?")
                 args.add(country)

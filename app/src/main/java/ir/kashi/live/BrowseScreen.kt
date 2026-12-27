@@ -35,12 +35,31 @@ internal class BrowseScreen(
 ) {
     private fun d(n: Int) = ui.d(n)
     private val context = ui.activity
+    var recordings: (() -> Unit)? = null
+    private val libraryButton = ui.action("ضبط‌های من",14) { recordings?.invoke() }
+    fun focusRecordings() { libraryButton.requestFocus() }
     private val filters = listOf(
         "" to "همهٔ شبکه‌ها", "favorites" to "علاقه‌مندی‌ها", "mine" to "فهرست من", "recent" to "تازه دیده‌اید",
-        "fas" to "فارسی", "eng" to "انگلیسی", "ara" to "عربی", "tur" to "ترکی",
-        "news" to "خبری", "sports" to "ورزشی", "movies" to "فیلم و سریال",
-        "music" to "موسیقی", "kids" to "کودک"
+        "fas" to "فارسی", "eng" to "انگلیسی", "tur" to "ترکی", "aze" to "آذری",
+        "documentary" to "مستند", "football" to "فوتبال",
+        "iran_movies" to "فیلم ایرانی", "iran_series" to "سریال ایرانی",
+        "ara" to "عربی", "news" to "خبری", "sports" to "ورزشی", "movies" to "فیلم",
+        "series" to "سریال", "music" to "موسیقی", "kids" to "کودک", "education" to "آموزشی"
     )
+    private var secondPage = false
+    private val switchPage = ui.action("دسته‌های بیشتر",14) { showCategories(!secondPage,true) }
+    private fun showCategories(second:Boolean,focus:Boolean) {
+        secondPage = second
+        switchPage.text = if (second) "دسته‌های اصلی" else "دسته‌های بیشتر"
+        tabs.values.forEachIndexed { index,tab ->
+            tab.visibility = if (index < 4 || (index >= 12) == second) View.VISIBLE else View.GONE
+        }
+        val first = tabs.values.elementAt(if (second) 12 else 4)
+        if (focus) first.requestFocus()
+        libraryButton.nextFocusDownId = first.id
+        first.nextFocusUpId = libraryButton.id
+        switchPage.nextFocusUpId = tabs.values.elementAt(if(second) 19 else 11).id
+    }
     private val tabs = linkedMapOf<String, TextView>()
     private val cards = List(8) { ChannelCard(it) }
     private val heading = ui.label("همهٔ شبکه‌ها", 18, true)
@@ -206,7 +225,8 @@ internal class BrowseScreen(
         background = ui.shape(0xff302541.toInt(), 18)
         setPadding(d(7), d(7), d(7), d(7))
         filters.forEachIndexed { i, (key, title) ->
-            val tab = ui.action(title, 15) { onFilter(key) }.apply {
+            if (i == 4) put(libraryButton,FILL,0,1f,gap=d(2))
+            val tab = ui.action(title, 14) { onFilter(key) }.apply {
                 gravity = Gravity.CENTER_VERTICAL or Gravity.START
                 setPadding(d(15), 0, d(10), 0)
                 onFocusChangeListener = View.OnFocusChangeListener { _, _ -> styleTab(this) }
@@ -215,10 +235,12 @@ internal class BrowseScreen(
             tabs[key] = tab
             put(tab, FILL, 0, 1f, d(when (i) {
                 0 -> 0
-                4, 8 -> 6
+                4, 8, 12, 16 -> 5
                 else -> 1
             }))
         }
+        put(switchPage,FILL,0,1f,gap=d(4))
+        showCategories(false,false)
         tabs.values.first().nextFocusUpId = input.id
     }
 
@@ -321,7 +343,7 @@ internal class BrowseScreen(
         enablePager(previous, page > 0)
         enablePager(next, more)
         val first = cards.first().tile
-        val fallback = tabs[filter] ?: tabs.values.first()
+        val fallback = tabs[filter]?.takeIf { it.visibility == View.VISIBLE } ?: tabs.values.first()
         val firstId = if (empty) fallback.id else first.id
         input.nextFocusRightId = fallback.id
         input.nextFocusDownId = if (saved && empty) groupButton.id else firstId
@@ -348,7 +370,9 @@ internal class BrowseScreen(
         tabs.values.forEach { it.nextFocusLeftId = if (saved && empty) groupButton.id else if (empty) input.id else firstId }
         groupButton.nextFocusDownId = if (empty) settings.id else firstId
         edit.nextFocusDownId = firstId
-        tabs.values.last().nextFocusDownId = countries.id
+        switchPage.nextFocusDownId = countries.id
+        switchPage.nextFocusLeftId = firstId
+        libraryButton.nextFocusLeftId = firstId
         countries.nextFocusRightId = fallback.id
         countries.nextFocusUpId = if (empty) input.id else cards[(channels.lastIndex / 2) * 2].tile.id
         when {

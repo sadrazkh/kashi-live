@@ -61,10 +61,10 @@ internal class QueryParser(codes: List<String>) {
 
         val languages = aliases(
             "fas" to "فارسی|پارسی|persian|farsi|parsi|ایرانی", "eng" to "انگلیسی|english", "ara" to "عربی|arabic",
-            "tur" to "ترکی|turkish", "fra" to "فرانسوی|french", "deu" to "آلمانی|german",
+            "tur" to "ترکی|turkish|ترکیاستانبولی|türkçe|turkce|torki", "fra" to "فرانسوی|french", "deu" to "آلمانی|german",
             "rus" to "روسی|russian", "spa" to "اسپانیایی|spanish", "ita" to "ایتالیایی|italian",
             "kur" to "کردی|kurdish", "urd" to "اردو|urdu", "hin" to "هندی|hindi",
-            "aze" to "آذری|آذربایجانی|azeri", "zho" to "چینی|chinese", "por" to "پرتغالی|portuguese"
+            "aze" to "آذری|آذربایجانی|azeri|azari|azərbaycan|azerbaijani|ترکیآذری", "zho" to "چینی|chinese", "por" to "پرتغالی|portuguese"
         )
         internal val categories = aliases(
             "news" to "خبر|خبری|اخبار|news|akhbar|khabari",
@@ -94,6 +94,18 @@ internal object StationAliases {
                 mapTo("شبکه${i+1}",n+"سیما",n+"sima")
             }
         }
+        mapTo("aztv","آز تی وی","آذ تی وی","آذربایجان تی وی")
+        mapTo("ictimaitv","اجتماعی آذربایجان","ایچتیمای","ایچتیمای تی وی","ictimai")
+        mapTo("xezertv","خزر","خزر تی وی","khazar","khazartv","xəzər")
+        mapTo("cbcsport","سی بی سی اسپورت","سی بی سی ورزش","cbc sports")
+        mapTo("arb24","ای آر بی ۲۴","آر بی ۲۴","اربی24")
+        mapTo("aspor","آ اسپور","آ اسپورت","a sport")
+        mapTo("trtspor","تی آر تی ورزش","trt varzesh")
+        mapTo("trtbelgesel","مستند ترکیه","تی آر تی مستند")
+        mapTo("now","ناو ترکیه","ناو تی وی","now turkey","now tr")
+        mapTo("fifa+","فیفا پلاس","fifa plus")
+        mapTo("realmadridtv","رئال مادرید","رئال مادرید تی وی")
+        mapTo("realmadridtvenglish","رئال مادرید انگلیسی")
         mapTo("شبکه نسیم","nasim","nassim","nasimtv")
         mapTo("شبکه خبر","khabar","khabartv","iribkhabar")
         mapTo("شبکه ورزش","varzesh","varzesh tv","varzeshsima","iribvarzesh")

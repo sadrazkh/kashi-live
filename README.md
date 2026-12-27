@@ -1,6 +1,6 @@
 # Kashi Live
 
-Kashi Live is a standalone, Persian-first live TV client for Android boxes. The viewer launches it from Kashi TV or the system app list. The application never takes the Home role, starts at boot, runs a persistent service, or embeds a browser. Package ID is `ir.kashi.live`.
+Kashi Live is a standalone, Persian-first live TV client for Android boxes. The viewer launches it from Kashi TV or the system app list. The app has no Home role or embedded browser. Boot restores future alarms without launching a screen. A foreground service runs during user-requested recording. Package ID is `ir.kashi.live`.
 
 ![Kashi Live home rendered from native Android views](docs/screenshots/home.png)
 
@@ -11,6 +11,13 @@ Kashi Live is a standalone, Persian-first live TV client for Android boxes. The 
 Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, select **کاشی لایو** and optionally pin the app to a tile. No change to Kashi TV is required. Open the search field to use the built-in keyboard, or focus the editable field and send text through the existing paired Kashi phone. Down selects the first card. OK starts playback. The results page and the search text are retained while viewing a stream.
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
+
+## Version 0.7.0
+
+- Press **ضبط** in playback or the remote Record key for an immediate or timed [recording](docs/RECORDINGS.md). Use **انتخاب ضبط** in the programme timeline to schedule an event. **ضبط‌های من** opens the [recording library](docs/screenshots/recordings.png). Supported sources deliver clear HTTPS HLS with multiplexed TS segments.
+- Browse the [seven collections](docs/CHANNELS.md) for Turkish, Azerbaijani, English, documentary, football, Persian movies and series. The filters use the local directory. Additional filters are on **دسته‌های بیشتر**.
+- In the source picker choose **آزمایش منابع** to try the station’s feeds in the player. This uses live data and temporarily changes playback. The [test report](docs/VERIFICATION.md) separates host checks from box tests.
+- In **ضبط‌های من** open **منابع جدول** to configure up to three [extra XMLTV feeds](docs/EXTRA-GUIDE.md). The default build requires no dedicated backend.
 
 ## Version 0.6.0
 
@@ -32,7 +39,7 @@ During playback, Up and Down change channels. Press OK or tap the picture to sho
 
 - The grid shows the current title, remaining minutes, progress and next broadcast when schedule data is available. Channels with no schedule keep their language and country. A missing schedule does not prevent playback.
 - Open **الان چی پخش می‌شه؟** or press Guide on the home screen. Search by programme title, use the hour controls to look ahead, choose a station to play or select a future show to toggle a reminder. Reminders appear only while Live is open. See [timeline controls](docs/TIMELINE.md) and [preview with sample data](docs/screenshots/timeline.png).
-- Automatic guides and logos default to on. Previously saved logo settings are respected. The two controls in **تنظیمات** are independent. No camera, microphone, location, notification, storage or boot permission is required.
+- Automatic guides and logos default to on. Previously saved logo settings are respected. The two controls in **تنظیمات** are independent. Guide and logo downloads require no camera, microphone, location or storage permission. See [recording permissions](docs/RECORDINGS.md) for scheduled transfers.
 - The app requests [regional schedules](docs/AUTO-GUIDE.md) while browsing, beginning with Persian sources. Selecting a country requests its regional file on demand. Use **تازه‌سازی** in the timeline for a manual check. The most recent valid data remains usable through a failed refresh. A manually imported schedule takes priority for its matching channels.
 - A fresh installation uses public upstreams directly. A direct stream-directory check can run on an unmetered network once per day. Channel lists can also be refreshed by importing personal M3U files. Deployments configured for a [static mirror](docs/STATIC.md) can replace the bundled catalog and logo references from a trusted publisher without an APK update. The default APK has no such publisher configured.
 - Image and schedule providers can see the user's network address and the image path or requested region. Search terms and history remain local. Third-party coverage and freshness vary. Review publisher permissions before distribution.

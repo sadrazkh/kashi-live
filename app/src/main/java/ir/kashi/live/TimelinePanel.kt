@@ -22,6 +22,17 @@ internal class TimelinePanel(
     private val remind: (Channel,Programme) -> Unit,
     dismiss: () -> Unit
 ): Panel {
+    var record: ((Channel,Programme)->Unit)? = null
+    private var recording = false
+    private val recordMode = ui.action("انتخاب ضبط",14) { toggleRecordMode() }
+    private fun toggleRecordMode() {
+        recording = !recording
+        ui.style(recordMode, recording)
+        recordMode.text = if (recording) "لغو حالت ضبط" else "انتخاب ضبط"
+        hint.text = if (recording) "برای تنظیم ضبط، یک برنامه را انتخاب کنید." else normalHint
+    }
+    private val normalHint = "انتخاب شبکه برای پخش و برنامهٔ آینده برای یادآوری"
+    private val hint = ui.label(normalHint,14,color=MUTED)
     var keyboard: ((EditText) -> Unit)? = null
     var mode = GuideMode.ALL
         private set
@@ -118,6 +129,7 @@ internal class TimelinePanel(
             val t = System.currentTimeMillis()
             when {
                 selected == null -> play(channel)
+                recording && record != null && selected.end>t -> record?.invoke(channel,selected)
                 selected.start > t -> {
                     remind(channel,selected)
                     render(rows,hasMore)
@@ -163,7 +175,8 @@ internal class TimelinePanel(
         },FILL,0,1f,ui.d(8))
         put(ui.line().apply {
             put(pageNumber,ui.d(112),FILL)
-            put(ui.label("برای پخش، نام شبکه و برای یادآوری، برنامهٔ آینده را انتخاب کنید.",14,color=MUTED),0,FILL,1f)
+            put(recordMode,ui.d(135),FILL)
+            put(hint,0,FILL,1f,gap=ui.d(9))
             put(previous,ui.d(106),FILL)
             put(next,ui.d(106),FILL,gap=ui.d(9))
         },FILL,ui.d(40),gap=ui.d(12))
@@ -254,7 +267,8 @@ internal class TimelinePanel(
         if (focusResults) returnToSearch(true)
     }
     override fun back():Boolean {
-        if (search.length()>0) { search.text.clear(); search.requestFocus() }
+        if (recording) toggleRecordMode()
+        else if (search.length()>0) { search.text.clear(); search.requestFocus() }
         else if (hour!=0 || page!=0) shift(0)
         else if (mode != GuideMode.ALL || onlyFavorites) { onlyFavorites=false; styleSaved(); select(GuideMode.ALL) }
         else return false

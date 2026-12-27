@@ -45,6 +45,7 @@ internal class StreamOption(val label: String, val active: Boolean, val select: 
 internal interface LiveEngine {
     val activeSource: Source?
     val resolution: String get() = ""
+    fun onVerified(receive: (Source,Long,Int,Boolean) -> Unit) {}
     fun onResolution(receive: (String) -> Unit) {}
     fun start(name: String, sources: List<Source>)
     fun toggle()
@@ -152,6 +153,8 @@ internal class Playback(
 ) : LiveEngine {
     private val handler = Handler(Looper.getMainLooper())
     private val health = SourceHealth(context)
+    private var verified: ((Source,Long,Int,Boolean)->Unit)? = null
+    override fun onVerified(receive:(Source,Long,Int,Boolean)->Unit) { verified=receive }
     private val network = context.getSystemService(ConnectivityManager::class.java)
     private val player = ExoPlayer.Builder(context)
         .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultHttpDataSource.Factory()
@@ -485,7 +488,10 @@ internal class Playback(
             val sustained = stable || (now - since >= 10_000L && (frames.progressing(now) || audioOnly()))
             if (!stable && sustained) {
                 recovery.stable()
-                recovery.current?.let { health.stable(it,startupMs,stalls,bufferingMs) }
+                recovery.current?.let {
+                    health.stable(it,startupMs,stalls,bufferingMs)
+                    verified?.invoke(it,startupMs,stalls,audioOnly())
+                }
             }
             if (limited && now - since >= 30_000L && frames.progressing(now)) quality(preference)
             if (player.isPlaying && !buffering && !closed) observe(since,sustained)

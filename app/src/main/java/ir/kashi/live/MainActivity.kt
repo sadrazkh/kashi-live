@@ -153,7 +153,7 @@ class MainActivity : Activity() {
             group = 0
             filter = it
             request(0)
-            if (it == "tur") syncData()
+            if (it in listOf("tur","aze","eng")) syncData()
         }, onPage = { direction -> movePage(direction) },
             onPlay = { index -> activate(index) }, onKeyboard = { openKeyboard() },
             onTimeline = ::openTimeline, onGroup = {
@@ -163,6 +163,7 @@ class MainActivity : Activity() {
                 }
             }, logos = logos, onCountries = ::openCountries, onSettings = ::openSettings,
             onSpeak = if (speechIntent().resolveActivity(packageManager) != null) ::speak else null)
+        home.recordings = { startActivity(Intent(this,RecordingsActivity::class.java)) }
         root.addView(home.view, FILL, FILL)
         setContentView(root)
         immersive()
@@ -224,6 +225,8 @@ class MainActivity : Activity() {
     private val syncRegion get() = when {
         filter.startsWith("country:") -> filter.substringAfter(':').lowercase()
         filter == "tur" -> "tr"
+        filter == "aze" -> "az"
+        filter == "eng" -> "gb"
         filter in listOf("favorites","recent") -> pageRows.firstOrNull { it.country.length == 2 && !it.langs.contains("fas") }?.country?.lowercase() ?: "fa"
         else -> "fa"
     }
@@ -278,7 +281,7 @@ class MainActivity : Activity() {
                     fetch { RadioTelevision.update(app,force,stop::get) } + international() +
                         fetch { DomesticGuide.update(app,force,stop::get) }
                 }
-                direct + fetch { auto.refresh("fa",force,stop::get) } +
+                direct + fetch { ExtraGuide.update(app,force,stop::get) } + fetch { auto.refresh("fa",force,stop::get) } +
                     if (region !in listOf("fa","ir")) fetch { auto.refresh(region,force,stop::get) } else 0
             }.getOrDefault(-1)
             main.post {
@@ -385,6 +388,7 @@ class MainActivity : Activity() {
         },{ c,p ->
             Toast.makeText(this,reminders.toggle(c,p),Toast.LENGTH_SHORT).show()
         },::closePanel)
+        timeline.record = { c,p -> RecordPrompt.show(this,c,p) }
         timeline.keyboard = ::openKeyboard
         timeline.refresh = { syncData(force=true) }
         openPanel(timeline)
@@ -464,7 +468,7 @@ class MainActivity : Activity() {
                             (intent.language == null || intent.language in c.langs.split(",")) && when {
                                 scope.isEmpty() -> true
                                 scope.startsWith("country:") -> c.country.equals(scope.substringAfter(':'),true)
-                                else -> scope in c.langs.split(",") || scope in c.cats.split(",")
+                                else -> ChannelGroups.matches(scope,c)
                             }
                         }.toList()
                     liveKey = key
@@ -1084,6 +1088,7 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         started = true
+        worker.execute { RecordBook(applicationContext).restore() }
         if (panel == null && keyboard == null) logos.resume()
         main.postDelayed(tick,1200)
     }

@@ -43,7 +43,7 @@ internal data class Programme(val title: String, val start: Long, val end: Long)
 /** All file access belongs on a worker. An import never holds the catalog open during parsing. */
 internal class Guide(context: Context, private val region: String? = null) {
     private val app = context.applicationContext
-    init { require(region == null || region in setOf("persiana","domestic","satellite") || Regex("[a-z]{2}").matches(region)) }
+    init { require(region == null || region in setOf("persiana","domestic","satellite","extra0","extra1","extra2") || Regex("[a-z]{2}").matches(region)) }
     private val file get() = File(app.noBackupFilesDir, if (region == null) "guide-v1.db" else "auto-guide-$region.db")
 
     fun installed(): Boolean = file.isFile
@@ -263,9 +263,9 @@ internal class Guide(context: Context, private val region: String? = null) {
                 require(tmp.length() <= budget)
                 var bytes = tmp.length()
                 var files = 1
-                val keep = autoFiles(app).filter { it != file }.sortedByDescending { it.name in setOf("auto-guide-fa.db","auto-guide-ii.db","auto-guide-persiana.db","auto-guide-rb.db","auto-guide-domestic.db","auto-guide-satellite.db") }
+                val keep = autoFiles(app).filter { it != file }.sortedByDescending { it.name in setOf("auto-guide-fa.db","auto-guide-ii.db","auto-guide-persiana.db","auto-guide-rb.db","auto-guide-domestic.db","auto-guide-satellite.db","auto-guide-extra0.db","auto-guide-extra1.db","auto-guide-extra2.db") }
                 for (other in keep) {
-                    if (files >= 9 || bytes + other.length() > budget || now - other.lastModified() > 96*HOUR_MS)
+                    if (files >= 12 || bytes + other.length() > budget || now - other.lastModified() > 96*HOUR_MS)
                         expired.add(other)
                     else {
                         bytes += other.length()
@@ -329,7 +329,7 @@ private class GuideChannels(context: Context, checkActive: () -> Unit, private v
                 checkActive()
                 for (row in catalog.search("", "", 256, offset)) {
                     ids.add(row.id)
-                    if (region != null && region != "fa" && !row.country.equals(region,true)) continue
+                    if (region != null && region != "fa" && region !in setOf("extra0","extra1","extra2") && !row.country.equals(region,true)) continue
                     index(row.name, row.id)
                     if (row.fa.isNotEmpty()) index(row.fa, row.id)
                 }

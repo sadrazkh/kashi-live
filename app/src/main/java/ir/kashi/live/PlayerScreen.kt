@@ -38,6 +38,7 @@ internal class PlayerScreen(
         textDirection = View.TEXT_DIRECTION_LTR
     }
     private var position = 0
+    private var currentProgramme:Programme? = null
     var schedule: ((Channel) -> Unit)? = null
     private var engine: LiveEngine? = null
     private var closed = false
@@ -67,7 +68,7 @@ internal class PlayerScreen(
         contentDescription = "نمایش کنترل پخش"
         isFocusable = true
         isFocusableInTouchMode = true
-        setOnClickListener { if (panel.isShown) hidePanel() else openPanel() }
+        setOnClickListener { if (checking) endChecks(false) else if (panel.isShown) hidePanel() else openPanel() }
     }
     private val status = ui.label("", 18, true).apply {
         gravity = Gravity.CENTER
@@ -140,6 +141,7 @@ internal class PlayerScreen(
         panel.put(header, FILL, ui.d(48))
         panel.put(ui.line().apply {
             put(format,ui.d(132),FILL)
+            put(button("ضبط") { record() },ui.d(88),FILL,gap=ui.d(6))
             put(broadcast,0,FILL,1f,ui.d(8))
             put(button("آخرین شبکه") { recall?.invoke() },ui.d(136),FILL,gap=ui.d(10))
         },FILL,ui.d(36))
@@ -173,10 +175,16 @@ internal class PlayerScreen(
         }
     }
 
+    private fun record() {
+        val c = channel ?: return
+        RecordPrompt.show(ui.activity,c,currentProgramme,engine?.activeSource)
+    }
+
     fun details(id: String, events: List<Programme>) {
         if (closed || channel?.id != id) return
         val now = System.currentTimeMillis()
         val live = events.firstOrNull { now in it.start until it.end }
+        currentProgramme = live
         val next = events.firstOrNull { it.start > now }
         broadcast.text = listOfNotNull(live?.let { "${it.title}  ·  ${(it.end-now+59999)/60000} دقیقه مانده" },
             next?.let { "بعدی  ·  ${it.title}" }).joinToString("       ").faDigits()
@@ -195,6 +203,7 @@ internal class PlayerScreen(
         position = number
         refreshFormat("")
         broadcast.visibility = View.INVISIBLE
+        currentProgramme = null
         this.channel = channel
         this.sources = sources.distinctBy { it.url }
         title.text = channel.fa.ifBlank { channel.name }
@@ -220,6 +229,12 @@ internal class PlayerScreen(
         val current = engine ?: engineFactory(surface, ::onStatus) { playing = it }.also { live ->
             engine = live
             live.onResolution { if (!closed) refreshFormat(it) }
+            live.onVerified { source,ms,stalls,audio ->
+                if (checking && source == sources.getOrNull(checkIndex)) {
+                    val size = if (audio) "فقط صدا" else live.resolution.ifBlank { "تصویر" }
+                    finishCheck("$size  ·  $ms میلی‌ثانیه  ·  $stalls وقفه".faDigits())
+                }
+            }
             live.quality(limit)
             live.onCaption { text ->
                 caption.text = text
@@ -246,6 +261,10 @@ internal class PlayerScreen(
             val number = if (index > 0 && sources.size > 1) "منبع $index از ${sources.size}".faDigits() else ""
             listOf(number, sourceInfo(source)).filter { it.isNotBlank() }.joinToString("    •    ")
         }.orEmpty()
+        if (checking) {
+            if (!playing) finishCheck("پخش ناموفق")
+            return
+        }
         if (layer == Layer.SOURCES && !sourceActions.hasFocus()) currentActions()
         if (hasPicture && !noted) {
             noted = true
@@ -320,6 +339,49 @@ internal class PlayerScreen(
             .filter { it.isNotBlank() }.distinct().joinToString("  ·  ")
     }
 
+    private var checking = false
+    private var checkIndex = 0
+    private var restoreIndex = 0
+    private val results = mutableListOf<String>()
+    private val checkTimeout = Runnable { if (checking) finishCheck("پخش پایدار تأیید نشد") }
+    private fun checkSources() {
+        if (checking || closed || sources.isEmpty()) return
+        restoreIndex = sources.indexOf(engine?.activeSource).coerceAtLeast(0)
+        checkIndex=0
+        results.clear()
+        checking=true
+        hidePanel()
+        trySource()
+    }
+    private fun trySource() {
+        if (!checking || closed) return
+        peek.visibility = View.VISIBLE
+        peek.text = "آزمایش منبع ${checkIndex+1} از ${sources.size}    ·    بازگشت برای توقف".faDigits()
+        view.removeCallbacks(dismissPeek)
+        view.postDelayed(checkTimeout,23_000)
+        engine?.start(title.text.toString(),listOf(sources[checkIndex]))
+    }
+    private fun finishCheck(result:String) {
+        if (!checking || checkIndex != results.size) return
+        results.add("منبع ${checkIndex+1}   ".faDigits()+result)
+        view.removeCallbacks(checkTimeout)
+        view.post {
+            if (checking && !closed) {
+                checkIndex++
+                if (checkIndex < sources.size) trySource() else endChecks(true)
+            }
+        }
+    }
+    private fun endChecks(show:Boolean) {
+        checking=false
+        view.removeCallbacks(checkTimeout)
+        peek.visibility=View.GONE
+        tune(restoreIndex)
+        if (show) android.app.AlertDialog.Builder(ui.activity).setTitle("نتیجهٔ آزمایش پخش")
+            .setItems(results.toTypedArray()) { _,index -> if (!closed) tune(index) }
+            .setNegativeButton("بازگشت",null).show()
+    }
+
     private fun currentActions() {
         sourceActions.removeAllViews()
         val id = channel?.id ?: return
@@ -332,12 +394,17 @@ internal class PlayerScreen(
                 .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm",Locale.ROOT))
         sourceActions.visibility = View.VISIBLE
         sourceActions.put(ui.label("منبع ${index+1} از ${sources.size}   ·   $clock".faDigits(),14,true,GREEN),0,FILL,1f)
+        sourceActions.put(button("آزمایش منابع") {
+            android.app.AlertDialog.Builder(ui.activity).setTitle("آزمایش پخش روی این دستگاه")
+                .setMessage("منابع یکی‌یکی پخش می‌شوند. برای هر منبع تا ۲۳ ثانیه زمان و اینترنت مصرف می‌شود.")
+                .setNegativeButton("بازگشت",null).setPositiveButton("شروع") { _,_ -> checkSources() }.show()
+        },ui.d(138),FILL,gap=ui.d(6))
         val pin = health.preferred(id,source)
         sourceActions.put(button(if (pin) "لغو اولویت" else "اولویت دادن") {
             if (engine?.activeSource != source) { chooseSource(); return@button }
             val ok = health.togglePin(id,source)
             currentActions()
-            sourceActions.getChildAt(1)?.requestFocus()
+            sourceActions.getChildAt(2)?.requestFocus()
             help.text = when {
                 !ok -> "برای ذخیرهٔ انتخاب، سابقهٔ پخش را فعال کنید."
                 pin -> "اولویت این منبع برداشته شد."
@@ -462,6 +529,7 @@ internal class PlayerScreen(
     }
 
     fun back(): Boolean {
+        if (checking) { endChecks(false);return true }
         if (digits.isNotEmpty()) {
             view.removeCallbacks(submit)
             digits = ""
@@ -480,6 +548,7 @@ internal class PlayerScreen(
 
     fun key(event: KeyEvent): Boolean {
         if (closed || event.keyCode == KeyEvent.KEYCODE_BACK) return false
+        if (checking) return true
         val digit = when (event.keyCode) {
             in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> event.keyCode-KeyEvent.KEYCODE_0
             in KeyEvent.KEYCODE_NUMPAD_0..KeyEvent.KEYCODE_NUMPAD_9 -> event.keyCode-KeyEvent.KEYCODE_NUMPAD_0
@@ -502,6 +571,7 @@ internal class PlayerScreen(
         val hidden = panel.visibility != View.VISIBLE
         if (event.action == KeyEvent.ACTION_DOWN) resetTimer()
         val action: () -> Unit = when (event.keyCode) {
+            KeyEvent.KEYCODE_MEDIA_RECORD -> ({ record() })
             KeyEvent.KEYCODE_LAST_CHANNEL -> ({ recall?.invoke() })
             KeyEvent.KEYCODE_INFO -> ({ channel?.let { schedule?.invoke(it) } })
             KeyEvent.KEYCODE_GUIDE, KeyEvent.KEYCODE_MENU -> ({ browseWhilePlaying?.invoke() })
@@ -523,6 +593,8 @@ internal class PlayerScreen(
     fun close() {
         if (closed) return
         closed = true
+        checking = false
+        view.removeCallbacks(checkTimeout)
         view.removeCallbacks(submit)
         view.removeCallbacks(dismissPeek)
         view.removeCallbacks(dismiss)
