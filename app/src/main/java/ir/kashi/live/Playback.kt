@@ -48,6 +48,9 @@ internal interface LiveEngine {
     fun onVerified(receive: (Source,Long,Int,Boolean) -> Unit) {}
     fun onResolution(receive: (String) -> Unit) {}
     fun start(name: String, sources: List<Source>)
+    val shift:TimeShift? get()=null
+    fun rewind(delta:Long) {}
+    fun timeShift(minutes:Int) {}
     fun toggle()
     fun retry()
     fun close()
@@ -167,11 +170,62 @@ internal class Playback(
         .setHandleAudioBecomingNoisy(true)
         .build().apply { setVideoSurfaceView(surface) }
 
+    private val app=context.applicationContext
+    override var shift:TimeShift?=null
+        private set
+    private var local:android.net.Uri?=null
+
+    private fun clearShift() {
+        shift?.stop()
+        shift=null
+        local=null
+    }
+
+    override fun timeShift(minutes:Int) {
+        if(closed) return
+        val origin=activeSource ?: return
+        val wasLocal=local!=null
+        clearShift()
+        if(wasLocal) { cancelAttempt();wanted=true;recovery.ready();connect() }
+        if(minutes !in listOf(5,15,30,60)) return
+        if(!HlsRecorder.accepts(origin.url)) { app.note("این مسیر برای بازپخش سازگار نیست");return }
+        val capture=TimeShift(app,origin,minutes)
+        shift=capture
+        app.note("بازپخش پس از دریافت دو بخش آماده می‌شود")
+        capture.start({ uri ->
+            if (capture===shift && !closed && origin==activeSource) {
+                val pause=!wanted
+                cancelAttempt()
+                local=uri
+                recovery.ready()
+                wanted=true
+                connect()
+                if(pause) toggle()
+                app.note("بازپخش آماده است")
+            }
+        },{
+            if(capture===shift && !closed) {
+                timeShift(0)
+                app.note("بازپخش متوقف شد. منبع یا فضای آزاد را بررسی کنید")
+            }
+        })
+    }
+    override fun rewind(delta:Long) {
+        if(local==null || player.duration<=0) { app.note("بازپخش هنوز آماده نیست");return }
+        val end=(player.duration-500).coerceAtLeast(0L)
+        if(delta==0L) player.seekToDefaultPosition()
+        else player.seekTo((player.currentPosition+delta).coerceIn(0L,end))
+        if(!wanted) { wanted=true; player.play();update() }
+        frames.reset()
+    }
+
     private val session = MediaSession(context, "KashiLive").apply {
         setCallback(object : MediaSession.Callback() {
             override fun onPlay() { if (!wanted) toggle() }
             override fun onPause() { if (wanted) toggle() }
             override fun onStop() { onPause() }
+            override fun onRewind() { rewind(-30000) }
+            override fun onFastForward() { rewind(30000) }
         }, handler)
     }
     private var closed = false
@@ -301,6 +355,7 @@ internal class Playback(
 
     override fun retry() {
         if (closed) return
+        clearShift()
         cancelAttempt()
         quality(preference)
         wanted = true
@@ -318,6 +373,12 @@ internal class Playback(
             stopWatchingNetwork()
             player.pause()
             publish(PlaybackState.STATE_PAUSED, "پخش متوقف است")
+        } else if(local!=null && listener!=null) {
+            wanted=true
+            recovery.ready()
+            if(player.playbackState==Player.STATE_IDLE) { player.seekToDefaultPosition();player.prepare() }
+            player.play()
+            update()
         } else if (listener != null && player.playbackState == Player.STATE_READY && (frame || audioOnly())) {
             wanted = true
             recovery.ready()
@@ -333,7 +394,8 @@ internal class Playback(
         surface.keepScreenOn = wanted
         session.setPlaybackState(PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
-                PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP)
+                PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP or
+                (if (local!=null) PlaybackState.ACTION_REWIND or PlaybackState.ACTION_FAST_FORWARD else 0L))
             .setState(state, PlaybackState.PLAYBACK_POSITION_UNKNOWN, if (playing) 1f else 0f)
             .build())
         onPlaying(wanted)
@@ -410,7 +472,7 @@ internal class Playback(
 
     private fun connect() {
         val source = recovery.current ?: return stopWithError("این شبکه منبع پخش ندارد")
-        if (offline()) return waitForConnection()
+        if (local==null && offline()) return waitForConnection()
         connectedAt = SystemClock.elapsedRealtime()
         startupMs = -1L
         stalls = 0
@@ -451,8 +513,13 @@ internal class Playback(
         val mime = if (source.url.substringBefore('?').endsWith(".mpd", true))
             MimeTypes.APPLICATION_MPD else MimeTypes.APPLICATION_M3U8
         waitForVideo()
-        player.setMediaItem(MediaItem.Builder().setMediaId(id.toString())
-            .setUri(source.url).setMimeType(mime).build())
+        val media=MediaItem.Builder().setMediaId(id.toString())
+            .setUri(local ?: android.net.Uri.parse(source.url)).setMimeType(mime)
+            .apply { if(local!=null) setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(3500)
+                .setMinPlaybackSpeed(1f).setMaxPlaybackSpeed(1f).build()) }.build()
+        if (local==null) player.setMediaItem(media)
+        else player.setMediaSource(androidx.media3.exoplayer.hls.HlsMediaSource.Factory(
+            androidx.media3.datasource.FileDataSource.Factory()).createMediaSource(media))
         player.prepare()
         player.play()
     }
@@ -461,7 +528,7 @@ internal class Playback(
         if (buffering) return
         buffering = true
         publish(PlaybackState.STATE_BUFFERING, if (frame) "در حال دریافت تصویر…" else "در حال اتصال…")
-        later(recovery.timeout(SystemClock.elapsedRealtime())) { fail(true) }
+        later(if(local!=null) 20000 else recovery.timeout(SystemClock.elapsedRealtime())) { fail(true) }
     }
 
     private fun downshift() {
@@ -489,7 +556,7 @@ internal class Playback(
             if (!stable && sustained) {
                 recovery.stable()
                 recovery.current?.let {
-                    health.stable(it,startupMs,stalls,bufferingMs)
+                    if(local==null) health.stable(it,startupMs,stalls,bufferingMs)
                     verified?.invoke(it,startupMs,stalls,audioOnly())
                 }
             }
@@ -538,6 +605,17 @@ internal class Playback(
     }
 
     private fun fail(transient: Boolean, errorCode: Int? = null) {
+        if (local!=null) {
+            if(errorCode==PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+                player.seekToDefaultPosition()
+                player.prepare()
+                return
+            }
+            app.note("ادامه از پخش مستقیم")
+            timeShift(0)
+            return
+        }
+        clearShift()
         cancelAttempt()
         if (offline()) return waitForConnection()
         if (errorCode != null) {
@@ -559,6 +637,7 @@ internal class Playback(
     override fun close() {
         if (closed) return
         closed = true
+        clearShift()
         wanted = false
         cancelAttempt()
         container?.removeOnLayoutChangeListener(resize)

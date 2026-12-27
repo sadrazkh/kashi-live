@@ -67,70 +67,85 @@ internal object PersianaGuide {
         xml.setOutput(bytes,"UTF-8")
         xml.startTag(null,"tv")
         var total = 0
+        var validDays = 0
         for (day in days) {
             check(!stop())
-            val midnight = day.atStartOfDay(ZoneOffset.UTC).toEpochSecond()
-            var date = ""
-            var listSeen = false
-            val limited = object : FilterInputStream(open(day)) {
-                var left = CAP
-                override fun read(b: ByteArray, off: Int, len: Int): Int {
-                    check(!stop())
-                    return super.read(b,off,len).also {
-                        if (it > 0) { left -= it; require(left >= 0) }
-                    }
-                }
-            }
-            JsonReader(limited.reader(Charsets.UTF_8)).use { r ->
-                fun field() = when(r.peek()) {
-                    JsonToken.STRING, JsonToken.NUMBER -> r.nextString()
-                    else -> { r.skipValue(); "" }
-                }
-                r.beginObject()
-                while (r.hasNext()) when (r.nextName()) {
-                    "date" -> date = field()
-                    "programs" -> {
-                        require(!listSeen)
-                        listSeen = true
-                        r.beginArray()
-                        while (r.hasNext()) {
-                            check(!stop())
-                            require(++total <= 2400)
-                            var channel = ""
-                            var fa = ""
-                            var en = ""
-                            var start = 0L
-                            var end = 0L
-                            r.beginObject()
-                            while (r.hasNext()) when (r.nextName()) {
-                                "channel_id" -> channel = field()
-                                "title_fa" -> fa = field()
-                                "title_en" -> en = field()
-                                "starts_at" -> start = field().toLongOrNull() ?: 0
-                                "ends_at" -> end = field().toLongOrNull() ?: 0
-                                else -> r.skipValue()
-                            }
-                            r.endObject()
-                            val id = ids[channel] ?: continue
-                            if (start !in midnight until midnight+86400 || end !in start+1..start+21600 ||
-                                end <= now/1000 || start*1000 >= now+48*HOUR_MS) continue
-                            val title = listOf(fa,en).map { it.trim() }.firstOrNull { name ->
-                                name.length in 1..160 && name.any { it.isLetterOrDigit() } &&
-                                    name.none { it.isISOControl() }
-                            } ?: continue
-                            xml.startTag(null,"programme").attribute(null,"channel",id)
-                                .attribute(null,"start",stamp.format(Instant.ofEpochSecond(start)))
-                                .attribute(null,"stop",stamp.format(Instant.ofEpochSecond(end)))
-                                .startTag(null,"title").text(title).endTag(null,"title").endTag(null,"programme")
+            val rows = mutableListOf<Pair<String,Programme>>()
+            // Validate every response before admitting any of its rows.
+            try {
+                val midnight = day.atStartOfDay(ZoneOffset.UTC).toEpochSecond()
+                var date = ""
+                var listSeen = false
+                val limited = object : FilterInputStream(open(day)) {
+                    var left = CAP
+                    override fun read(b: ByteArray, off: Int, len: Int): Int {
+                        check(!stop())
+                        return super.read(b,off,len).also {
+                            if (it > 0) { left -= it; require(left >= 0) }
                         }
-                        r.endArray()
                     }
-                    else -> r.skipValue()
                 }
-                r.endObject()
-                require(listSeen && date == day.toString() && r.peek() == JsonToken.END_DOCUMENT)
+                JsonReader(limited.reader(Charsets.UTF_8)).use { r ->
+                    fun field() = when(r.peek()) {
+                        JsonToken.STRING, JsonToken.NUMBER -> r.nextString()
+                        else -> { r.skipValue(); "" }
+                    }
+                    r.beginObject()
+                    while (r.hasNext()) when (r.nextName()) {
+                        "date" -> date = field()
+                        "programs" -> {
+                            require(!listSeen)
+                            listSeen = true
+                            r.beginArray()
+                            while (r.hasNext()) {
+                                check(!stop())
+                                require(++total <= 2400)
+                                var channel = ""
+                                var fa = ""
+                                var en = ""
+                                var start = 0L
+                                var end = 0L
+                                r.beginObject()
+                                while (r.hasNext()) when (r.nextName()) {
+                                    "channel_id" -> channel = field()
+                                    "title_fa" -> fa = field()
+                                    "title_en" -> en = field()
+                                    "starts_at" -> start = field().toLongOrNull() ?: 0
+                                    "ends_at" -> end = field().toLongOrNull() ?: 0
+                                    else -> r.skipValue()
+                                }
+                                r.endObject()
+                                val id = ids[channel] ?: continue
+                                if (start !in midnight until midnight+86400 || end !in start+1..start+21600 ||
+                                    end <= now/1000 || start*1000 >= now+48*HOUR_MS) continue
+                                val title = listOf(fa,en).map { it.trim() }.firstOrNull { name ->
+                                    name.length in 1..160 && name.any { it.isLetterOrDigit() } &&
+                                        name.none { it.isISOControl() }
+                                } ?: continue
+                                rows.add(id to Programme(title,start*1000,end*1000))
+                            }
+                            r.endArray()
+                        }
+                        else -> r.skipValue()
+                    }
+                    r.endObject()
+                    require(listSeen && date == day.toString() && r.peek() == JsonToken.END_DOCUMENT)
+                }
+            } catch (e:Exception) {
+                check(!stop())
+                require(total <= 2400)
+                if (days.size==1) throw e
+                continue
+            }
+            validDays++
+            for ((id,p) in rows) {
+                xml.startTag(null,"programme").attribute(null,"channel",id)
+                    .attribute(null,"start",stamp.format(Instant.ofEpochMilli(p.start)))
+                    .attribute(null,"stop",stamp.format(Instant.ofEpochMilli(p.end)))
+                    .startTag(null,"title").text(p.title).endTag(null,"title").endTag(null,"programme")
             }
         }
+        require(validDays>0 && !stop())
         xml.endTag(null,"tv")
         xml.flush()
         return bytes.toByteArray().inputStream()

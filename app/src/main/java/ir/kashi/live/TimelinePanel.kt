@@ -182,6 +182,7 @@ internal class TimelinePanel(
         },FILL,ui.d(40),gap=ui.d(12))
     }
 
+    fun initialQuery(value:String) { search.setText(value);search.setSelection(search.length()) }
     override fun focus() { search.requestFocus(); reload() }
     fun resumeFromPlayback(channelId: String?) {
         val row = rows.indexOfFirst { it.first.id == channelId }

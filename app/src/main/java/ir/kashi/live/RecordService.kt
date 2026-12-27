@@ -22,7 +22,7 @@ class RecordService:Service() {
         }
     }
 
-    internal var transfer:(String,OutputStream,()->Boolean,(Long)->Unit)->Long = HlsRecorder::record
+    internal var transfer:((String,OutputStream,()->Boolean,(Long)->Unit)->Long)? = null
     private val stopped = AtomicBoolean()
     @Volatile private var timedOut = false
     private val book by lazy { RecordBook(applicationContext) }
@@ -110,90 +110,117 @@ class RecordService:Service() {
         var written = 0L
         var completed = false
         var reason = "دریافت مسیر پخش ممکن نشد"
-        var path:File? = null
-        var destination:Uri? = null
+        val store=RecordingStore(this)
+        val folder=book.folder
+        var failedStorage=false
+        var interruptions=0
+        var lostMs=0L
+        var outage=0L
+        var lastSave=0L
+        fun done()=stopped.get() || System.currentTimeMillis()>=job.until
         try {
             lock.acquire((job.until-job.began+30_000).coerceIn(30_000,6*HOUR_MS+30_000))
             val options = if (job.channel.startsWith("m3u:")) Playlist(this).sources(job.channel)
                 else Catalog(this).use { db ->
-                    val base = db.sources(job.channel)
+                    val base=db.sources(job.channel)
                     Refresh(this).use { SourceHealth(this).order(it.sources(job.channel,base),job.channel) }
                 }
-            val source = if (selected!=null) options.firstOrNull { it.url==selected } else
-                options.firstOrNull { it.url.substringBefore('?').endsWith(".m3u8",true) }
-            require(source!=null && source.url.startsWith("https://"))
-            val candidates = (listOf(source) + options).distinctBy { it.url }.filter {
-                it.feed==source.feed && it.lang==source.lang && it.url.startsWith("https://") &&
-                    it.url.endsWith(".m3u8",true)
+            val source=options.firstOrNull { it.url==selected } ?: options.firstOrNull { HlsRecorder.accepts(it.url) }
+            reason="این منبع برای ضبط سازگار نیست"
+            require(source!=null)
+            val candidates=(listOf(source)+options).distinctBy { it.url }.filter {
+                it.feed==source.feed && it.lang==source.lang && HlsRecorder.accepts(it.url)
             }.take(5)
             require(candidates.isNotEmpty())
-            val fileName = "Kashi-"+job.station.replace(Regex("[^\\p{L}0-9_-]"),"_").take(36)+"-"+job.id.take(12)+".ts"
-            val tree = book.folder
-            reason = "فضای کافی یا دسترسی به محل ذخیره وجود ندارد"
-            val stream:OutputStream
-            if (tree.isEmpty()) {
-                val dir = File(noBackupFilesDir,"recordings")
-                require((dir.isDirectory || dir.mkdirs()) && dir.usableSpace>96L*1024*1024)
-                path = File(dir,fileName)
-                require(path.createNewFile())
-                destination = Uri.fromFile(path)
-                stream = path.outputStream()
-            } else {
-                val root = Uri.parse(tree)
-                val folder = DocumentsContract.buildDocumentUriUsingTree(root,DocumentsContract.getTreeDocumentId(root))
-                destination = requireNotNull(DocumentsContract.createDocument(contentResolver,folder,"video/mp2t",fileName))
-                stream = requireNotNull(contentResolver.openOutputStream(destination,"w"))
-            }
-            stream.buffered(64*1024).use { out ->
-                row = row.copy(uri=destination.toString())
-                book.put(row)
-                var lastSave = 0L
-                reason = "قطع دریافت یا خطای ذخیره‌سازی"
-                val counted = object:OutputStream() {
-                    override fun write(b:Int) { out.write(b); written++ }
-                    override fun write(b:ByteArray,off:Int,len:Int) { out.write(b,off,len); written+=len }
-                    override fun flush() { out.flush() }
-                }
-                for ((i,option) in candidates.withIndex()) {
-                    if (stopped.get() || System.currentTimeMillis()>=job.until) break
-                    try {
-                        transfer(option.url,counted,{
-                            stopped.get() || System.currentTimeMillis() >= job.until
-                        }) { n ->
-                            val elapsed = SystemClock.elapsedRealtime()
-                            if (lastSave == 0L || elapsed-lastSave>=5000) {
-                                lastSave = elapsed
-                                book.put(row.copy(bytes=n))
-                                if ((path?.usableSpace ?: Long.MAX_VALUE)<64L*1024*1024) {
-                                    reason = "فضای ذخیره کم است"
-                                    throw java.io.IOException(reason)
-                                }
-                            }
+            var attempts=0
+            var empty=0
+            var reachedEnd=false
+            while(!done() && attempts<16 && empty<candidates.size*2) {
+                val option=candidates[attempts++ % candidates.size]
+                val before=written
+                var mp4=false
+                var sink:OutputStream?=null
+                var path:String?=null
+                val counted=object:OutputStream() {
+                    override fun write(b:Int) { write(byteArrayOf(b.toByte())) }
+                    override fun write(b:ByteArray,off:Int,len:Int) {
+                        failedStorage=true
+                        if(sink==null) {
+                            require(store.room(row,1*MIB,folder.isBlank()))
+                            val (uri,out)=store.open(job,folder,mp4,attempts)
+                            sink=out
+                            path=uri
+                            row=if(row.uri.isEmpty()) row.copy(uri=uri) else row.copy(parts=row.parts+uri)
+                            book.put(row)
                         }
-                        if (written > 0) break
-                    } catch (failure:Exception) {
-                        if (written>0 || i==candidates.lastIndex || stopped.get()) throw failure
+                        sink!!.write(b,off,len)
+                        if (outage>0) {lostMs+=SystemClock.elapsedRealtime()-outage;outage=0}
+                        written+=len
+                        failedStorage=false
+                    }
+                    override fun flush() {
+                        failedStorage=true
+                        sink?.flush()
+                        failedStorage=false
                     }
                 }
+                val progress:(Long)->Unit={
+                    val elapsed=SystemClock.elapsedRealtime()
+                    if (lastSave==0L || elapsed-lastSave>=5000 || written-row.bytes>=2*MIB) {
+                        lastSave=elapsed
+                        row=row.copy(bytes=written)
+                        book.put(row)
+                        failedStorage=true
+                        require(store.room(row,0,folder.isBlank()))
+                        failedStorage=false
+                    }
+                }
+                reason="قطع دریافت یا پایان زودهنگام پخش"
+                try {
+                    val mock=transfer
+                    if(mock!=null) mock(option.url,counted,::done,progress)
+                    else HlsRecorder.recordWith(option.url,counted,::done,progress,job.bitrate,
+                        { mp4=it },{ throw java.io.IOException("Timeline gap") })
+                    reachedEnd=done()
+                    if(written>before) break
+                } catch(e:Exception) {
+                    if(failedStorage || timedOut) throw e
+                    if (e is IllegalArgumentException) reason="این منبع برای ضبط سازگار نیست"
+                    if (written>before && !done()) {
+                        interruptions++
+                        outage=SystemClock.elapsedRealtime()
+                    }
+                    if(done()) { reachedEnd=true;break }
+                    if (e is IllegalArgumentException && candidates.size==1) break
+                } finally {
+                    try { sink?.close() } catch(e:Exception) { failedStorage=true;throw e }
+                    if (path!=null && written==before) {
+                        store.remove(path!!)
+                        row=if (before==0L) row.copy(uri="") else row.copy(parts=row.parts.dropLast(1))
+                    }
+                    row=row.copy(bytes=written)
+                    book.put(row)
+                }
+                empty=if(written==before) empty+1 else 0
+                if (attempts % candidates.size==0 && !done()) {
+                    repeat(10) { if(!done()) Thread.sleep(200) }
+                }
             }
-            completed = written>0 && !timedOut && (System.currentTimeMillis()>=job.until || stopped.get())
-            reason = if (completed) "" else "جریان پخش زودتر پایان یافت"
-        } catch (_:IllegalArgumentException) {
-            if (destination!=null) reason = "این منبع برای ضبط سازگار نیست"
+            completed=written>0 && !timedOut && reachedEnd && outage==0L
+            if (completed) reason=""
         } catch (_:Exception) {
-            // Retain any complete TS packets already saved.
+            // Preserve earlier files after an I/O or system failure.
         } finally {
             if (lock.isHeld) lock.release()
-            if (path != null) written = path.length()
-            if (written == 0L && destination!=null) {
-                runCatching { if (path!=null) path.delete() else DocumentsContract.deleteDocument(contentResolver,destination) }
-                row = row.copy(uri="")
-            }
+            if(failedStorage) reason="فضا، سقف ضبط یا دسترسی به پوشه را بررسی کنید"
+            if(timedOut) reason="محدودیت زمان اندروید"
+            if(outage>0) lostMs+=SystemClock.elapsedRealtime()-outage
+            if(interruptions>0) reason=listOf(reason,"$interruptions وقفه، حدود ${lostMs/1000} ثانیه تا اتصال مجدد").filter { it.isNotBlank() }.joinToString(" · ")
             if (!completed && !timedOut) android.os.Handler(mainLooper).post {
                 applicationContext.note("ضبط "+job.station+" ناتمام ماند · "+reason)
             }
             book.finish(row.copy(state=if(completed) Capture.DONE else Capture.PARTIAL,bytes=written,
-                ended=System.currentTimeMillis(),note=if (timedOut) "محدودیت زمان اندروید" else reason))
+                ended=System.currentTimeMillis(),note=reason))
         }
     }
 

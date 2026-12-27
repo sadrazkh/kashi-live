@@ -64,7 +64,8 @@ class RecordingsActivity:Activity() {
         body.setPadding(ui.d(25),ui.d(20),ui.d(25),ui.d(18))
         val top = ui.line()
         top.put(ui.label("ضبط‌های من",23,true,GOLD),0,FILL,1f)
-        top.put(ui.action("منابع جدول",14) { feeds() },ui.d(125),FILL)
+        top.put(ui.action("سقف فضا",14) { budget() },ui.d(100),FILL,gap=ui.d(6))
+        top.put(ui.action("منابع جدول",14) { feeds() },ui.d(125),FILL,gap=ui.d(8))
         if (!book.exact() && Build.VERSION.SDK_INT>=31) top.put(ui.action("زمان دقیق",14) {
             runCatching { startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:$packageName"))) }
                 .onFailure { note("تنظیم زمان دقیق در دسترس نیست") }
@@ -99,7 +100,8 @@ class RecordingsActivity:Activity() {
                 else -> "ناتمام"
             }
             val length = ((if (item.ended>item.began && item.began>0) item.ended-item.began else item.until-item.from)+59999)/60000
-            val text = "$status   ·   ${item.station}   ·   ${item.title}"
+            val prefix=if(item.keep) "★ " else ""
+            val text = "$prefix$status   ·   ${item.station}   ·   ${item.title}"
             info.put(ui.label(text,16,true,if(item.state==Capture.ACTIVE) GOLD else TEXT),FILL,ui.d(30))
             val detail = listOf(item.from.whenLabel(),"$length دقیقه",if(item.bytes>0) "${item.bytes/1048576} مگابایت" else "",item.note)
                 .filter { it.isNotEmpty() }.joinToString("   ·   ").faDigits()
@@ -115,6 +117,11 @@ class RecordingsActivity:Activity() {
                 Capture.WAITING -> key("لغو ضبط") { confirm(item) }
                 else -> {
                     if (item.uri.isNotEmpty()) key(if(item.position>0) "ادامهٔ پخش" else "پخش") { movie(item) }
+                    if(item.uri.isNotEmpty()) key(if(item.keep) "رفع قفل" else "محافظت") {
+                        val latest=book.get(item.id)
+                        if(latest==item) book.put(item.copy(keep=!item.keep))
+                        render()
+                    }
                     key("حذف") { confirm(item) }
                 }
             }
@@ -131,28 +138,37 @@ class RecordingsActivity:Activity() {
         (keys.find { it.contentDescription==focused } ?: tabs.getChildAt(tab)).requestFocus()
     }
     private fun confirm(item:Capture) {
+        if (item.keep) { note("ابتدا قفل ضبط را بردارید");return }
         val question=if(item.state==Capture.WAITING) "زمان‌بندی این ضبط لغو شود؟" else "فایل ضبط‌شده حذف شود؟"
         AlertDialog.Builder(this).setTitle(question).setMessage(item.title)
             .setNegativeButton("بازگشت",null).setPositiveButton("تأیید") { _,_ ->
                 if (book.get(item.id)?.state!=item.state) { render(); return@setPositiveButton }
                 kotlin.concurrent.thread {
-                    val ok = runCatching {
-                        val uri=Uri.parse(item.uri)
-                        when {
-                            item.uri.isEmpty() -> true
-                            uri.scheme=="file" -> {
-                                val local=File(requireNotNull(uri.path)).canonicalFile
-                                local.parentFile==File(noBackupFilesDir,"recordings").canonicalFile && (!local.exists() || local.delete())
-                            }
-                            else -> DocumentsContract.deleteDocument(contentResolver,uri)
-                        }
-                    }.getOrDefault(false)
+                    val ok = RecordingStore(applicationContext).removeItem(item)
                     runOnUiThread {
-                        if(ok) book.forget(item) else note("حذف نشد. دسترسی پوشه را بررسی کنید")
+                        if(!ok) note("حذف نشد. دسترسی پوشه را بررسی کنید")
                         render()
                     }
                 }
             }.show()
+    }
+    private fun budget() {
+        val used=book.all().sumOf { it.bytes }/MIB
+        val space=if (book.folder.isEmpty()) {
+            val free=(noBackupFilesDir.usableSpace/MIB-96).coerceAtLeast(0)
+            val minutes=free*8388608/2500000/60
+            "  ·  حدود $minutes دقیقه جا در کیفیت معمولی"
+        } else ""
+        val cap=if (book.cap==0L) "نامحدود" else "${book.cap/MIB/1024} گیگابایت"
+        val options=arrayOf("بدون سقف","۱ گیگابایت","۴ گیگابایت","۸ گیگابایت","۱۶ گیگابایت","۳۲ گیگابایت",
+            if (book.clean) "خاموش کردن حذف خودکار" else "فعال کردن حذف خودکار…")
+        AlertDialog.Builder(this).setTitle("مصرف $used مگابایت از $cap$space".faDigits()).setItems(options) { _,i ->
+            if(i<6) { book.cap=listOf(0,1,4,8,16,32)[i]*1024*MIB;budget() }
+            else if(book.clean) {book.clean=false;note("حذف خودکار خاموش شد")}
+            else AlertDialog.Builder(this).setTitle("حذف خودکار ضبط‌های قدیمی؟")
+                .setMessage("اگر سقف یا فضای آزاد کافی نباشد، فایل‌های کامل و بدون قفل از قدیمی‌ترین مورد برای همیشه حذف می‌شوند. شامل حافظهٔ جانبی هم می‌شود.")
+                .setNegativeButton("بازگشت",null).setPositiveButton("فعال‌سازی"){_,_->book.clean=true}.show()
+        }.setNegativeButton("بازگشت",null).show()
     }
     private fun storage() {
         AlertDialog.Builder(this).setTitle("محل ضبط‌های بعدی").setItems(arrayOf("حافظهٔ داخلی برنامه","انتخاب پوشه یا حافظهٔ USB")) { _,i ->
@@ -208,6 +224,7 @@ class RecordingsActivity:Activity() {
         val engine = ExoPlayer.Builder(this).build()
         player=engine
         playing=item
+        RecordingStore.watching=item.id
         controls.put(ui.label(item.title,16,true),0,FILL,1f)
         controls.put(ui.action("۳۰ ثانیه عقب"){engine.seekTo((engine.currentPosition-30000).coerceAtLeast(0))},ui.d(142),FILL)
         val pause=ui.action("مکث") {}
@@ -222,19 +239,21 @@ class RecordingsActivity:Activity() {
         engine.addListener(object: Player.Listener {
             override fun onIsPlayingChanged(isPlaying:Boolean) { pause.text=if(isPlaying) "مکث" else "پخش" }
             override fun onPlaybackStateChanged(state:Int) {
-                if (state==Player.STATE_ENDED && player===engine) { playing=null;book.put(item.copy(position=0));closeMovie() }
+                if (state==Player.STATE_ENDED && player===engine) { playing=null;book.put(item.copy(position=0,part=0));closeMovie() }
             }
             override fun onPlayerError(error:androidx.media3.common.PlaybackException) {
                 if (player===engine) {note("فایل قابل پخش نیست یا در دسترس نیست");closeMovie()}
             }
         })
-        engine.setMediaItem(MediaItem.fromUri(Uri.parse(item.uri)),item.position)
+        val files=item.files().map { MediaItem.fromUri(Uri.parse(it)) }
+        engine.setMediaItems(files,item.part.coerceIn(files.indices),item.position)
         engine.prepare()
         engine.play()
     }
     private fun closeMovie(refresh:Boolean=true) {
         val engine = player ?: return
-        playing?.let { book.put(it.copy(position=engine.currentPosition.coerceAtLeast(0))) }
+        playing?.let { book.put(it.copy(position=engine.currentPosition.coerceAtLeast(0),part=engine.currentMediaItemIndex)) }
+        RecordingStore.watching=null
         player=null
         playing=null
         engine.release()

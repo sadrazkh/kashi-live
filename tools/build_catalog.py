@@ -216,6 +216,10 @@ def main():
                 parser.error(f"Invalid reviewed pair at line {number}")
             approved.add(tuple(fields))
     data, hashes = load(args.folder, args.fetch)
+    # Two reviewed additions from the next directory export. Never apply to a fresh directory.
+    # Supplement SHA-256 98007b924203059fa1802a6eca8d1138d0f27f25734e6cec3f0fff091e63c1ae
+    if "915853fb6bc9ecb01a07dc3a4af0831e9f485bc8ed8e9f66f9d2e04d5765d579" in hashes.values():
+        data["streams"].extend(json.loads((TOOLS / "reviewed8.json").read_text(encoding="utf8")))
     if args.verify_inputs:
         verify_inputs(args.verify_inputs, hashes)
     args.out.parent.mkdir(parents=True, exist_ok=True)

@@ -33,6 +33,44 @@ class RadioTelevisionTest {
         assertEquals("فوتبال استقلال",db.schedule("IRIB3.ir",now).single().title)
         assertTrue(db.discover(ProgrammeQuery.parse("فوتبال الان"),now).isNotEmpty())
     }
+    @Test fun personalGuideUsesExplicitStationKeysAndConflictsAreSkipped() {
+        val db = Guide(app,"extra0")
+        val now = Instant.parse("2026-12-27T12:00:00Z").toEpochMilli()
+        val xml = buildString {
+            append("<tv><channel id='local'><display-name>شبکه استانی سهند HD</display-name></channel>")
+            append("<channel id='telewebion:tv3'><display-name>شبکه دو</display-name></channel>")
+            for (key in listOf("telewebion:abadan","tv3","local","telewebion:tv3")) {
+                append("<programme channel='$key' start='202612271100' stop='202612271300'><title>News</title></programme>")
+            }
+            append("</tv>")
+        }
+        assertEquals(2,db.replace(xml.byteInputStream(),now))
+        assertEquals(setOf("AbadanTV.ir","SahandTV.ir"),db.stations(now).toSet())
+        val raw = """<tv generator-info-name="IRIB Extractor by @kgkaku">
+            <programme channel="tv3" start="202612271100" stop="202612271300">
+            <title>6 دی 1405</title><sub-title>خبر</sub-title></programme></tv>"""
+        assertEquals(1,db.replace(raw.byteInputStream(),now))
+        assertEquals("خبر",db.schedule("IRIB3.ir",now).single().title)
+    }
+
+    @Test fun tomorrowSearchAppliesWindowBeforeRowLimit() {
+        val db = Guide(app)
+        val day = java.time.LocalDate.of(2026,12,27)
+        val now = day.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val utc = java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss",java.util.Locale.ROOT)
+            .withZone(java.time.ZoneOffset.UTC)
+        fun stamp(seconds:Long) = utc.format(Instant.ofEpochMilli(now).plusSeconds(seconds))
+        val xml = buildString {
+            append("<tv>")
+            for (s in (1L..265L)+90000L) {
+                append("<programme channel='IRIB3.ir' start='"+stamp(s)+"' stop='"+stamp(s+1)+"'><title>News</title></programme>")
+            }
+            append("</tv>")
+        }
+        assertEquals(266,db.replace(xml.byteInputStream(),now))
+        assertEquals(now+90000000L,db.discover(ProgrammeQuery.parse("News tomorrow"),now).single().second.start)
+    }
+
     @Test fun measureSameClockCoverage() {
         val regions = listOf("KASHI_IRIB_EXPORT","KASHI_IRAN_EXPORT","KASHI_INTL_EXPORT")
         val paths = regions.map { System.getenv(it) }
@@ -45,13 +83,15 @@ class RadioTelevisionTest {
         val domestic = System.getenv("KASHI_DOMESTIC_DIR")
         if (!domestic.isNullOrEmpty()) {
             DomesticGuide.importDay(app,now,{false}) { host ->
-                java.io.File(domestic,"dom6-$host").readText()
+                java.io.File(domestic,DomesticGuide.fixture(host)).readText()
             }
         }
         val sat = System.getenv("KASHI_SATELLITE_DIR")
         if (!sat.isNullOrEmpty()) {
             val days = listOf(java.time.LocalDate.parse("2026-12-27"),java.time.LocalDate.parse("2026-12-28"))
-            val xml = SatelliteGuide.encode(days,now,{false}) { id,day ->
+            val xml = SatelliteGuide.encode(days,now,{false},additional={ id,day ->
+                java.io.File(sat,if(id=="Sat7Pars.cy") "sat8-sat.txt" else "sat8-broadcast${day.dayOfMonth}.txt").inputStream()
+            }) { id,day ->
                 val tag = if (id=="iFilm2.ir") (if(day.dayOfMonth==27) "filmfa2" else "fa2tomorrow")
                     else (if(day.dayOfMonth==27) "voa" else "voa2")
                 java.io.File(sat,"sat6-$tag.txt").inputStream()

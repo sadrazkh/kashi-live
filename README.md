@@ -12,6 +12,13 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.8.0
+
+- Choose **بازپخش** on a playing channel to enable [time shift](docs/TIMESHIFT.md) for 5, 15, 30 or 60 minutes. Reopen the control for 30-second jumps, live playback, saving or clearing the window. Temporary replay starts off.
+- Open **ضبط** to choose a bitrate target, check an eligible sample or schedule a transfer. [Background recording](docs/RECORDINGS.md) supports clear muxed TS and fragmented MP4. The library can keep separate files in playback order after reconnecting. Automatic deletion requires explicit opt-in.
+- [Domestic schedules](docs/DOMESTIC.md) add Namayesh and [satellite schedules](docs/SATELLITE.md) add BBC Persian and SAT-7 PARS. Guide search recognizes «فوتبال امشب», «مسابقه فردا» and «مستند حیوانات». Dates follow local time. Selecting the timeline with a time-qualified query carries that query into the schedule. Language filters use the station's audio labels.
+- The [directory](docs/CATALOG.md) includes Koza TV and Imam Hussein TV 1. See the [verification report](docs/VERIFICATION.md) for measured schedule coverage, limitations and playback samples.
+
 ## Version 0.7.0
 
 - Press **ضبط** in playback or the remote Record key for an immediate or timed [recording](docs/RECORDINGS.md). Use **انتخاب ضبط** in the programme timeline to schedule an event. **ضبط‌های من** opens the [recording library](docs/screenshots/recordings.png). Supported sources deliver clear HTTPS HLS with multiplexed TS segments.

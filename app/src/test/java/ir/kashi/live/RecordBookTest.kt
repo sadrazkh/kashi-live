@@ -121,6 +121,65 @@ class RecordBookTest {
         controller.destroy()
     }
 
+    @Test fun interruptedRecordingUsesSeparatePartsAndKeepsResumePosition() {
+        val first=job(System.currentTimeMillis()).copy(bitrate=850000)
+        book.put(first)
+        val controller=Robolectric.buildService(RecordService::class.java).create()
+        val service=controller.get()
+        var writes=0
+        service.transfer={ _,out,_,progress ->
+            writes++
+            out.write(ByteArray(188){ writes.toByte() })
+            progress(188)
+            if(writes==1) throw java.io.IOException("network")
+            188L
+        }
+        service.onStartCommand(Intent().putExtra("id",first.id),0,1)
+        for (i in 0..500) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (RecordService.running==null) break
+            Thread.sleep(5)
+        }
+        val saved=book.get(first.id)!!
+        assertEquals(376L,saved.bytes)
+        assertEquals(2,saved.files().size)
+        assertTrue(saved.note.contains("وقفه"))
+        saved.files().forEachIndexed { i,uri ->
+            assertEquals(i+1,File(java.net.URI(uri)).readBytes().first().toInt())
+        }
+        book.put(saved.copy(position=345,part=1,keep=true))
+        val current=book.get(first.id)!!
+        assertEquals(1,current.part)
+        assertEquals(850000,current.bitrate)
+        assertTrue(current.keep)
+        controller.destroy()
+    }
+
+    @Test fun optInCleanupProtectsLockedAndUnfinishedItems() {
+        val store=RecordingStore(app)
+        val time=System.currentTimeMillis()
+        val dir=File(app.noBackupFilesDir,"recordings").apply {mkdirs()}
+        fun archived(offset:Long,keep:Boolean=false):Capture {
+            val file=File.createTempFile("saved",".ts",dir)
+            val old=job(time-offset).copy(state=Capture.DONE,uri=android.net.Uri.fromFile(file).toString(),bytes=200,keep=keep)
+            book.put(old)
+            return old
+        }
+        val locked=archived(3,true)
+        val old=archived(2)
+        val partial=archived(1).copy(state=Capture.PARTIAL)
+        book.put(partial)
+        book.cap=650
+        assertFalse(store.room(job(time),100,true))
+        assertNotNull(book.get(old.id))
+        book.clean=true
+        assertTrue(store.room(job(time),100,true))
+        assertNull(book.get(old.id))
+        assertFalse(store.room(job(time),300,true))
+        assertNotNull(book.get(locked.id))
+        assertNotNull(book.get(partial.id))
+    }
+
     @Test fun generatedAudioVideoFixtureThroughRecorder() {
         val path = System.getenv("KASHI_TEST_TS")
         org.junit.Assume.assumeTrue(!path.isNullOrBlank())

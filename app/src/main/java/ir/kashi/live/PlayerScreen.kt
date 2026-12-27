@@ -142,6 +142,7 @@ internal class PlayerScreen(
         panel.put(ui.line().apply {
             put(format,ui.d(132),FILL)
             put(button("ضبط") { record() },ui.d(88),FILL,gap=ui.d(6))
+            put(button("بازپخش") { replay() },ui.d(100),FILL,gap=ui.d(6))
             put(broadcast,0,FILL,1f,ui.d(8))
             put(button("آخرین شبکه") { recall?.invoke() },ui.d(136),FILL,gap=ui.d(10))
         },FILL,ui.d(36))
@@ -172,6 +173,32 @@ internal class PlayerScreen(
         onFocusChangeListener = View.OnFocusChangeListener { _, focused ->
             ui.style(this)
             if (focused) resetTimer()
+        }
+    }
+
+    private fun replay() {
+        val live=engine ?: return
+        val capture=live.shift
+        val dialog=android.app.AlertDialog.Builder(ui.activity)
+        if(capture==null) {
+            dialog.setTitle("بازپخش موقت روی حافظهٔ داخلی")
+                .setItems(arrayOf("۵ دقیقه","۱۵ دقیقه","۳۰ دقیقه","۶۰ دقیقه")) { _,index ->
+                    if(!closed) live.timeShift(listOf(5,15,30,60)[index])
+                }
+                .setNegativeButton("بازگشت",null).show()
+        } else {
+            val seconds=(capture.window?.length ?: 0L)/1000
+            val size=(capture.window?.bytes ?: 0L)/MIB
+            dialog.setTitle("بازپخش  ·  ${seconds/60} دقیقه و ${seconds%60} ثانیه  ·  $size مگابایت".faDigits())
+                .setItems(arrayOf("۳۰ ثانیه عقب","۳۰ ثانیه جلو","بازگشت به زنده","ذخیرهٔ بازپخش","خاموش و پاک کردن بازپخش")) { _,i ->
+                    if(!closed && live.shift===capture) when(i) {
+                        0 -> live.rewind(-30000)
+                        1 -> live.rewind(30000)
+                        2 -> live.rewind(0)
+                        3 -> channel?.let { capture.save(it) }
+                        4 -> live.timeShift(0)
+                    }
+                }.setNegativeButton("بازگشت",null).show()
         }
     }
 
@@ -252,6 +279,7 @@ internal class PlayerScreen(
         status.visibility = if (hasPicture) View.GONE else View.VISIBLE
         play.text = if (playing) "مکث" else "پخش"
         badge.text = when {
+            hasPicture && engine?.shift!=null -> "مرور"
             hasPicture -> "زنده"
             playing -> "اتصال"
             else -> "توقف"
@@ -393,7 +421,10 @@ internal class PlayerScreen(
             java.time.Instant.ofEpochMilli(last).atZone(java.time.ZoneId.systemDefault())
                 .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm",Locale.ROOT))
         sourceActions.visibility = View.VISIBLE
-        sourceActions.put(ui.label("منبع ${index+1} از ${sources.size}   ·   $clock".faDigits(),14,true,GREEN),0,FILL,1f)
+        val tested=RecordProbe.verified(ui.activity,source.url)
+        val other=sources.any { it!=source && it.feed==source.feed && it.lang==source.lang && RecordProbe.verified(ui.activity,it.url) }
+        val evidence=when { tested -> "نمونهٔ ضبط موفق";other -> "نمونهٔ پشتیبان موفق";else -> clock }
+        sourceActions.put(ui.label("منبع ${index+1} از ${sources.size}   ·   $evidence".faDigits(),14,true,GREEN),0,FILL,1f)
         sourceActions.put(button("آزمایش منابع") {
             android.app.AlertDialog.Builder(ui.activity).setTitle("آزمایش پخش روی این دستگاه")
                 .setMessage("منابع یکی‌یکی پخش می‌شوند. برای هر منبع تا ۲۳ ثانیه زمان و اینترنت مصرف می‌شود.")
@@ -571,6 +602,8 @@ internal class PlayerScreen(
         val hidden = panel.visibility != View.VISIBLE
         if (event.action == KeyEvent.ACTION_DOWN) resetTimer()
         val action: () -> Unit = when (event.keyCode) {
+            KeyEvent.KEYCODE_MEDIA_REWIND -> ({ if(engine?.shift==null) replay() else engine?.rewind(-30000) })
+            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> ({ if(engine?.shift==null) replay() else engine?.rewind(30000) })
             KeyEvent.KEYCODE_MEDIA_RECORD -> ({ record() })
             KeyEvent.KEYCODE_LAST_CHANNEL -> ({ recall?.invoke() })
             KeyEvent.KEYCODE_INFO -> ({ channel?.let { schedule?.invoke(it) } })

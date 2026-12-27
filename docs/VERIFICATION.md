@@ -1,5 +1,46 @@
 # Kashi Live preview verification
 
+## Version 0.8.0
+
+The signed preview contains 1,817,275 bytes, an increase of 23,440 bytes over 0.7.0. SHA-256 is `041b58670dd5a84b45a73a0fa1d7a9ca121bab9acb32789e27f6f000262bee2c`. The package is `ir.kashi.live`, version code 8, API 26 to target 35. Signature continuity with 0.7.0, alignment, launcher entries, assets and the two fonts passed verification. There are no new dependencies or permissions. The build emitted a local Android metrics settings warning.
+
+### Build and storage
+
+Gradle `testDebugUnitTest assemblePreview --continue` passed 124 JVM and Robolectric tests with zero failures, errors or skips. Fourteen Python checks passed across the catalog, static feed and backup importer. Tests cover holding files during export, byte and time eviction, interrupted recordings with separate files, quality metadata, protected recordings, opt-in cleanup, guide windows and station matching. A first export implementation relied on hard links and failed on the test filesystem. The final implementation retains references to the pinned files and releases them after copying.
+
+### Recording and temporary replay
+
+Using the [Kotlin recording sampler](../tools/RecordingSample.kt), the application writer and a host FFmpeg process, we attempted one short live segment per URL at the economy setting. FFmpeg reduced video sampling to two frames per second. Audio counts are decoded blocks. No news video was retained. Two paths were retested after handling Telewebion routing hints and long playlists.
+
+| Station and path | Distinct video samples | Audio blocks |
+| --- | ---: | ---: |
+| IRINN main | 4 | 95 |
+| IRINN 2 main | 4 | 95 |
+| Iran International main | External audio group, unsupported | — |
+| Iran International second | 12 | 283 |
+| VOA Persian main | 20 | 470 |
+| VOA Persian second | 10 | 235 |
+
+Five of six tested paths delivered both types of sample across four distinct channels. These short checks do not establish continuous recording or availability elsewhere. A [separate MP4 fixture](HLS-RECORDING.md) exercised clear fragmented video.
+
+The [rolling-window smoke test](../tools/ReplaySample.kt) used six consecutive two-second synthetic H.264 and AAC segments and an eight-second limit. The oldest two were removed. The live snapshot and exported file each decoded with 192 video frames and 379 audio frames without FFmpeg errors. The four retained segments totaled 345,168 bytes. The test freezes the manifest only for the independent decoder.
+
+### Schedule coverage
+
+The [per-station report](persian-coverage.csv) compares fixtures at 2026-12-27 12:00 UTC. The 0.8 directory preserves all previous station, stream and search rows and adds two stations. The new listings at the measurement instant were Namayesh, BBC Persian and SAT-7 PARS.
+
+| Metric | 0.7.0 | 0.8.0 |
+| --- | ---: | ---: |
+| Persian-tagged stations | 172 | 173 |
+| Current or upcoming listing | 30 | 33 |
+| Current | 20 | 23 |
+| Current plus next | 19 | 22 |
+| Matching alternative URL | 77 | 77 |
+
+At least 48 more stations need a fresh listing to reach 81 at the measured time. Empty and expired schedules, archive-only services, personal feeds and duplicate broadcasts do not close the gap. The station and alternative URL targets also remain open. See [domestic](DOMESTIC.md), [satellite](SATELLITE.md) and [Persiana](PERSIANA.md) for source limitations.
+
+The [library](screenshots/recordings.png) and [controls](screenshots/sources.png) are Android view renders using simulated data. The physical Android box, Kashi phone, sleep, boot, external drives and four-hour soak remain [device checks](DEVICE-CHECKS.md).
+
 ## Version 0.7.0
 
 The preview APK is 1,793,835 bytes, up 29,312 bytes from 0.6.0. SHA-256 is `f88cc4111dc60925ade0adca5f84a465d3fdac0d35cea9076e047d1af602da24`. The Android build tools verified the signature against the previous preview, ZIP alignment, package `ir.kashi.live`, version code 7, minimum API 26 and target API 35. Both launcher entries open the same standalone activity. The APK includes the previous catalog, 5,014 logo references, 144 backup rows, license notice and two fonts. See [recording behaviour](RECORDINGS.md) for additional permissions and system limits.

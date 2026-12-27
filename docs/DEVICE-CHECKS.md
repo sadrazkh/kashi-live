@@ -1,5 +1,13 @@
 # Kashi Live device checks
 
+## Version 0.8 acceptance checks
+
+1. Upgrade from 0.7.0. Check existing files, repeats, favorites, remote search, Persian programme time words and the two new channels.
+2. Test a permitted TS source and a clear fragmented MP4 source. Compare the sample probe with actual sound and picture. Schedule a transfer, leave via Home and check the notification, saved file and wake lock release. Test loss and return of connectivity, including a different backup hostname and saved playback across the boundary.
+3. Enable five-minute replay, pause and resume. Rewind before the live edge, skip forward, return to live and export. Test expiry while paused, a channel switch during export and removal of temporary files. Confirm only one network playback transfer in steady state with no independent background recording.
+4. Use disposable media for quota tests. Verify default deletion stays off. Protect one file and test cleanup on a separate unprotected sample only after explicit consent. Test an unavailable USB folder, a full disk and an interrupted save.
+5. Run the earlier boot and battery checks. Collect memory, storage, dropped frames, stalls, temperature and traffic over a four-hour session on a low-memory box.
+
 ## Version 0.7 acceptance checks
 
 1. Upgrade a 0.6.0 box with saved favorites. Use the Kashi phone and a D-pad to visit both sidebar pages, all seven collections, the source selector and the recording library. Check Persian text entry and Back.

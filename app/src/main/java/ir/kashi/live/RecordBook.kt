@@ -17,19 +17,22 @@ internal data class Capture(
     val from:Long, val until:Long, val repeatDays:Int = 0,
     val id:String = UUID.randomUUID().toString(),
     val state:String = WAITING, val uri:String = "", val bytes:Long = 0,
-    val position:Long = 0, val note:String = "", val began:Long = 0, val ended:Long = 0
+    val position:Long = 0, val note:String = "", val began:Long = 0, val ended:Long = 0,
+    val bitrate:Int=2500000, val parts:List<String> = emptyList(), val part:Int=0, val keep:Boolean=false
 ) {
+    fun files() = listOf(uri).filter { it.isNotBlank() } + parts
     fun pack() = JSONObject().put("c",channel).put("n",station).put("t",title)
         .put("a",from).put("b",until).put("r",repeatDays).put("s",state)
         .put("u",uri).put("z",bytes).put("p",position).put("m",note)
-        .put("start",began).put("end",ended).toString()
+        .put("start",began).put("end",ended).put("rate",bitrate).put("parts",org.json.JSONArray(parts))
+        .put("part",part).put("keep",keep).toString()
 
     fun next(now:Long, zone:ZoneId=ZoneId.systemDefault()):Capture? {
         if (repeatDays !in listOf(1,7)) return null
         var time = Instant.ofEpochMilli(from).atZone(zone)
         do { time = time.plusDays(repeatDays.toLong()) } while(time.toInstant().toEpochMilli() <= now)
         val start = time.toInstant().toEpochMilli()
-        return Capture(channel,station,title,start,start+(until-from),repeatDays)
+        return Capture(channel,station,title,start,start+(until-from),repeatDays,bitrate=bitrate)
     }
 
     companion object {
@@ -39,7 +42,9 @@ internal data class Capture(
         const val PARTIAL = "partial"
         fun unpack(id:String, raw:String):Capture = JSONObject(raw).run {
             Capture(getString("c"),getString("n"),getString("t"),getLong("a"),getLong("b"),optInt("r"),id,
-                getString("s"),optString("u"),optLong("z"),optLong("p"),optString("m"),optLong("start"),optLong("end"))
+                getString("s"),optString("u"),optLong("z"),optLong("p"),optString("m"),optLong("start"),optLong("end"),optInt("rate",2500000),
+                optJSONArray("parts")?.let { a -> List(a.length()) { a.getString(it) } }.orEmpty(),
+                optInt("part"),optBoolean("keep"))
         }
     }
 }
@@ -51,6 +56,17 @@ internal class RecordBook(private val app:Context) {
     var folder:String
         get() = settings.getString("folder","").orEmpty()
         set(value) { settings.edit().putString("folder",value).apply() }
+    var cap:Long
+        get()=settings.getLong("budget",0)
+        set(value) { settings.edit().putLong("budget",value).apply() }
+    var clean:Boolean
+        get()=settings.getBoolean("clean",false)
+        set(value) { settings.edit().putBoolean("clean",value).apply() }
+    fun archive(item:Capture):Boolean = synchronized(lock) {
+        if (all().size>=256) return false
+        put(item)
+        true
+    }
     fun all() = data.all.mapNotNull { (k,v) -> runCatching { Capture.unpack(k,v as String) }.getOrNull() }
         .sortedByDescending { it.from }
     fun get(id:String) = data.getString(id,null)?.let { Capture.unpack(id,it) }

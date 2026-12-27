@@ -1,4 +1,14 @@
-# Personal recording in Kashi Live 0.7
+# Personal recording in Kashi Live 0.8
+
+## Quality, sample check and storage
+
+Select economy, normal or high for an advertised ceiling of 0.85, 2.5 or 5 Mbps on multi-variant HLS. The prompt estimates size at the selected rate and warns when indexed usage or internal free space appears insufficient. A provider may only offer a higher rate. The rate is retained in repeats. Older reservations default to normal.
+
+Choose **آزمایش ضبط** from the live recording prompt to fetch a short sample using the normal quality target. The phone or box checks sample tracks locally with MediaExtractor. It checks for both audio and video samples. It does not decode every frame. The temporary file is removed afterwards. The cooperative limit is 15 seconds or about 8 MiB, subject to a progress interval or in-flight read. Positive and negative results expire after 24 hours. The cache uses up to 256 hashed URL keys. The source panel can also identify a previously successful backup for the same edition and language.
+
+In **ضبط‌های من** use **سقف فضا** to set a quota across indexed files, including external storage. The default is unlimited. Automatic deletion is disabled by default. If explicitly enabled, it can permanently remove the oldest completed, unlocked recordings during a new write, including on external storage. Protect important files with **محافظت**. An unavailable drive may prevent cleanup. The cap is checked periodically and can be exceeded briefly. External free space and permission availability depend on the provider.
+
+The [temporary replay window](TIMESHIFT.md) has separate limits. A saved copy uses the current recording destination.
 
 ## Start and schedule
 
@@ -14,10 +24,10 @@ On Android 12 and newer check **ضبط‌های من** → **زمان دقیق**
 
 ## Files
 
-Use **ضبط‌های من** → **محل ذخیره** to select a writable folder, including a USB drive when the system file picker exposes one. The default is private, backup-excluded app storage. Clearing app data or uninstalling removes private files. Folder changes affect new recordings. A removable drive must remain mounted and writable. The internal path checks for more than 96 MiB free at start and stops below 64 MiB during progress checks. Provider-backed drives may report a failure only on write. No automatic deletion of old recordings takes place.
+Use **ضبط‌های من** → **محل ذخیره** to select a writable folder, including a USB drive when the system file picker exposes one. The default is private, backup-excluded app storage. Clearing app data or uninstalling removes private files. Folder changes affect new recordings. A removable drive must remain mounted and writable. The internal path reserves 96 MiB plus a 1 MiB opening margin. Free space is rechecked during progress updates. Provider-backed drives may report a failure only on write. No automatic deletion of old recordings takes place.
 
 The library groups pending, active, finished and incomplete items. Play a saved file to pause, seek or resume. Use the on-screen buttons or the remote media keys for play, pause, stop and 30-second skips. Deleting a recording removes the underlying file when accessible. Review partial files before deleting. A recording that never receives usable bytes can have only a status entry.
 
 ## Compatibility
 
-Use only sources that permit recording. Read the [format details](HLS-RECORDING.md) before relying on a channel. A live stream can play successfully and still be incompatible with saving. A scheduled start resolves the channel again. An immediate start can use the selected feed. Before the first output bytes the worker can try up to five matching paths in total with the same language and edition. Once output begins a failed transfer cannot splice arbitrary feeds together. The application contains no screen capture, transcoder or remote recording service.
+Use only sources that permit recording. Read the [format details](HLS-RECORDING.md) before relying on a channel. A live stream can play successfully and still be incompatible with saving. A scheduled start resolves the channel again. An immediate start can use the selected feed. The worker rotates through up to five paths for the same language and edition. After a gap the next attempt starts a new file. Up to 16 attempts are allowed, with at most two consecutive unsuccessful rounds across the candidate list. The library remembers the file index and playback position. A network interruption can drop content or leave a partial file that the decoder cannot open. Reported reconnection time only measures the interval between error detection and resumed writes. It excludes time spent detecting the fault. The application contains no screen capture, transcoder or remote recording service.

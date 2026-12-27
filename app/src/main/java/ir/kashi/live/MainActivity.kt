@@ -391,6 +391,8 @@ class MainActivity : Activity() {
         timeline.record = { c,p -> RecordPrompt.show(this,c,p) }
         timeline.keyboard = ::openKeyboard
         timeline.refresh = { syncData(force=true) }
+        val typed=home.input.text.toString()
+        if (ProgrammeQuery.parse(typed).period!=null) timeline.initialQuery(typed)
         openPanel(timeline)
         syncData()
     }
@@ -459,7 +461,7 @@ class MainActivity : Activity() {
     private fun rows(db: Catalog, query: String, scope: String, ids: List<String>?, offset: Int, replay: Boolean = false): List<Channel> {
         if (ids == null && scope != "mine" && query.isNotBlank()) {
             val intent = ProgrammeQuery.parse(query)
-            if (intent.liveOnly) {
+            if (intent.liveOnly || intent.period!=null) {
                 val key = query to scope
                 if ((!replay && offset == 0) || key != liveKey) {
                     val time = System.currentTimeMillis()
@@ -473,7 +475,7 @@ class MainActivity : Activity() {
                         }.toList()
                     liveKey = key
                 }
-                if (!liveHits.isNullOrEmpty() || intent.category != null || intent.terms.isEmpty())
+                if (!liveHits.isNullOrEmpty() || intent.period!=null || intent.category != null || intent.terms.isEmpty())
                     return liveHits.orEmpty().drop(offset).take(PAGE+1)
                 // A station name followed by “live” can still be tuned without a guide.
             }

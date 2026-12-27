@@ -165,7 +165,8 @@ internal class Guide(context: Context, private val region: String? = null) {
                         val id = rows.getString(0)
                         if (!seen.add(id)) continue
                         val title = rows.getString(1)
-                        if (intent.matches(title)) hits.add(id to Programme(title,rows.getLong(2),rows.getLong(3)))
+                        val p = Programme(title,rows.getLong(2),rows.getLong(3))
+                        if (intent.matches(p,now)) hits.add(id to p)
                     }
                 }
                 hits.size >= 256
@@ -173,12 +174,14 @@ internal class Guide(context: Context, private val region: String? = null) {
             return hits
         }
         val seeds = intent.terms.ifEmpty { listOf("") }
-        return seeds.asSequence().flatMap { search(it,256,now,intent.liveOnly).asSequence() }
+        val range = intent.window(now)
+        return seeds.asSequence().flatMap { search(it,256,now,intent.liveOnly,range).asSequence() }
             .filter { intent.matches(it.second,now) }
             .distinctBy { it.first to it.second.start }.sortedBy { it.second.start }.take(256).toList()
     }
 
-    fun search(query: String, limit: Int = 48, now: Long = System.currentTimeMillis(), liveOnly:Boolean=false): List<Pair<String,Programme>> {
+    fun search(query: String, limit: Int = 48, now: Long = System.currentTimeMillis(), liveOnly:Boolean=false,
+               range:LongRange = now..Long.MAX_VALUE): List<Pair<String,Programme>> {
         val cap = limit.coerceIn(0,256)
         if (cap == 0) return emptyList()
         val result = mutableListOf<Pair<String,Programme>>()
@@ -188,7 +191,8 @@ internal class Guide(context: Context, private val region: String? = null) {
                 """SELECT id,title,start,stop FROM guide WHERE stop>? AND start<=? AND
                    (?='' OR instr(lower(replace(replace(title,'ي','ی'),'ك','ک')), lower(?)) > 0)
                    ORDER BY start,id LIMIT ?""",
-                arrayOf(now.toString(),(if(liveOnly) now else Long.MAX_VALUE).toString(),key,key,cap.toString())
+                arrayOf(maxOf(now,range.first).toString(),(if(liveOnly) minOf(now,range.last) else range.last).toString(),
+                    key,key,cap.toString())
             ).use { cursor ->
                 while (cursor.moveToNext()) result.add(cursor.getString(0) to
                     Programme(cursor.getString(1),cursor.getLong(2),cursor.getLong(3)))
@@ -259,7 +263,7 @@ internal class Guide(context: Context, private val region: String? = null) {
             checkActive()
             val expired = mutableListOf<File>()
             if (region != null) {
-                val budget = 15 * 1024 * 1024L
+                val budget = 20 * 1024 * 1024L
                 require(tmp.length() <= budget)
                 var bytes = tmp.length()
                 var files = 1
@@ -317,6 +321,7 @@ private class GuideChannels(context: Context, checkActive: () -> Unit, private v
     private val ids = HashSet<String>()
     private val names = HashMap<String, String>()
     private val mapped = HashMap<String, String>()
+    private var domestic = emptyMap<String,String>()
 
     init {
         Playlist(context).collectGuideIds(ids)
@@ -325,6 +330,13 @@ private class GuideChannels(context: Context, checkActive: () -> Unit, private v
         } else if (region == "rb") {
             mapped.putAll(RadioTelevision.ids(context))
         } else Catalog(context).use { catalog ->
+            if (region == null || region in setOf("fa","extra0","extra1","extra2")) {
+                domestic = catalog.broadcastKeys()
+                for ((slug,id) in domestic) {
+                    index("IRIB $slug",id)
+                    index("Telewebion $slug",id)
+                }
+            }
             for (offset in 0 until catalog.count() step 256) {
                 checkActive()
                 for (row in catalog.search("", "", 256, offset)) {
@@ -332,12 +344,27 @@ private class GuideChannels(context: Context, checkActive: () -> Unit, private v
                     if (region != null && region != "fa" && region !in setOf("extra0","extra1","extra2") && !row.country.equals(region,true)) continue
                     index(row.name, row.id)
                     if (row.fa.isNotEmpty()) index(row.fa, row.id)
+                    if (row.country=="IR" && row.fa.startsWith("شبکه ") && domestic.isNotEmpty()) {
+                        val name = row.fa.removePrefix("شبکه ")
+                        index("شبکه استانی $name",row.id)
+                        index("سیمای $name",row.id)
+                    }
                 }
             }
         }
     }
 
-    val broadcastNames get() = region == "rb"
+    var broadcastNames = region == "rb"
+        private set
+
+    // Raw broadcaster keys (like tv3) are ambiguous in a worldwide guide. Trust them only
+    // for the known export or when the user-supplied file names the broadcaster explicitly.
+    fun source(generator:String?) {
+        if (domestic.isNotEmpty() && generator=="IRIB Extractor by @kgkaku") {
+            broadcastNames = true
+            mapped.putAll(domestic)
+        }
+    }
     private fun keyOf(value: String): String {
         if (region != "tr") return SearchKey.normalize(value)
         val local = value.trim().replace(turkishSuffix, "").replace('ı', 'i')
@@ -355,14 +382,27 @@ private class GuideChannels(context: Context, checkActive: () -> Unit, private v
         if (broadcastNames) return
         val normalized = keyOf(name)
         if (normalized in genericNames) return
-        val found = names[normalized] ?: return
+        val found = names[normalized] ?: run {
+            if (domestic.isEmpty()) return
+            val stripped = name.trim().replace(qualitySuffix,"")
+            val id = names[keyOf(stripped)] ?: return
+            if (id !in domestic.values) return
+            id
+        }
         val old = mapped[key]
         mapped[key] = if (old == null || old == found) found else ""
     }
 
-    fun match(key: String): String? = if (key in ids) key else mapped[key]?.takeIf { it.isNotEmpty() }
+    fun match(key: String): String? {
+        if (key in ids) return key
+        val slug = if (domestic.isNotEmpty() && key.startsWith("telewebion:",true))
+            domestic[key.substringAfter(':').lowercase(Locale.ROOT)] else null
+        val named = mapped[key] ?: return slug
+        return named.takeIf { it.isNotEmpty() && (slug==null || slug==it) }
+    }
 
     private companion object {
+        val qualitySuffix = Regex("""\s+(?:FHD|HD|SD|1080p|720p|576p)$""",RegexOption.IGNORE_CASE)
         val turkishSuffix = Regex("""\s+(?:F?HD|SD)$""", RegexOption.IGNORE_CASE)
         val genericNames = setOf("family", "series", "cinema", "news", "sports", "music", "kids", "movies")
     }
@@ -416,6 +456,7 @@ private fun readGuide(
                 when (parser.depth) {
                     1 -> {
                         require(!root && parser.name == "tv")
+                        channels.source(attr("generator-info-name"))
                         root = true
                     }
                     2 -> {

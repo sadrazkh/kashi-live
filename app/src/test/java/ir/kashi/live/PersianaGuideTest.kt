@@ -48,6 +48,17 @@ class PersianaGuideTest {
         assertEquals("A & B",guide.schedule("PersianaPlus.fr",now).single().title)
     }
 
+    @Test fun tomorrowFailureDoesNotDiscardTodayOrLeakRowsFromInvalidDay() {
+        val now = start*1000
+        val data=PersianaGuide.combine(listOf(date,date.plusDays(1)),now,{false}) { day ->
+            val row=if(day==date) sample("series",start) else sample("family",start+86400)
+            """{"programs":[$row],"date":"$date"}""".byteInputStream()
+        }
+        assertEquals(1,guide.replace(data,now))
+        assertEquals("A & B",guide.schedule("PersianaSeries.fr",now).single().title)
+        assertTrue(guide.schedule("PersianaFamily.fr",now).isEmpty())
+    }
+
     @Test fun historicalExportWhenProvided() {
         val path = System.getenv("KASHI_PERSIANA_EXPORT")
         assumeTrue(!path.isNullOrBlank())

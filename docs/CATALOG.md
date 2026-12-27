@@ -6,17 +6,17 @@ The app ships a compact SQLite database at `app/src/main/assets/catalog.db`. Sea
 
 | Measure | Value |
 | --- | ---: |
-| Channel IDs | 6,432 |
+| Channel IDs | 6,434 |
 | Distinct country codes | 176 |
-| Stream rows | 9,418 |
-| Indexed search terms, including suffixes | 18,824 |
-| Channels tagged with Persian audio | 172 |
-| Channels with a Persian display label | 223 |
+| Stream rows | 9,420 |
+| Indexed search terms, including suffixes | 18,840 |
+| Channels tagged with Persian audio | 173 |
+| Channels with a Persian display label | 225 |
 | SQLite file size | 2,293,760 bytes |
 
 Every Persian-tagged channel in this snapshot has a Persian display name. Some international channels also have translated labels. These counts describe directory entries. Availability, region restrictions, language and playback support can vary.
 
-The source metadata comes from the [IPTV-org public API](https://github.com/iptv-org/api). The `provenance` table records the URL and SHA-256 of each raw JSON export. The app stores no video segments. Source URLs in this development snapshot come from a community directory. Review stream distribution permissions and territory requirements before release. The inclusion filters do not establish those permissions.
+The source metadata comes from the [IPTV-org public API](https://github.com/iptv-org/api). The `provenance` table records the URL and SHA-256 of each raw JSON export. The directory contains no video. Version 0.8 includes [two reviewed additions](../tools/reviewed8.json) from a subsequent streams export. The builder applies them only when the base streams digest matches the bundled directory. Both Koza TV and Imam Hussein TV 1 returned HTTP 200 and an HLS header during the metadata check. Availability and continuous operation have not been verified. Source URLs in this development snapshot come from a community directory. Review stream distribution permissions and territory requirements before release. The inclusion filters do not establish those permissions.
 
 ## Build or verify a catalog
 

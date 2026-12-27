@@ -43,16 +43,25 @@ class DomesticGuideTest {
         assertTrue(runCatching { DomesticGuide.download(page.byteInputStream()){true} }.isFailure)
     }
 
+    @Test fun portalRequiresChannelAndDate() {
+        val page = """<html data-date="2026-12-27"><title>
+            جدول پخش شبکه نمایش - 1405/10/06
+            </title>""" + row("15:30","Film","01:00:00") + row("16:30","Trailer","00:05:00") + "</html>"
+        assertEquals(2,DomesticGuide.importDay(app,now,{false}) { if(it.endsWith("tv")) page else "" })
+        assertEquals("Film",Guide(app).schedule("NamayeshTV.ir",now).first().title)
+        assertTrue(Guide(app).schedule("Tamasha.ir",now).isEmpty())
+    }
+
     @Test fun replayPublicSchedulePages() {
         val dir = System.getenv("KASHI_DOMESTIC_DIR")
         org.junit.Assume.assumeTrue(!dir.isNullOrBlank())
         val count = DomesticGuide.importDay(app,now,{false}) { host ->
-            File(requireNotNull(dir),"dom6-$host").inputStream().use { DomesticGuide.download(it){false} }
+            File(requireNotNull(dir),DomesticGuide.fixture(host)).inputStream().use { DomesticGuide.download(it){false} }
         }
         val schedules = Guide(app).nowNext(DomesticGuide.stations.values.toList(),now)
         val current = schedules.values.count { rows -> rows.any { now in it.start until it.end } }
         println("Domestic guide replay $count listings on ${schedules.size} stations, $current current")
-        assertEquals(DomesticGuide.stations.values.toSet(),schedules.keys)
+        assertEquals(DomesticGuide.stations.filterKeys { File(dir,DomesticGuide.fixture(it)).isFile }.values.toSet(),schedules.keys)
         assertTrue(current > 0)
     }
 }

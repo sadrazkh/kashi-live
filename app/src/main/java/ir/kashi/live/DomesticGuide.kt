@@ -21,10 +21,17 @@ internal object DomesticGuide {
     private val stamp = DateTimeFormatter.ofPattern("yyyyMMddHHmmss",Locale.ROOT).withZone(ZoneOffset.UTC)
     internal val stations = linkedMapOf(
         "tv3.ir" to "IRIB3.ir", "varzeshtv.ir" to "VarzeshTV.ir", "tvnasim.ir" to "Nasim.ir",
+        "namayeshtv" to "NamayeshTV.ir",
         "tv1.ir" to "IRIB1.ir", "tv2.ir" to "IRIB2.ir", "tv4.ir" to "IRIB4.ir",
         "tv5.ir" to "TehranTV.ir", "tv7.ir" to "AmouzeshTV.ir", "doctv.ir" to "IRIBMostanad.ir",
         "salamattv.ir" to "SalamatTV.ir", "qurantv.ir" to "QuranTV.ir"
     )
+    // Mixed-channel portals sometimes respond with the first channel's page for a missing key.
+    private val portal = mapOf(
+        "namayeshtv" to "نمایش", "tamashatv" to "تماشا"
+    )
+    private val portalTitle = Regex("""<title>\s*جدول پخش شبکه\s+([^<\-]{1,32})\s*-""")
+    internal fun fixture(host:String) = if (host in portal) "guide8-$host" else "dom6-$host"
     private val date = Regex("""data-date=["']([0-9-]{10})["']""")
     private val clock = Regex("""text-center['"]>\s*([0-9]{2}:[0-9]{2})\s*</div>""")
     private val title = Regex("""program-name['"]>\s*<a\s[^>]{0,500}?title=['"]([^'"<>]{1,180})['"]""")
@@ -84,9 +91,14 @@ internal object DomesticGuide {
         val xml = Xml.newSerializer()
         xml.setOutput(bytes,"UTF-8")
         xml.startTag(null,"tv")
-        for ((host,id) in stations) {
+        for ((host,id) in stations + ("tamashatv" to "Tamasha.ir")) {
             if (cancelled()) return 0
-            val rows = runCatching { parse(page(host),day,host=="doctv.ir") }.getOrNull() ?: continue
+            val rows = runCatching {
+                val html = page(host)
+                val expected = portal[host]
+                if (expected != null) require(portalTitle.find(html)?.groupValues?.get(1)?.trim() == expected)
+                parse(html,day,host=="doctv.ir")
+            }.getOrNull() ?: continue
             if (rows.size < 2) continue
             for (p in rows) {
                 if (p.end <= now) continue
@@ -112,7 +124,8 @@ internal object DomesticGuide {
         val count = runCatching {
             importDay(context,now,cancelled) { host ->
                 check(!stop())
-                val conn = URL("https://$host/conductor").openConnection() as HttpsURLConnection
+                val path = if (host in portal) "iribtv.ir/conductor?ch=$host" else "$host/conductor"
+                val conn = URL("https://$path").openConnection() as HttpsURLConnection
                 try {
                     conn.instanceFollowRedirects = false
                     conn.connectTimeout = 3000

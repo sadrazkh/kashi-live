@@ -28,11 +28,15 @@ internal object SatelliteGuide {
         val prefs = context.getSharedPreferences("guide-check",0)
         val now = System.currentTimeMillis()
         if (cancelled() || !force && prefs.getLong("satellite",0)-now in 1L..6*HOUR_MS) return 0
-        val deadline = SystemClock.elapsedRealtime()+16_000
+        val deadline = SystemClock.elapsedRealtime()+22_000
         val stop = { cancelled() || SystemClock.elapsedRealtime() >= deadline }
         val today = Instant.ofEpochMilli(now).atOffset(tehran).toLocalDate()
         val count = runCatching {
-            val data = encode(listOf(today,today.plusDays(1)),now,stop) { id,day ->
+            val data = encode(listOf(today,today.plusDays(1)),now,cancelled,additional={ id,day ->
+                check(!stop())
+                UtcSatellite.request(id,day)
+            }) { id,day ->
+                check(!stop())
                 val url = if (id == FILM)
                     "https://fa2.ifilmtv.ir/Schedule/GetItemInDay?strDate=$day%2000%3A00%3A00"
                 else "https://ir.voanews.com/schedule/tv/86/${day.year}/${day.monthValue}/${day.dayOfMonth}"
@@ -47,7 +51,7 @@ internal object SatelliteGuide {
                     }
                 } catch (e:Exception) { conn.disconnect(); throw e }
             }
-            Guide(context,"satellite").replace(data,now,stop)
+            Guide(context,"satellite").replace(data,now,cancelled)
         }.getOrDefault(0)
         if (!cancelled()) prefs.edit().putLong("satellite",now+if(count>0) 6*HOUR_MS else HOUR_MS).apply()
         return count
@@ -80,6 +84,7 @@ internal object SatelliteGuide {
     }
 
     internal fun encode(days: List<LocalDate>, now: Long, stop: () -> Boolean,
+                        additional: ((String,LocalDate) -> InputStream)? = null,
                         fetch: (String,LocalDate) -> InputStream): InputStream {
         require(days.size in 1..2)
         val film = sortedMapOf<Long,String>()
@@ -126,6 +131,7 @@ internal object SatelliteGuide {
                 .attribute(null,"stop",stamp.format(Instant.ofEpochMilli(p.end)))
                 .startTag(null,"title").text(p.title).endTag(null,"title").endTag(null,"programme")
         }
+        if (additional!=null) UtcSatellite.ingest(now,stop,additional,::emit)
         news.distinctBy { it.start }.forEach { emit(VOA,it) }
         film.entries.zipWithNext { a,b ->
             if (b.key-a.key <= 3*HOUR_MS) emit(FILM,Programme(a.value,a.key,b.key))

@@ -10,6 +10,17 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[35])
 class SearchDiscoveryTest {
+    @Test fun timeWordsAndNatureUseProgrammeWindows() {
+        val now=java.time.LocalDate.now().atTime(12,0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val evening=ProgrammeQuery.parse("فوتبال امشب")
+        assertFalse(evening.matches(Programme("فوتبال",now,now+HOUR_MS),now))
+        assertTrue(evening.matches(Programme("football",now+8*HOUR_MS,now+9*HOUR_MS),now))
+        val next=ProgrammeQuery.parse("مسابقه فردا")
+        assertTrue(next.matches(Programme("مسابقه فوتبال",now+24*HOUR_MS,now+25*HOUR_MS),now))
+        assertFalse(next.matches(Programme("مسابقه",now+2*HOUR_MS,now+3*HOUR_MS),now))
+        assertTrue(ProgrammeQuery.parse("مستند حیوانات").matches("مستند حیات وحش"))
+        assertTrue(ProgrammeQuery.parse("سریال ترکی").matches("سریال"))
+    }
     @Test fun variantsAndFacetsUseSameOfflineIndex() {
         Catalog(RuntimeEnvironment.getApplication()).use { catalog ->
             val names = mapOf(

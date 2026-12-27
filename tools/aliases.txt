@@ -223,3 +223,5 @@ ToloTV.af|طلوع
 TOLOnews.af|طلوع نیوز
 RedBullTV.at|رد بول تی وی
 ArirangTV.kr|آریرانگ
+IMAMHUSSEINTV1.ir|امام حسین ۱|امام حسین یک|امام حسین فارسی
+KozaTV.tr|کوزا تی وی|کوزا ترکیه

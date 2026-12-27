@@ -47,6 +47,31 @@ class SatelliteGuideTest {
         assertTrue(runCatching { guide.replace(movie(start),now) }.isFailure)
     }
 
+    @Test fun utcDaysAndInvalidProviderIsolation() {
+        val current = """{"brand":"Show","start":"2026-12-27T12:15:00Z","end":"2026-12-27T13:00:00Z"}"""
+        val off = current.replace("Show","Pause").replace("{","""{"offAir":true,""")
+        val page = """{"data":{"dayBroadcasts":{"broadcasts":[$current,$off]}}}"""
+        val rows = mutableListOf<Programme>()
+        UtcSatellite.ingest(now,{false},{ id,_ ->
+            if (id=="BBCPersian.uk") page.byteInputStream() else error("offline")
+        }) { _,p -> rows.add(p) }
+        assertEquals(listOf(Programme("Show",now+900000,now+HOUR_MS)),rows)
+    }
+
+    @Test fun replayPublicUtcSchedules() {
+        val dir=System.getenv("KASHI_SATELLITE_DIR")
+        assumeTrue(!dir.isNullOrEmpty() && File(dir,"sat8-sat.txt").exists())
+        val data=SatelliteGuide.encode(listOf(day),now,{false},additional={ id,date ->
+            File(dir,if(id=="Sat7Pars.cy") "sat8-sat.txt" else "sat8-broadcast${date.dayOfMonth}.txt").inputStream()
+        }) { _,_ -> error("unavailable") }
+        println("UTC guide replay "+guide.replace(data,now))
+        for (id in listOf("BBCPersian.uk","Sat7Pars.cy")) {
+            val rows=guide.schedule(id,now)
+            assertTrue(id,rows.size>1 && now in rows.first().start until rows.first().end)
+            assertTrue(rows.none { "&#" in it.title })
+        }
+    }
+
     @Test fun replayPublicSchedules() {
         val dir = System.getenv("KASHI_SATELLITE_DIR")
         assumeTrue(!dir.isNullOrEmpty())

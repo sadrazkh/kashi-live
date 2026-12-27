@@ -1,5 +1,11 @@
 # Kashi Live delivery plan
 
+## Version 0.8.0 delivery and acceptance
+
+Target at least 81 Persian channels with current or upcoming listings. Count current, next and alternative URLs separately. Keep the directory goals of 180 Persian stations and 100 with matching alternatives separate from the date-specific guide measurement. Require a distinct verified identity for each addition. Check the [measurement](VERIFICATION.md) before claiming any target.
+
+Keep the signed preview below 2.2 MB, the automatic guide cache at 20 MiB or less and the recorder limited to one active background transfer. Offer explicit recording probes and optional, disk-backed time shift. Test playlist and continuity rules independently of the Android player. Before broad release, run the [hardware checks](DEVICE-CHECKS.md), with particular attention to low-storage behaviour, remote control, audio and sustained recording.
+
 ## Version 0.7.0 delivery and acceptance
 
 Keep the optimized APK below 2 MB. Use a single on-demand worker and packet-aligned buffering for saved programmes. Support scheduled starts, repeats, explicit stop, retained partial files, a local library and optional document-tree storage. Keep the launcher independent. Validate transfer rules with synthetic fixtures and run a real device test across Home, sleep, reboot, low space and removal of a USB drive before wider distribution.
