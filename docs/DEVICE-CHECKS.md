@@ -1,4 +1,4 @@
-# Phase 1 device checks
+# Kashi Live device checks
 
 Keep the installed Kashi TV version unchanged. Record box model, Android version, remote type, network and build ID. Do not collect viewer queries, URLs, credentials or screenshots of private content.
 
@@ -14,6 +14,15 @@ Keep the installed Kashi TV version unchanged. Record box model, Android version
 2. Test the on-screen keyboard with a physical D-pad only. Switch scripts, delete a character, add a space and select the results action. Clear the query. Browse the next and previous pages and each category. Confirm focus is visible, even after switching between pointer and remote.
 3. In the player, check that OK or a phone click opens controls. Check play/pause, next and previous, alternate source, retry, favorite and list. Use Back through the source options, transport menu, results, then home. Confirm no ghost clicks or background audio. Some system video surfaces do not appear in phone screen captures. Verify controls independently of the captured picture.
 4. Test with the existing Kashi accessibility service and its normal device configuration. The phone controls belong to Kashi. Live does not add a pairing service or request remote permissions. A phone lacking accessibility control cannot inject text simply because Live is installed.
+
+## Version 0.2 on the box
+
+1. Use the phone to search **ورزشی فارسی** and **France 24 Arabic**. Check the selected feed language when starting playback. Open **کشورها**, search for **آلمان** using the built-in keyboard, choose the country and then enter a genre. Clear the filter and repeat with a two-letter country code.
+2. If **گفتاری** appears, try a Persian phrase with the system recognizer. Cancel a second request and verify that the existing query survives. Check typing on a box without a speech provider.
+3. During playback, open **مرور شبکه‌ها**, page through the list and press Back. Check that playback continues uninterrupted. Reopen the list and select another channel. Check one channel change per click.
+4. Choose 480p on an adaptive stream with a suitable rendition. Check the saved preference after a restart. On a multilingual feed, switch audio and text subtitles, then hide captions. A channel with a single fixed rendition may exceed the quality preference.
+5. Disable history, play a channel until the first picture and check that no new entry appears. Cancel clearing history once, then confirm. Verify that favorites remain. Compare the local search and first-picture times against an external timer.
+6. Run **تازه‌سازی لینک‌ها** on a connected box. A successful check may report zero changes. Interrupt another download and verify that the previous data remains usable. Reset to the packaged links, reopen offline and search again.
 
 ## Short stress pass
 

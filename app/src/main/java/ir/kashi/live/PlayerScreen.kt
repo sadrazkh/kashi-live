@@ -2,6 +2,7 @@ package ir.kashi.live
 
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.content.Context
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.SurfaceView
@@ -30,6 +31,12 @@ internal class PlayerScreen(
     private var hasPicture = false
     private var noted = false
     private var selectedPage = 0
+    var browseWhilePlaying: (() -> Unit)? = null
+    private var browsing = false
+    private val prefs = ui.activity.getSharedPreferences("video", Context.MODE_PRIVATE)
+    private var limit = VideoLimit.entries.find { it.name == prefs.getString("limit", "") } ?: VideoLimit.AUTO
+    private enum class Layer { NORMAL, SOURCES, SETTINGS, LIMIT, AUDIO, SUBTITLES }
+    private var layer = Layer.NORMAL
 
     val view = FrameLayout(ui.activity).apply {
         setBackgroundColor(Color.BLACK)
@@ -72,6 +79,19 @@ internal class PlayerScreen(
         visibility = View.GONE
     }
     private val actions = ui.line()
+    private val settings = button("تنظیمات") { openSettings() }
+    private val help = ui.label("", 15, false, TEXT).apply {
+        gravity = Gravity.CENTER
+        visibility = View.GONE
+    }
+    private val caption = ui.label("", 20, true, Color.WHITE).apply {
+        gravity = Gravity.CENTER
+        setSingleLine(false)
+        maxLines = 3
+        background = ui.shape(0xbb000000.toInt(), 6)
+        setPadding(ui.d(12), ui.d(2), ui.d(12), ui.d(2))
+        visibility = View.GONE
+    }
     private val versions = ui.line().apply { visibility = View.GONE }
     private val play = button("مکث") { engine?.toggle() }
     private val choose = button("منبع پخش") { chooseSource() }
@@ -81,6 +101,11 @@ internal class PlayerScreen(
 
     init {
         view.addView(surface, FrameLayout.LayoutParams(FILL, FILL, Gravity.CENTER))
+        view.addView(caption, FrameLayout.LayoutParams(FIT, FIT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+            bottomMargin = ui.d(34)
+            leftMargin = ui.d(42)
+            rightMargin = ui.d(42)
+        })
         view.addView(picture, FILL, FILL)
         view.addView(status, FrameLayout.LayoutParams(FIT, FIT, Gravity.CENTER))
         view.addView(peek, FrameLayout.LayoutParams(FIT, ui.d(45), Gravity.TOP or Gravity.START).apply {
@@ -91,8 +116,10 @@ internal class PlayerScreen(
             put(badge, ui.d(58), ui.d(30))
             put(title, 0, FILL, 3f, ui.d(12))
             put(detail, 0, FILL, 2f, ui.d(12))
+            put(button("مرور شبکه‌ها") { browseWhilePlaying?.invoke() }, ui.d(140),ui.d(40),gap=ui.d(12))
         }
         panel.put(header, FILL, ui.d(48))
+        panel.put(help, FILL, ui.d(34))
         panel.put(actions, FILL, ui.d(50), gap = ui.d(10))
         panel.put(versions, FILL, ui.d(58), gap = ui.d(10))
         view.addView(panel, FrameLayout.LayoutParams(FILL, FIT, Gravity.BOTTOM))
@@ -104,6 +131,7 @@ internal class PlayerScreen(
             put(save, 0, FILL, 1.55f, ui.d(8))
             put(choose, 0, FILL, 1.15f, ui.d(8))
             put(button("تلاش دوباره") { engine?.retry() }, 0, FILL, 1.15f, ui.d(8))
+            put(settings, 0, FILL, 1f, ui.d(8))
         }
     }
 
@@ -144,7 +172,14 @@ internal class PlayerScreen(
     private fun tune(index: Int) {
         val preferred = sources.getOrNull(index)
         val ordered = if (preferred == null || index == 0) sources else listOf(preferred) + (sources - preferred)
-        val current = engine ?: engineFactory(surface, ::onStatus) { playing = it }.also { engine = it }
+        val current = engine ?: engineFactory(surface, ::onStatus) { playing = it }.also { live ->
+            engine = live
+            live.quality(limit)
+            live.onCaption { text ->
+                caption.text = text
+                caption.visibility = if (text.isBlank() || panel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            }
+        }
         current.start(title.text.toString(), ordered)
     }
 
@@ -168,7 +203,7 @@ internal class PlayerScreen(
             noted = true
             channel?.let(watched)
         }
-        if (!playing && panel.visibility != View.VISIBLE) openPanel()
+        if (!playing && !browsing && panel.visibility != View.VISIBLE) openPanel()
         resetTimer()
     }
 
@@ -179,6 +214,9 @@ internal class PlayerScreen(
 
     private fun openPanel() {
         if (closed) return
+        layer = Layer.NORMAL
+        help.visibility = View.GONE
+        caption.visibility = View.GONE
         peek.visibility = View.GONE
         picture.isFocusable = false
         panel.visibility = View.VISIBLE
@@ -190,12 +228,28 @@ internal class PlayerScreen(
 
     private fun hidePanel() {
         view.removeCallbacks(dismiss)
+        layer = Layer.NORMAL
+        help.visibility = View.GONE
+        if (caption.text.isNotBlank()) caption.visibility = View.VISIBLE
         panel.visibility = View.GONE
         versions.visibility = View.GONE
         actions.visibility = View.VISIBLE
         picture.isFocusable = true
         picture.isFocusableInTouchMode = true
         picture.requestFocus()
+    }
+
+    fun browsing(enabled: Boolean) {
+        browsing = enabled
+        if (enabled) {
+            hidePanel()
+            view.descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        } else {
+            view.descendantFocusability = android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS
+            view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            if (playing) picture.requestFocus() else openPanel()
+        }
     }
 
     private fun sourceInfo(source: Source): String {
@@ -217,6 +271,7 @@ internal class PlayerScreen(
     }
 
     private fun chooseSource() {
+        layer = Layer.SOURCES
         val current = sources.indexOf(engine?.activeSource).coerceAtLeast(0)
         versions.visibility = View.VISIBLE
         actions.visibility = View.GONE
@@ -250,12 +305,80 @@ internal class PlayerScreen(
         }, ui.d(76), FILL, gap = ui.d(8))
     }
 
+    private fun openSettings(focus: Layer = Layer.LIMIT, info: String = "") {
+        view.removeCallbacks(dismiss)
+        layer = Layer.SETTINGS
+        actions.visibility = View.GONE
+        versions.visibility = View.VISIBLE
+        versions.removeAllViews()
+        help.text = info.ifEmpty { "انتخاب کیفیت ذخیره می‌شود. صدا و زیرنویس مخصوص همین پخش است." }
+        help.visibility = View.VISIBLE
+        versions.put(button("بازگشت") { back() }, ui.d(112), FILL)
+        listOf(
+            Layer.LIMIT to "کیفیت  ·  ${limit.label}",
+            Layer.AUDIO to "زبان صدا",
+            Layer.SUBTITLES to "زیرنویس"
+        ).forEach { (item, label) ->
+            val tab = button(label) { openOptions(item) }
+            versions.put(tab, 0, FILL, 1f, ui.d(12))
+            if (focus == item) tab.requestFocus()
+        }
+    }
+
+    private fun openOptions(item: Layer) {
+        val options = when (item) {
+            Layer.LIMIT -> VideoLimit.entries.map { value ->
+                StreamOption(value.label, value == limit) {
+                    limit = value
+                    prefs.edit().putString("limit", value.name).apply()
+                    engine?.quality(value)
+                }
+            }
+            else -> engine?.options(item == Layer.SUBTITLES).orEmpty()
+        }
+        if (options.isEmpty()) {
+            help.text = if (item == Layer.SUBTITLES) "برای این پخش زیرنویس متنی موجود نیست."
+                else "در حال حاضر صدای قابل انتخاب موجود نیست."
+            help.announceForAccessibility(help.text)
+            return
+        }
+        layer = item
+        help.text = when (item) {
+            Layer.LIMIT -> "سقف کیفیت دلخواه را انتخاب کنید. پخش تک‌کیفیتی با کیفیت خود شبکه ادامه می‌یابد."
+            Layer.AUDIO -> "صدای این پخش را انتخاب کنید."
+            else -> "زیرنویس متنی این پخش را انتخاب کنید."
+        }
+        val size = if (item == Layer.LIMIT) 5 else PAGE
+        fun show(index: Int) {
+            versions.removeAllViews()
+            val first = index / size * size
+            versions.put(button("بازگشت") { back() }, ui.d(88), FILL)
+            if (first > 0) versions.put(button("قبلی") { show(first - 1) }, ui.d(76), FILL, gap = ui.d(8))
+            for (i in first until minOf(first + size, options.size)) {
+                val option = options[i]
+                val key = button(option.label) {
+                    option.select()
+                    openSettings(item)
+                }
+                ui.style(key, option.active)
+                versions.put(key, 0, FILL, 1f, ui.d(8))
+                if (i == index) key.requestFocus()
+            }
+            if (first + size < options.size) versions.put(button("بعدی") {
+                show(first + size)
+            }, ui.d(76), FILL, gap = ui.d(8))
+        }
+        show(options.indexOfFirst { it.active }.coerceAtLeast(0))
+    }
+
     fun back(): Boolean {
         if (closed || panel.visibility != View.VISIBLE) return false
-        if (versions.visibility == View.VISIBLE) {
-            openPanel()
-            choose.requestFocus()
-        } else hidePanel()
+        when (layer) {
+            Layer.LIMIT, Layer.AUDIO, Layer.SUBTITLES -> openSettings(layer)
+            Layer.SETTINGS -> { openPanel(); settings.requestFocus() }
+            Layer.SOURCES -> { openPanel(); choose.requestFocus() }
+            Layer.NORMAL -> hidePanel()
+        }
         return true
     }
 
@@ -264,6 +387,7 @@ internal class PlayerScreen(
         val hidden = panel.visibility != View.VISIBLE
         if (event.action == KeyEvent.ACTION_DOWN) resetTimer()
         val action: () -> Unit = when (event.keyCode) {
+            KeyEvent.KEYCODE_GUIDE, KeyEvent.KEYCODE_MENU -> ({ browseWhilePlaying?.invoke() })
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE -> ({ engine?.toggle() })
             KeyEvent.KEYCODE_MEDIA_PLAY -> ({ if (!playing) engine?.toggle() })
             KeyEvent.KEYCODE_MEDIA_PAUSE, KeyEvent.KEYCODE_MEDIA_STOP -> ({ if (playing) engine?.toggle() })

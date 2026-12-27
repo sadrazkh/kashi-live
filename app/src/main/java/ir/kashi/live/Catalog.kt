@@ -23,6 +23,27 @@ data class Channel(
 /** Create, query and close on the same background executor. User selections live outside this file. */
 class Catalog(context: Context) : Closeable {
     private val db = install(context)
+    private val codes by lazy {
+        db.rawQuery("SELECT DISTINCT country FROM channel WHERE country<>'' ORDER BY country", null).use {
+            buildList { while (it.moveToNext()) add(it.getString(0)) }
+        }
+    }
+    private val parser by lazy { QueryParser(codes) }
+
+    fun countries(): List<String> = codes.toList()
+
+    fun preferredLanguage(query: String): String? = parser.parse(query).language
+
+    private fun interpret(query: String): Query {
+        val raw = SearchKey.normalize(query)
+        if (raw.length < 2) return Query(raw)
+        val parsed = parser.parse(query)
+        // Whole aliases outrank inferred facets. For example the channel "شبکه ورزش" is an exact name.
+        if (parsed.name != raw && db.rawQuery(
+                "SELECT 1 FROM term WHERE k=? AND kind=0 LIMIT 1", arrayOf(raw)
+            ).use { it.moveToFirst() }) return Query(raw)
+        return parsed
+    }
 
     fun count(): Int = db.compileStatement("SELECT count(*) FROM channel").use {
         it.simpleQueryForLong().toInt()
@@ -47,38 +68,59 @@ class Catalog(context: Context) : Closeable {
     /** Keep the saved ordering without materializing thousands of Channel objects for one letter. */
     fun personal(ids: List<String>, query: String, limit: Int, offset: Int): List<Channel> {
         if (ids.isEmpty()) return emptyList()
-        val key = SearchKey.normalize(query)
-        if (key.isEmpty() && query.isNotBlank()) return emptyList()
-        val hits = hashSetOf<String>()
-        if (key.isNotEmpty()) {
-            val wanted = ids.toHashSet()
-            db.rawQuery("SELECT id FROM term WHERE k >= ? AND k < ?", arrayOf(key, key + END)).use {
-                while (it.moveToNext() && hits.size < wanted.size) {
-                    val id = it.getString(0)
-                    if (id in wanted) hits.add(id)
-                }
-            }
-            if (hits.isEmpty() && key.length in 5..96) {
-                search(query, "", limit = 256).forEach { if (it.id in wanted) hits.add(it.id) }
-            }
-        }
-        return ids.asSequence().filter { key.isEmpty() || it in hits }
-            .mapNotNull(::channel).drop(offset).take(limit).toList()
+        if (query.isBlank()) return ids.asSequence().mapNotNull(::channel).drop(offset).take(limit).toList()
+        if (SearchKey.normalize(query).isEmpty()) return emptyList()
+        val parsed = interpret(query)
+        // Bound both SQLite bind parameters and in-memory matches for large lists of saved channels.
+        return ids.asSequence().chunked(128).flatMap { chunk ->
+            val hits = find(parsed, "", chunk.size, 0, chunk).associateBy { it.id }
+            chunk.asSequence().mapNotNull(hits::get)
+        }.drop(offset).take(limit).toList()
     }
 
     fun search(query: String, filter: String, limit: Int = 60, offset: Int = 0): List<Channel> {
         require(offset >= 0 && limit >= 0)
         if (limit == 0) return emptyList()
-        val key = SearchKey.normalize(query)
-        val scope = when (filter) {
-            "" -> ""
-            "fas", "ara", "tur", "eng" -> " AND instr(',' || c.langs || ',', ',' || ? || ',') > 0"
-            else -> " AND instr(',' || c.cats || ',', ',' || ? || ',') > 0"
+        if (query.isNotBlank() && SearchKey.normalize(query).isEmpty()) return emptyList()
+        return find(interpret(query), filter, limit, offset)
+    }
+
+    private fun find(query: Query, filter: String, limit: Int, offset: Int, saved: List<String> = emptyList()): List<Channel> {
+        val key = query.name
+        val args = mutableListOf<String>()
+        val scope = buildString {
+            fun member(field: String, value: String) {
+                append(" AND instr(',' || c.$field || ',', ',' || ? || ',') > 0")
+                args.add(value)
+            }
+            if (saved.isNotEmpty()) {
+                append(" AND c.id IN (" + saved.joinToString(",") { "?" } + ")")
+                args.addAll(saved)
+            }
+            if (filter.startsWith("country:")) {
+                append(" AND c.country=?")
+                args.add(filter.substringAfter(':').uppercase(Locale.ROOT))
+            } else if (filter.isNotEmpty()) {
+                if (filter in QueryParser.languages.values) member("langs", filter)
+                else member("cats", filter)
+            }
+            query.language?.let { member("langs", it) }
+            query.category?.let { member("cats", it) }
+            query.country?.let { country ->
+                append(" AND (c.country=?")
+                args.add(country)
+                // A bare country name can also start a station name based elsewhere (Iran International).
+                query.countryName?.let {
+                    append(" OR c.id IN (SELECT id FROM term WHERE kind=0 AND k>=? AND k<?)")
+                    args.add(it)
+                    args.add(it + END)
+                }
+                append(")")
+            }
         }
-        val filters = if (filter.isEmpty()) emptyArray() else arrayOf(filter)
+        val filters = args.toTypedArray()
         val page = arrayOf(limit.toString(), offset.toString())
         if (key.isEmpty()) {
-            if (query.isNotBlank()) return emptyList()
             return rows(
                 "SELECT $COLUMNS FROM channel c WHERE 1$scope ORDER BY c.priority DESC, c.id LIMIT ? OFFSET ?",
                 filters + page
@@ -101,12 +143,12 @@ class Catalog(context: Context) : Closeable {
             ).use { it.moveToFirst() }) return emptyList()
 
         // Run typo correction only after a miss. Never walk the entire dictionary on a TV box.
-        val prefix = key.take(3)
-        val args = arrayOf(prefix, prefix + END, key) + filters
+        val prefix = key.take(2)
+        val fuzzyArgs = arrayOf(prefix, prefix + END, key) + filters
         return db.rawQuery(
             """SELECT $COLUMNS, t.k FROM term t CROSS JOIN channel c ON c.id=t.id
                WHERE t.k>=? AND t.k<? AND abs(length(t.k)-length(?))<=1$scope
-               ORDER BY t.kind, c.priority DESC, c.id LIMIT 256""", args
+               ORDER BY t.kind, c.priority DESC, c.id LIMIT 256""", fuzzyArgs
         ).use { cursor ->
             val seen = hashSetOf<String>()
             buildList {

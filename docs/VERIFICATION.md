@@ -1,8 +1,25 @@
-# Phase 1 preview verification
+# Kashi Live preview verification
+
+## Version 0.2.0
+
+The optimized APK has version code 2, minimum API 26 and target API 35. The APK is 1,616,019 bytes. Its SHA-256 is `eb97e9218ae498c0cbde58775277f476a91528430f3bf37daae06f78b75f298e`.
+
+| Check | Result |
+| --- | --- |
+| Android JVM | 31 passed with zero skipped. Includes the 50-query fixture set, compound searches, phone-style accessibility actions, D-pad navigation, country selection, history controls, channel switching during playback, quality and track controls, recovery and native layout renders. |
+| Catalog | 7 Python tests passed. The packaged SQLite asset matches the one tested in the project. |
+| Link refresh | A 3,929,743-byte public directory export downloaded on the host was replayed through the parser. It passed validation with zero changes to the bundled channels. Separate fixtures tested changed paths, invalid data, cancellation, fallback and reset. |
+| Signing and packaging | Signature verified with the same test signer as the 0.1.0 APK. ZIP alignment, archive integrity, database and both fonts checked. Both launcher entries resolve to the same activity. Only internet and network-state permissions are declared. |
+
+To repeat the optional export replay, set `KASHI_STREAM_EXPORT` to the absolute path of a local streams JSON export before running the JVM suite. The test does not require a live download.
+
+The real Media3 engine initialized and released without opening a stream. Playback interactions used a deterministic test engine. The four-hour recovery case uses simulated time. The [quick list render](screenshots/quick-list.png) therefore shows an empty video surface. Real playback, voice recognition, device networking, in-place installation and phone-to-box input remain [hardware checks](DEVICE-CHECKS.md).
+
+## Previous preview
 
 Build: Kashi Live 0.1.0 (code 1), optimized preview, target API 35, minimum API 26. This is a local test build. It has no production signing identity.
 
-## Recorded checks
+### Recorded checks for 0.1.0
 
 | Check | Result |
 | --- | --- |

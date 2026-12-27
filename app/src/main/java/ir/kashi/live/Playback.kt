@@ -14,10 +14,13 @@ import android.view.SurfaceView
 import android.view.View
 import android.widget.FrameLayout
 import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.text.CueGroup
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -28,6 +31,16 @@ import kotlin.math.roundToInt
 
 data class Source(val url: String, val feed: String, val lang: String, val quality: String)
 
+internal enum class VideoLimit(val label: String, val height: Int, val bitrate: Int) {
+    AUTO("خودکار", Int.MAX_VALUE, Int.MAX_VALUE),
+    SAVE("کم‌مصرف", 360, 700_000),
+    SD("۴۸۰", 480, 1_600_000),
+    HD("۷۲۰", 720, 3_500_000),
+    FULL("۱۰۸۰", 1080, 7_000_000)
+}
+
+internal class StreamOption(val label: String, val active: Boolean, val select: () -> Unit)
+
 /** The view can be exercised with a deterministic source instead of buffering a real feed. */
 internal interface LiveEngine {
     val activeSource: Source?
@@ -35,6 +48,9 @@ internal interface LiveEngine {
     fun toggle()
     fun retry()
     fun close()
+    fun quality(value: VideoLimit) {}
+    fun options(captions: Boolean): List<StreamOption> = emptyList()
+    fun onCaption(receive: (String) -> Unit) {}
 }
 
 /** Fit the decoded display aspect ratio, including non-square broadcast pixels. */
@@ -136,6 +152,58 @@ internal class Playback(
     private var ratio = 0.0
     private var container: FrameLayout? = null
     private val resize = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fitSurface() }
+    private var caption: (String) -> Unit = {}
+
+    override fun onCaption(receive: (String) -> Unit) { caption = receive }
+
+    // Media3 can exceed a cap if there is no matching supported variant. Never suppress video.
+    override fun quality(value: VideoLimit) {
+        if (closed) return
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setMaxVideoSize(Int.MAX_VALUE, value.height)
+            .setMaxVideoBitrate(value.bitrate)
+            .setForceLowestBitrate(value == VideoLimit.SAVE)
+            .build()
+    }
+
+    override fun options(captions: Boolean): List<StreamOption> {
+        if (closed) return emptyList()
+        val type = if (captions) C.TRACK_TYPE_TEXT else C.TRACK_TYPE_AUDIO
+        val id = attempt
+        val params = player.trackSelectionParameters
+        val options = mutableListOf<StreamOption>()
+        fun select(override: TrackSelectionOverride?) {
+            if (closed || attempt != id) return
+            if (captions) caption("")
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .clearOverridesOfType(type)
+                .setTrackTypeDisabled(type, captions && override == null)
+                .apply { if (override != null) setOverrideForType(override) }
+                .build()
+        }
+        for (group in player.currentTracks.groups) {
+            if (group.type != type) continue
+            for (i in 0 until group.length) {
+                if (!group.isTrackSupported(i)) continue
+                val format = group.getTrackFormat(i)
+                val mime = format.sampleMimeType.orEmpty()
+                if (captions && mime in setOf("application/dvbsubs", "application/pgs", "application/vobsub")) continue
+                val language = format.language?.takeUnless { it == "und" }
+                    ?.let { java.util.Locale.forLanguageTag(it).getDisplayName(java.util.Locale("fa")) }
+                val name = format.label?.takeIf { it.isNotBlank() } ?: language.orEmpty()
+                val index = (options.size + 1).toString().faDigits()
+                val label = if (name.isBlank()) "مسیر $index" else "$index  ·  $name"
+                options += StreamOption(label, group.isTrackSelected(i)) {
+                    select(TrackSelectionOverride(group.mediaTrackGroup, i))
+                }
+            }
+        }
+        if (options.isEmpty()) return emptyList()
+        val automatic = if (captions) type in params.disabledTrackTypes
+            else params.overrides.values.none { it.type == type }
+        options.add(0, StreamOption(if (captions) "خاموش" else "خودکار", automatic) { select(null) })
+        return options
+    }
 
     private fun fitSurface() {
         val box = container ?: return
@@ -234,6 +302,14 @@ internal class Playback(
         listener = null
         player.stop()
         player.clearMediaItems()
+        caption("")
+        if (!closed) {
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+                .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                .build()
+        }
         buffering = false
         frame = false
         ratio = 0.0
@@ -270,6 +346,9 @@ internal class Playback(
         if (offline()) return waitForConnection()
         val id = attempt
         val events = object : Player.Listener {
+            override fun onCues(cueGroup: CueGroup) {
+                if (attempt == id) caption(cueGroup.cues.mapNotNull { it.text }.joinToString("\n"))
+            }
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 if (id == attempt) setVideoSize(videoSize)
             }

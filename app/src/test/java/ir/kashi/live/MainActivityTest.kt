@@ -140,6 +140,67 @@ class MainActivityTest {
         assertEquals(1, closed)
     }
 
+    @Test fun browseWithoutStoppingVideoThenSwitchToNextPage() {
+        key(KeyEvent.KEYCODE_DPAD_DOWN)
+        key(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitFor { started == 1 }
+        views().first { it.contentDescription == "نمایش کنترل پخش" }.click()
+        button("مرور شبکه‌ها").click()
+        button("بعد").click()
+        waitFor { text("صفحهٔ ۲") != null }
+        assertEquals(1, started)
+        assertEquals(0, closed)
+        button("شبکه نسیم").click()
+        waitFor { started == 2 }
+        key(KeyEvent.KEYCODE_MENU)
+        assertNotNull(text("بستن"))
+        key(KeyEvent.KEYCODE_BACK)
+        assertEquals(0,closed)
+        key(KeyEvent.KEYCODE_BACK)
+        assertEquals(1,closed)
+    }
+
+    @Test fun countryPickerAcceptsKashiTextAndReturnsToSearch() {
+        button("کشورها").click()
+        send("United Kingdom")
+        button("بریتانیا").click()
+        waitFor { text("بریتانیا") != null && text("ایران اینترنشنال") != null }
+        assertTrue(button("کشورها").isSelected)
+        key(KeyEvent.KEYCODE_BACK)
+        waitFor { !button("کشورها").isSelected }
+        button("کشورها").click()
+        waitFor { editor().hasFocus() && editor().isLaidOut }
+        key(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitFor { text("دیدن نتایج") != null }
+        for (letter in "آلمان") button(letter.toString()).click()
+        button("دیدن نتایج").click()
+        val tile = activity.window.decorView.findFocus() as TextView
+        assertFalse(tile is EditText)
+        assertEquals("آلمان", tile.text.toString())
+        tile.click()
+        waitFor { text("کشورها")?.isSelected == true }
+        assertNotNull(text("آلمان"))
+    }
+
+    @Test fun localPrivacySettingsSupportDisablingHistoryAndConfirmedClearing() {
+        key(KeyEvent.KEYCODE_DPAD_DOWN)
+        key(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitFor { started == 1 }
+        key(KeyEvent.KEYCODE_BACK)
+        button("تنظیمات").click()
+        button("ثبت سابقه روشن است").click()
+        assertFalse(Library(activity).remember)
+        button("پاک کردن سابقه").click()
+        assertEquals(1,Library(activity).recent.size)
+        key(KeyEvent.KEYCODE_BACK)
+        assertEquals(1,Library(activity).recent.size)
+        button("پاک کردن سابقه").click()
+        button("تأیید حذف سابقه").click()
+        assertTrue(Library(activity).recent.isEmpty())
+        button("بازگشت").click()
+        assertNotNull(text("همهٔ شبکه‌ها"))
+    }
+
     @Test fun nextChannelCrossesPageWithoutCreatingAnotherSession() {
         key(KeyEvent.KEYCODE_DPAD_DOWN)
         key(KeyEvent.KEYCODE_DPAD_CENTER)

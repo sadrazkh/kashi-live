@@ -1,6 +1,6 @@
 # Offline channel catalog
 
-The app ships a compact SQLite database at `app/src/main/assets/catalog.db`. Searching it requires no account or network. Playback connects to the selected provider and therefore needs internet access. Phase one refreshes the database through app updates. It never probes every channel on the box.
+The app ships a compact SQLite database at `app/src/main/assets/catalog.db`. Searching it requires no account or network. Playback connects to the selected provider and therefore needs internet access. App updates replace the full database. [Manual refresh](REFRESH.md) handles paths and source ordering for approved origins. It never probes every channel on the box.
 
 ## Bundled snapshot
 
@@ -56,7 +56,7 @@ Omitting `--out` replaces the packaged database after the generator succeeds. An
 - Each line in `tools/aliases.txt` begins with a stable channel ID, followed by a Persian display label and optional spellings separated by `|`. Earlier lines receive higher browse priority. Keep separate channel numbers and plus variants distinct.
 - The generator joins streams to channels, resolves each feed and its language, removes blocked, closed and adult entries, and deduplicates URL strings per channel. It retains direct HTTPS HLS or DASH addresses without special request headers, credentials or query parameters. Host matching is a ranking heuristic. No proxy or browser player is involved.
 - A channel can have several languages and feeds. The source rank favors Persian, main feeds, English and provider-related domains. A same-language, same-feed retry should stay within the selected service.
-- Both the generator and Android search code normalize Arabic and Persian letter forms, digit sets, spacing and capitalization. SQLite indexes compact names and word suffixes. The Android search ranks exact whole names before prefixes and suffixes. If no direct match exists, a bounded one-edit fallback checks up to 256 terms sharing the first three characters. A typo in those initial characters can still miss.
+- Both the generator and Android search code normalize Arabic and Persian letter forms, digit sets, spacing and capitalization. SQLite indexes compact names and word suffixes. The Android search ranks exact whole names before prefixes and suffixes. If no direct match exists, a bounded one-edit fallback checks up to 256 terms sharing the first two characters. A typo in those initial characters can still miss.
 - The 50 examples in `tools/cases.json` target 12 known channels. They are regression cases designed alongside the aliases. Validate unseen searches separately.
 - The app copies the packaged asset into a version-specific, no-backup directory and opens it read-only. A missing or unreadable copy is recreated from the APK. User selections are stored independently.
 

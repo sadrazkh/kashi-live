@@ -43,6 +43,24 @@ class RenderingTest {
             frame.addView(keyboard.view, FILL, FILL)
             keyboard.focusFirst()
             render(frame, "keyboard")
+            frame.removeAllViews()
+            val countries = Catalog(activity).use { CountryPanel(ui,it.countries(),"IR",{},{},{}) }
+            frame.addView(countries.view, FILL, FILL)
+            countries.focus()
+            render(frame, "countries")
+            frame.removeAllViews()
+            val settings = SettingsPanel(ui,Library(activity),"آخرین جست‌وجو  —     ·     اولین تصویر  —     ·     ۰ پخش موفق",{}, {})
+            frame.addView(settings.view, FILL, FILL)
+            settings.showState(false,0)
+            settings.focus()
+            render(frame,"settings")
+            frame.removeAllViews()
+            val rows = Catalog(activity).use { it.search("","",8) }
+            val overlay = QuickList(ui,rows.first().id,{},{_,_->},{})
+            frame.setBackgroundColor(0xff15101e.toInt())
+            frame.addView(overlay.view,FILL,FILL)
+            overlay.render(0,rows,true)
+            render(frame,"quick-list")
         } finally {
             controller.pause().stop().destroy()
         }
@@ -59,7 +77,7 @@ class RenderingTest {
         val file = File("build/screenshots/$name.png")
         file.parentFile!!.mkdirs()
         file.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,it)) }
-        assertTrue("Missing rendered labels on $name", file.length() > 25000)
+        assertTrue("Missing rendered labels on $name", file.length() > if(name=="quick-list") 12000 else 25000)
         bitmap.recycle()
     }
 }

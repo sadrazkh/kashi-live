@@ -38,6 +38,34 @@ class SearchKeyTest {
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class CatalogTest {
+    @Test fun metadataIntersectsWithNameAliasesLanguageSidebarAndSavedIds() {
+        Catalog(RuntimeEnvironment.getApplication()).use { catalog ->
+            val countries = catalog.countries()
+            assertEquals(countries.distinct().sorted(), countries)
+            assertTrue(countries.containsAll(listOf("IR","UK","TR")))
+            fun check(query: String, filter: String = "", test: (Channel) -> Boolean) {
+                val matches = catalog.search(query, filter)
+                assertTrue(query, matches.isNotEmpty() && matches.all(test))
+            }
+            check("ورزشی فارسی") { "fas" in it.langs && "sports" in it.cats }
+            check("اخبار انگلیسی") { "eng" in it.langs && "news" in it.cats }
+            check("ترکیه ورزشی") { it.country == "TR" && "sports" in it.cats }
+            check("فیلم فارسی") { "fas" in it.langs && "movies" in it.cats }
+            check("خبری ایران") { it.country == "IR" && "news" in it.cats }
+            check("Persian news") { "fas" in it.langs && "news" in it.cats }
+            check("بریتانیا") { it.country == "UK" }
+            check("English", "country:uk") { it.country == "UK" && "eng" in it.langs }
+            assertEquals("France24.fr", catalog.search("France 24 Arabic", "").first().id)
+            assertEquals("ara", catalog.preferredLanguage("France 24 Arabic"))
+            assertEquals("IranInternational.uk", catalog.search("ایران", "").first().id)
+            assertTrue(catalog.search("Iran International", "country:IR").isEmpty())
+            assertTrue(catalog.search("France 29 Arabic", "").none { it.id == "France24.fr" })
+            assertTrue(catalog.search("خبری ایران", "country:UK").isEmpty())
+            assertEquals(listOf("IranInternational.uk"),
+                catalog.personal(listOf("IRIB3.ir", "IranInternational.uk"), "Persian news", 8, 0).map { it.id })
+        }
+    }
+
     @Test fun packagedCatalogSupportsSearchPagingAndReopeningWithoutNetwork() {
         val app = RuntimeEnvironment.getApplication()
         val fixture = listOf(File("../tools/cases.json"), File("tools/cases.json")).first { it.isFile }

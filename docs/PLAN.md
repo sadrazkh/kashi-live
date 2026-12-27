@@ -10,12 +10,19 @@ The first release targets Android 8 and later. The main use case is a viewer cho
 - Use a serial worker for SQLite and discard superseded results. Store favorites and the last 32 watched IDs separately from the catalog. Only count a channel as watched after a rendered frame.
 - Stop the player on departure. Bound recovery time per outage, avoid changing languages on automatic failover, and let viewers switch sources manually. See [device checks](DEVICE-CHECKS.md).
 
+## Phase 2 — device-local discovery and playback controls
+
+Implemented in 0.2.0. A localized, paginated country selector separates broadcast origin from language. Combined queries and optional system speech recognition feed the same local index. Quality preferences persist across channels. Playback exposes audio and text subtitle options when available. A separate quick list can browse the current result set while playback continues.
+
+The settings screen supports local metrics, history controls, a user-initiated source refresh and a return to packaged links. Updates use owner-initiated HTTPS download and validation against the existing channel and origin set. No custom sync backend is required.
+
 ## Subsequent work
 
-1. Collect latency and memory measurements on the target box. Test with lower available memory, intermittent Wi-Fi and alternate codecs. Prioritize device-specific fixes over more sources.
-2. Assess a manually triggered, authenticated catalog update that survives interruption. Ship catalog changes with APK updates until there is a trusted update source. Avoid scanning thousands of endpoints on a box.
-3. Test independent multilingual query samples and add aliases with regression cases. Evaluate compound country and genre searches. Add voice only where the box provides the capability.
-4. Explore an optional theme identifier supplied by the host, a licensed program guide and a phone layout. Keep existing Kashi installations functional with no host-side update.
+1. Test with the actual box, paired phone and network. Measure decoder memory, latency, remote-key behavior and link availability. Capture any device-specific layout issues.
+2. Evaluate expanded publisher-approved channel coverage, an externally signed full catalog, optional personal playlists and guide data with appropriate rights.
+3. Gather independent multilingual query examples and improve aliases without breaking number handling or name precedence. Explore optional theme synchronization when the launcher can provide a theme ID.
+4. Keep a phone layout and other distribution targets separate from the TV milestones.
+
 
 ## Acceptance evidence
 

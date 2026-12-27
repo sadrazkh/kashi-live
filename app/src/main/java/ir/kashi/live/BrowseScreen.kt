@@ -25,7 +25,10 @@ internal class BrowseScreen(
     val onFilter: (String) -> Unit,
     val onPage: (Int) -> Unit,
     val onPlay: (Int) -> Unit,
-    val onKeyboard: () -> Unit
+    val onKeyboard: () -> Unit,
+    val onCountries: () -> Unit = {},
+    val onSettings: () -> Unit = {},
+    val onSpeak: (() -> Unit)? = null
 ) {
     private fun d(n: Int) = ui.d(n)
     private val context = ui.activity
@@ -42,6 +45,8 @@ internal class BrowseScreen(
     private val counter = ui.label("", 14, color = MUTED)
     private val previous = ui.action("صفحهٔ قبل", 14) { onPage(-1) }
     private val next = ui.action("صفحهٔ بعد", 14) { onPage(1) }
+    private val countries = ui.action("کشورها", 15, onCountries)
+    private val settings = ui.action("تنظیمات", 15, onSettings)
     private val message = ui.label("در حال آماده‌سازی فهرست…", 18, color = MUTED).apply {
         gravity = Gravity.CENTER
         setSingleLine(false)
@@ -51,7 +56,7 @@ internal class BrowseScreen(
     private val searchBox = ui.line()
     val input = EditText(context).apply {
         id = View.generateViewId()
-        hint = "جست‌وجوی نام شبکه به فارسی یا انگلیسی"
+        hint = "نام شبکه یا عبارتی مثل «اخبار فارسی»"
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         setSingleLine()
         filters = arrayOf(InputFilter.LengthFilter(96))
@@ -95,6 +100,7 @@ internal class BrowseScreen(
         input.requestFocus()
     }
     private val keyboard = ui.action("صفحه‌کلید", 15, onKeyboard)
+    private val voice = onSpeak?.let { ui.action("گفتاری", 15, it) }
     val view: View = ui.line(true).apply {
         setBackgroundColor(BG)
         clipChildren = false
@@ -126,8 +132,11 @@ internal class BrowseScreen(
         clear.isEnabled = enabled
         clear.isFocusable = enabled
         clear.alpha = if (enabled) 1f else .45f
-        input.nextFocusLeftId = if (enabled) clear.id else keyboard.id
-        keyboard.nextFocusRightId = if (enabled) clear.id else input.id
+        input.nextFocusLeftId = voice?.id ?: if (enabled) clear.id else keyboard.id
+        voice?.nextFocusLeftId = if (enabled) clear.id else keyboard.id
+        voice?.nextFocusRightId = input.id
+        clear.nextFocusRightId = voice?.id ?: input.id
+        keyboard.nextFocusRightId = if (enabled) clear.id else voice?.id ?: input.id
     }
 
     private fun styleSearch() {
@@ -152,6 +161,7 @@ internal class BrowseScreen(
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         put(searchBox, 0, FILL, 1f, d(20))
+        voice?.let { put(it, d(82), FILL, gap = d(8)) }
         put(clear, d(85), FILL, gap = d(8))
         put(keyboard, d(105), FILL, gap = d(8))
     }
@@ -205,6 +215,9 @@ internal class BrowseScreen(
             addView(message, FILL, FILL)
         }, FILL, 0, 1f, d(8))
         put(ui.line().apply {
+            put(countries, d(105), FILL)
+            put(settings, d(105), FILL, gap = d(9))
+            pageName.gravity = Gravity.CENTER
             put(pageName, 0, FILL, 1f)
             put(previous, d(106), FILL)
             put(next, d(106), FILL, gap = d(9))
@@ -223,7 +236,9 @@ internal class BrowseScreen(
         val oldCard = cards.indexOfFirst { it.tile.hasFocus() }
         val hadPager = previous.hasFocus() || next.hasFocus()
         val searching = input.text.isNotBlank()
-        val title = tabs[filter]?.text ?: "همهٔ شبکه‌ها"
+        val country = filter.startsWith("country:")
+        val title = if (country) countryName(filter.substringAfter(':')) else tabs[filter]?.text ?: "همهٔ شبکه‌ها"
+        ui.style(countries, country)
         heading.text = when {
             !searching -> title
             filter.isEmpty() -> "نتایج جست‌وجو"
@@ -264,14 +279,18 @@ internal class BrowseScreen(
             tile.nextFocusDownId = when {
                 i + 2 < minOf(8, channels.size) -> cards[i + 2].tile.id
                 i % 2 == 1 && i + 1 < minOf(8, channels.size) -> cards[i + 1].tile.id
+                i % 2 == 0 -> countries.id
                 more -> next.id
                 page > 0 -> previous.id
-                else -> tile.id
+                else -> settings.id
             }
             tile.nextFocusRightId = if (i % 2 == 1) cards[i - 1].tile.id else fallback.id
             tile.nextFocusLeftId = if (i % 2 == 0 && i + 1 < channels.size) cards[i + 1].tile.id else tile.id
         }
         tabs.values.forEach { it.nextFocusLeftId = if (empty) input.id else firstId }
+        tabs.values.last().nextFocusDownId = countries.id
+        countries.nextFocusRightId = fallback.id
+        countries.nextFocusUpId = if (empty) input.id else cards[(channels.lastIndex / 2) * 2].tile.id
         when {
             oldCard >= 0 && oldCard >= channels.size -> focusCard(channels.lastIndex)
             hadPager && !previous.hasFocus() && !next.hasFocus() -> focusCard(0)
@@ -279,6 +298,10 @@ internal class BrowseScreen(
     }
 
     private fun hasResults() = cards.first().tile.visibility == View.VISIBLE
+
+    fun focusFooter(country: Boolean) {
+        (if (country) countries else settings).requestFocus()
+    }
 
     fun focusCard(index: Int) {
         val card = cards.getOrNull(index)?.tile

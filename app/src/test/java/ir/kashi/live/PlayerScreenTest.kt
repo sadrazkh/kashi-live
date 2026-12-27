@@ -34,6 +34,14 @@ class PlayerScreenTest {
         var toggles = 0
         var retries = 0
         var closes = 0
+        var quality = VideoLimit.AUTO
+        var audioChoice = 0
+        var emit: (String) -> Unit = {}
+
+        override fun quality(value: VideoLimit) { quality = value }
+        override fun options(captions: Boolean): List<StreamOption> = if (captions) emptyList() else
+            (0 until 7).map { n -> StreamOption("audio-$n", audioChoice == n) { audioChoice = n } }
+        override fun onCaption(receive: (String) -> Unit) { emit = receive }
 
         override fun start(name: String, sources: List<Source>) {
             starts++
@@ -146,5 +154,47 @@ class PlayerScreenTest {
         assertEquals(listOf(channel), watched)
         assertEquals(1, fake.closes)
         assertFalse(screen.key(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_UP)))
+    }
+
+    @Test fun qualityPersistsAndNestedMenusRestoreFocus() {
+        fake.firstFrame()
+        tap("نمایش کنترل پخش")
+        tap("تنظیمات")
+        tap("کیفیت")
+        shadowOf(Looper.getMainLooper()).idleFor(7, TimeUnit.SECONDS)
+        tap("کم‌مصرف")
+        assertEquals(VideoLimit.SAVE, fake.quality)
+        assertEquals("SAVE", screen.view.context.getSharedPreferences("video", 0).getString("limit", ""))
+        assertTrue(find(screen.view, "کیفیت")?.hasFocus() == true)
+        tap("کیفیت")
+        assertTrue(find(screen.view, "کم‌مصرف")?.hasFocus() == true)
+        tap("۷۲۰")
+        assertEquals(VideoLimit.HD, fake.quality)
+        assertEquals(1, fake.starts)
+        assertTrue(screen.back())
+        assertTrue(find(screen.view, "تنظیمات")?.hasFocus() == true)
+        assertTrue(screen.back())
+        assertFalse(screen.back())
+    }
+
+    @Test fun trackChoicesPageAndCaptionsNeverCoverControls() {
+        fake.firstFrame()
+        fake.emit("نمونهٔ زیرنویس")
+        assertTrue(find(screen.view, "نمونهٔ زیرنویس") != null)
+        tap("نمایش کنترل پخش")
+        assertTrue(find(screen.view, "نمونهٔ زیرنویس") == null)
+        tap("تنظیمات")
+        tap("زیرنویس")
+        assertTrue(find(screen.view, "برای این پخش") != null)
+        tap("زبان صدا")
+        tap("بعدی")
+        tap("audio-5")
+        assertEquals(5, fake.audioChoice)
+        tap("زبان صدا")
+        assertTrue(find(screen.view, "audio-5")?.hasFocus() == true)
+        repeat(3) { assertTrue(screen.back()) }
+        assertTrue(find(screen.view, "نمونهٔ زیرنویس") != null)
+        fake.emit("")
+        assertTrue(find(screen.view, "نمونهٔ زیرنویس") == null)
     }
 }

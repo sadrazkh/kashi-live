@@ -12,10 +12,23 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.2 highlights
+
+- Type **اخبار انگلیسی**, **ورزشی فارسی**, **ترکیه ورزشی**, **فیلم فارسی** or **France 24 Arabic**. The search engine understands channel aliases, languages, genres and countries. A language request also moves matching sources to the front. Full channel names take precedence over inferred filters.
+- Select **کشورها** for a searchable country picker. Use a Persian name, English name or two-letter code. Country means registration or origin, independently of spoken language. Selecting a country starts a fresh search within that country.
+- Use **گفتاری** when the device has a speech recognition activity. This launches the system provider with a Persian language hint. The provider may process audio online. The app requests no microphone permission and sends no voice data to its own server. Typed input works without the provider.
+- During playback choose **مرور شبکه‌ها** or the Guide/Menu key to browse the current list over the video. Select another network or close the list without restarting the original stream.
+- In the player settings select automatic quality, data saver, 480p, 720p or 1080p. Limits are preferences for streams with adaptive renditions. A single rendition can exceed the requested cap. Audio and text subtitle tracks depend on the source. Bitmap subtitles are unsupported.
+- In home settings, disable future history writes, clear existing history with confirmation or inspect local timings. Last search measures input to result binding, including debounce. Time to first picture measures selection to the playing callback after a rendered frame. Neither includes a remote latency guarantee.
+- **تازه‌سازی لینک‌ها** checks the public stream directory on demand. It can adjust paths and order for existing channels and origins. The full database and aliases still ship with app updates. See [refresh policy](docs/REFRESH.md).
+
+[Country picker](docs/screenshots/countries.png) · [Settings](docs/screenshots/settings.png) · [Quick list over an empty test surface](docs/screenshots/quick-list.png)
+
+
 ## Architecture and data
 
 - Native Android views and Kotlin. A fixed eight-card TV grid with explicit paging limits view allocation. Theme 9 colors and Vazirmatn align with Kashi. The launcher does not supply its active theme.
-- A versioned SQLite asset provides local search, country and language metadata, Persian aliases and bounded typo matching. A single worker serializes database access. Older requests cannot overwrite later selections.
+- A versioned SQLite asset provides local search, country and language metadata, Persian aliases and bounded typo matching. A single worker serializes interactive queries. A separate short-lived worker handles manual updates. Older requests cannot overwrite later selections.
 - Favorites and recent channel IDs stay in the app's private storage. No sign-in, analytics or dedicated server. Live playback sends requests to media providers, which can see the device's IP address.
 - Media3 1.5.1 uses one player and a system media session. It can retry a temporary failure or switch to another URL for the same edition and language. A 10 MiB target for the media buffer is separate from total app and decoder memory.
 - The packaged directory is a development snapshot. Coverage and link availability change. Review rights and territory constraints before distributing any stream list. See [catalog provenance and rebuilding](docs/CATALOG.md). The APK includes the Vazirmatn [font license](app/src/main/assets/OFL-Vazirmatn.txt).
