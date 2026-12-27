@@ -306,7 +306,7 @@ internal class BrowseScreen(
             id = View.generateViewId()
             setPadding(d(13), 0, d(13), 0)
             visibility = View.INVISIBLE
-            isFocusable = true
+            remoteTarget()
             setOnClickListener { onPlay(index) }
             put(badge, d(49), d(49))
             put(ui.line(true).apply {

@@ -53,6 +53,11 @@ class CatalogTest {
 
             val iran = catalog.search("ایران اینترنشنال", "fas").single { it.id == "IranInternational.uk" }
             assertEquals(iran, catalog.channel(iran.id))
+            val saved = listOf("stale-id", "IRIB3.ir", iran.id)
+            assertEquals(listOf(iran), catalog.personal(saved, "", 8, 1))
+            assertEquals(listOf(iran), catalog.personal(saved, "Iran Internatonal", 8, 0))
+            assertEquals(listOf(iran), catalog.personal(saved, "ایران اینترنشنال", 8, 0))
+            assertTrue(catalog.personal(saved, "ناسازگار", 8, 0).isEmpty())
             val streams = catalog.sources(iran.id)
             assertTrue(streams.isNotEmpty())
             assertTrue(streams.all { it.url.startsWith("https://") })

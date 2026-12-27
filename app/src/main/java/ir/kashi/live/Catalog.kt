@@ -44,6 +44,28 @@ class Catalog(context: Context) : Closeable {
         }
     }
 
+    /** Keep the saved ordering without materializing thousands of Channel objects for one letter. */
+    fun personal(ids: List<String>, query: String, limit: Int, offset: Int): List<Channel> {
+        if (ids.isEmpty()) return emptyList()
+        val key = SearchKey.normalize(query)
+        if (key.isEmpty() && query.isNotBlank()) return emptyList()
+        val hits = hashSetOf<String>()
+        if (key.isNotEmpty()) {
+            val wanted = ids.toHashSet()
+            db.rawQuery("SELECT id FROM term WHERE k >= ? AND k < ?", arrayOf(key, key + END)).use {
+                while (it.moveToNext() && hits.size < wanted.size) {
+                    val id = it.getString(0)
+                    if (id in wanted) hits.add(id)
+                }
+            }
+            if (hits.isEmpty() && key.length in 5..96) {
+                search(query, "", limit = 256).forEach { if (it.id in wanted) hits.add(it.id) }
+            }
+        }
+        return ids.asSequence().filter { key.isEmpty() || it in hits }
+            .mapNotNull(::channel).drop(offset).take(limit).toList()
+    }
+
     fun search(query: String, filter: String, limit: Int = 60, offset: Int = 0): List<Channel> {
         require(offset >= 0 && limit >= 0)
         if (limit == 0) return emptyList()

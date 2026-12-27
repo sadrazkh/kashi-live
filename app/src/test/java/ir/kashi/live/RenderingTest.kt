@@ -1,0 +1,65 @@
+package ir.kashi.live
+
+import android.app.Activity
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import android.widget.FrameLayout
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/** Render the actual views at a TV aspect ratio. No network, device, or production user data. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w960dp-h540dp-land-mdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@org.robolectric.annotation.TextLayoutMode(org.robolectric.annotation.TextLayoutMode.Mode.REALISTIC)
+class RenderingTest {
+    @Test fun renderTvViews() {
+        val controller = Robolectric.buildActivity(Activity::class.java).setup()
+        val activity = controller.get()
+        try {
+            val ui = TvUi(activity)
+            val browse = BrowseScreen(ui, {}, {}, {}, {}, {})
+            val frame = FrameLayout(activity)
+            activity.setContentView(frame)
+            frame.addView(browse.view, FILL, FILL)
+            Catalog(activity).use {
+                browse.render(it.search("", "", 8), "", 0, true, it.count(), emptySet())
+                browse.input.requestFocus()
+                render(frame, "home")
+                browse.input.setText("ایران")
+                val matches = it.search("ایران", "", 9)
+                browse.render(matches.take(8), "", 0, matches.size > 8, it.count(), emptySet())
+                browse.focusCard(0)
+                render(frame, "search")
+            }
+            val keyboard = TvKeyboard(ui, browse.input) {}
+            frame.addView(keyboard.view, FILL, FILL)
+            keyboard.focusFirst()
+            render(frame, "keyboard")
+        } finally {
+            controller.pause().stop().destroy()
+        }
+    }
+
+    private fun render(view: View, name: String) {
+        fun exact(n: Int) = View.MeasureSpec.makeMeasureSpec(n, View.MeasureSpec.EXACTLY)
+        view.measure(exact(960),exact(540))
+        view.layout(0,0,960,540)
+        // RTL single-line editors and labels adjust their horizontal scroll before first draw.
+        view.viewTreeObserver.dispatchOnPreDraw()
+        val bitmap = Bitmap.createBitmap(960,540,Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        val file = File("build/screenshots/$name.png")
+        file.parentFile!!.mkdirs()
+        file.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,it)) }
+        assertTrue("Missing rendered labels on $name", file.length() > 25000)
+        bitmap.recycle()
+    }
+}

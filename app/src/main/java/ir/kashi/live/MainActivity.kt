@@ -133,16 +133,8 @@ class MainActivity : Activity() {
                         count = it.count()
                     }
                     val offset = targetPage * PAGE
-                    val rows = when {
-                        ids == null -> catalog.search(query, scope, PAGE + 1, offset)
-                        query.isEmpty() -> ids.asSequence().mapNotNull(catalog::channel)
-                            .drop(offset).take(PAGE + 1).toList()
-                        else -> {
-                            val order = ids.withIndex().associate { it.value to it.index }
-                            catalog.search(query, "", count).filter { it.id in order }
-                                .sortedBy { order[it.id] }.drop(offset).take(PAGE + 1)
-                        }
-                    }
+                    val rows = if (ids == null) catalog.search(query, scope, PAGE + 1, offset)
+                        else catalog.personal(ids, query, PAGE + 1, offset)
                     val chosen = play?.let { rows.take(PAGE).getOrNull(it) }
                     val sources = if (chosen == null) emptyList() else catalog.sources(chosen.id)
                         .sortedByDescending { it.lang == scope }

@@ -6,6 +6,7 @@ import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -23,6 +24,17 @@ internal const val DARK = 0xff291d33.toInt()
 internal const val GREEN = 0xff90e6c6.toInt()
 internal const val FILL = ViewGroup.LayoutParams.MATCH_PARENT
 internal const val FIT = ViewGroup.LayoutParams.WRAP_CONTENT
+
+/** A phone tap may put the box in touch mode just before a remote focus action.
+ * Give focus on DOWN so the first UP still activates the selected item. */
+internal fun View.remoteTarget() {
+    isFocusable = true
+    isFocusableInTouchMode = true
+    setOnTouchListener { view, event ->
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) view.requestFocus()
+        false
+    }
+}
 
 internal fun String.faDigits() = map { if (it in '0'..'9') '۰' + (it - '0') else it }.joinToString("")
 
@@ -67,8 +79,7 @@ internal class TvUi(val activity: Activity) {
         id = View.generateViewId()
         gravity = Gravity.CENTER
         setPadding(d(6),0,d(6),0)
-        isFocusable = true
-        isFocusableInTouchMode = true
+        remoteTarget()
         setOnClickListener { run() }
         onFocusChangeListener = View.OnFocusChangeListener { _, _ -> style(this) }
         style(this)
