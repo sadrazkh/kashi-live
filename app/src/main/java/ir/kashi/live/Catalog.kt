@@ -188,6 +188,10 @@ class Catalog(context: Context) : Closeable {
 
         @Suppress("DEPRECATION")
         private fun install(context: Context): SQLiteDatabase {
+            val snapshot = StaticData.snapshot(context)
+            if (snapshot.isFile && context.getString(R.string.mirror_url).startsWith("https://")) {
+                try { return open(snapshot) } catch (_: SQLiteException) { snapshot.delete() }
+            }
             val info = context.packageManager.getPackageInfo(context.packageName, 0)
             val dir = File(context.noBackupFilesDir, "catalog").apply { mkdirs() }
             val destination = File(dir, "channels-${info.versionCode}-${info.lastUpdateTime}.db")

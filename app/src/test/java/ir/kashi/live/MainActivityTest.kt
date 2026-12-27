@@ -67,6 +67,7 @@ class MainActivityTest {
     }
 
     @Before fun setup() {
+        Library(org.robolectric.RuntimeEnvironment.getApplication()).apply { auto = false; logos = false }
         controller.setup()
         activity.prepareScreen = { screen ->
             screen.engineFactory = { _, status, playing ->

@@ -51,6 +51,27 @@ class LogoTest {
         assertEquals(131072, LogoCache.readLimited(ByteArray(131072).inputStream())?.size)
     }
 
+    @Test fun mirrorCanSupplyFallbackAndBadUpdatesKeepPreviousIndex() {
+        val fixture = context.assets.open("logos.tsv").bufferedReader().use { it.readLines() }
+        val row = fixture.first { it.count { c -> c == '\t' } > 1 }
+        val bytes = ByteArrayOutputStream()
+        java.util.zip.GZIPOutputStream(bytes).use { it.write(fixture.joinToString("\n").toByteArray()) }
+        try {
+            LogoCache.install(context,bytes.toByteArray().inputStream())
+            assertThrows(IllegalArgumentException::class.java) {
+                LogoCache.install(context, "a\tw../invalid".byteInputStream())
+            }
+            val requests = mutableListOf<String>()
+            val cache = LogoCache(context) { url ->
+                requests.add(url)
+                if (requests.size == 1) null else png()
+            }
+            assertNotNull(cache.load(row.substringBefore('\t')))
+            assertEquals(2, requests.size)
+            assertNotEquals(requests.first(),requests.last())
+        } finally { LogoCache.reset(context) }
+    }
+
     @Test fun regionalNoticeIsNotDisplayedAsChannelArtwork() {
         assertTrue(LogoCache.regionNotice("Content not available in your country", 34641))
         assertTrue(LogoCache.regionNotice(null, 34641))

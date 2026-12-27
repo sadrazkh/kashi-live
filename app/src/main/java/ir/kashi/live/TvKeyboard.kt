@@ -78,7 +78,7 @@ internal class TvKeyboard(
     }
 
     init {
-        view.put(ui.label(if (onPick == null) "جست‌وجوی کشور" else "جست‌وجوی شبکه",23,true),FILL,ui.d(46))
+        view.put(ui.label(if (onPick == null) target.hint.toString() else "جست‌وجوی شبکه",23,true),FILL,ui.d(46))
         view.put(field,FILL,ui.d(60),gap=ui.d(6))
         if (onPick != null) {
             val row = ui.line()
@@ -140,4 +140,3 @@ internal class TvKeyboard(
         return true
     }
 }
-

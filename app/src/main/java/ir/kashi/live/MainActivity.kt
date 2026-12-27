@@ -23,8 +23,11 @@ private const val PAGE = 8
 internal class Library(context: Context) {
     private val prefs = context.getSharedPreferences("library", Context.MODE_PRIVATE)
     private val health = SourceHealth(context)
+    var auto: Boolean
+        get() = prefs.getBoolean("auto", true)
+        set(value) { prefs.edit().putBoolean("auto",value).apply() }
     var logos: Boolean
-        get() = prefs.getBoolean("logos", false)
+        get() = prefs.getBoolean("logos", true)
         set(value) { prefs.edit().putBoolean("logos",value).apply() }
     private fun load(key: String) = runCatching {
         val array = JSONArray(prefs.getString(key, "[]") ?: "[]")
@@ -151,7 +154,7 @@ class MainActivity : Activity() {
             request(0)
         }, onPage = { direction -> movePage(direction) },
             onPlay = { index -> activate(index) }, onKeyboard = { openKeyboard() },
-            onGroup = {
+            onTimeline = ::openTimeline, onGroup = {
                 if (filter == "favorites") {
                     group = (group+1) % folders.size
                     request(0)
@@ -185,13 +188,122 @@ class MainActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("term", home.input.text.toString())
         outState.putInt("group",group)
-        outState.putString("filter", filter)
+        outState.putString("filter", if(filter=="air") "" else filter)
         outState.putInt("page", page)
         outState.putBoolean("files", files != null)
         super.onSaveInstanceState(outState)
     }
 
+    private val reminders by lazy { Reminders(applicationContext) }
+    private var sync: AtomicBoolean? = null
+    private var timelineRevision = 0
+    private var guidePage = emptyList<Channel>()
+    private val tick = object : Runnable {
+        override fun run() {
+            if (!started) return
+            reminders.due().forEach { Toast.makeText(this@MainActivity,it,Toast.LENGTH_LONG).show() }
+            if (player == null && keyboard == null) {
+                if (panel == null) fillCards()
+                (panel as? TimelinePanel)?.reload()
+                syncData()
+            }
+            main.postDelayed(this,30_000)
+        }
+    }
+
+    private fun syncData() {
+        if (!library.auto || !started || sync != null || player != null || updating != null) return
+        val region = when {
+            filter.startsWith("country:") -> filter.substringAfter(':').lowercase()
+            filter == "tur" -> "tr"
+            else -> "fa"
+        }
+        val stop = AtomicBoolean()
+        sync = stop
+        val app = applicationContext
+        val mirror = getString(R.string.mirror_url).takeIf { it.startsWith("https://") }
+        val artwork = library.logos
+        kotlin.concurrent.thread(name="live-data",isDaemon=true) {
+            val auto = AutoGuide(app,mirror)
+            val result = runCatching {
+                val first = auto.refresh("fa",cancelled=stop::get)
+                val other = if (region !in listOf("fa","ir")) auto.refresh(region,cancelled=stop::get) else 0
+                first > 0 || other > 0
+            }.getOrDefault(false)
+            val changed = if (mirror != null && !stop.get()) runCatching {
+                StaticData(app,mirror).refresh(artwork,stop::get)
+            }.getOrDefault(false) else false
+            main.post {
+                if (isDestroyed) return@post
+                sync = null
+                if (changed) logos.reload()
+                if (result && started) {
+                    fillCards()
+                    (panel as? TimelinePanel)?.reload()
+                }
+            }
+        }
+    }
+
+    private fun fillCards() {
+        if (panel != null || player != null || keyboard != null || pageRows.isEmpty() || !started) return
+        val snapshot = pageRows
+        worker.execute {
+            val data = runCatching {
+                val keys = snapshot.associate { it.id to if (it.id.startsWith("m3u:")) playlist.guideId(it.id) else it.id }
+                val result = guide.nowNext(keys.values.filterNotNull())
+                keys.mapValues { result[it.value].orEmpty() }
+            }.getOrDefault(emptyMap())
+            main.post {
+                if (started && snapshot === pageRows && player == null) home.programmes(data)
+            }
+        }
+    }
+
+    private fun openTimeline() {
+        val timeline = TimelinePanel(ui,::loadTimeline,{ channel ->
+            val index = guidePage.indexOfFirst { it.id == channel.id }
+            if (index >= 0) {
+                closePanel()
+                home.input.text.clear()
+                filter = "air"
+                selectionIds = guidePage.map { it.id }
+                request(0,play=index)
+            }
+        },{ c,p ->
+            Toast.makeText(this,reminders.toggle(c,p),Toast.LENGTH_SHORT).show()
+        },::closePanel)
+        timeline.keyboard = ::openKeyboard
+        openPanel(timeline)
+        syncData()
+    }
+
+    private fun loadTimeline(query: String, pos: Int, time: Long) {
+        val current = panel as? TimelinePanel ?: return
+        val token = ++timelineRevision
+        val favored = library.favorites.toSet()
+        worker.execute {
+            val data = runCatching {
+                val db = database ?: return@runCatching emptyList()
+                val matches = guide.search(query,256,time).groupBy({ it.first },{ it.second })
+                val ids = matches.keys.sortedByDescending { it in favored }
+                val items = ids.asSequence().mapNotNull { id ->
+                    db.channel(id) ?: playlist.byGuide(id)
+                }.drop(pos*5).take(6).toList()
+                val keys = items.associateWith { if (it.id.startsWith("m3u:")) playlist.guideId(it.id)!! else it.id }
+                keys.map { (c,k) -> c to if(query.isBlank()) guide.schedule(k,time) else matches[k].orEmpty() }
+            }.getOrDefault(emptyList())
+            main.post {
+                if (current === panel && token == timelineRevision && !isDestroyed) {
+                    guidePage = data.take(5).map { it.first }
+                    current.render(data.take(5),data.size > 5)
+                }
+            }
+        }
+    }
+
     private fun personalIds() = when (filter) {
+        "air" -> guidePage.map { it.id }
         "favorites" -> library.members(group)
         "recent" -> library.recent.toList()
         else -> null
@@ -273,6 +385,7 @@ class MainActivity : Activity() {
                     pageRows = batch.rows.take(PAGE)
                     more = batch.rows.size > PAGE
                     home.render(pageRows, filter, page, more, batch.total, library.favorites.toSet(), group)
+                    if (play == null) fillCards()
                     if (panel == null) keyboard?.suggest(pageRows)
                     if (debounce && panel == null) searchMs = SystemClock.elapsedRealtime() - began
                     if (play != null && started && panel == null && keyboard == null) {
@@ -316,6 +429,7 @@ class MainActivity : Activity() {
     }
 
     private fun newPlayer(): PlayerScreen {
+        sync?.set(true)
         home.view.visibility = View.GONE
         logos.pause()
         return PlayerScreen(ui, ::leavePlayer, ::changeChannel, { it.id in library.favorites },
@@ -349,6 +463,7 @@ class MainActivity : Activity() {
         } else {
             home.render(pageRows, filter, page, more, count, library.favorites.toSet())
             home.focusCard(selected)
+            fillCards()
         }
     }
 
@@ -370,7 +485,7 @@ class MainActivity : Activity() {
                 val key = if (id.startsWith("m3u:")) playlist.guideId(id) else id
                 key?.let { guide.schedule(it) }.orEmpty()
             }.getOrDefault(emptyList())
-            val installed = guide.installed()
+            val installed = guide.available()
             main.post {
                 if (sheet !== overlay || isDestroyed) return@post
                 overlay.render(rows, installed)
@@ -508,6 +623,7 @@ class MainActivity : Activity() {
 
     private fun openPanel(next: Panel) {
         if (pendingPlay) leavePlayer()
+        if (next is SettingsPanel) sync?.set(true)
         panel = next
         logos.pause()
         home.view.visibility = View.GONE
@@ -525,7 +641,7 @@ class MainActivity : Activity() {
         if (old is FavoritePanel) {
             home.focusCard(selected)
             request(page,focus=selected)
-        } else home.focusFooter(old is CountryPanel)
+        } else if (old is TimelinePanel) home.focusTimeline() else home.focusFooter(old is CountryPanel)
         if (old is SettingsPanel) logos.enabled = library.logos
         if (started) logos.resume()
         if (old is SettingsPanel) {
@@ -544,6 +660,7 @@ class MainActivity : Activity() {
             home.input.text.clear()
             home.input.requestFocus()
             request(0, focus = 0)
+            syncData()
         }, ::openKeyboard, ::closePanel))
     }
 
@@ -655,6 +772,7 @@ class MainActivity : Activity() {
         val keys = keyboard ?: return
         keyboard = null
         root.removeView(keys.view)
+        (panel as? TimelinePanel)?.let { it.view.visibility = View.VISIBLE; it.returnToSearch(results); return }
         (panel as? CountryPanel)?.let {
             it.view.visibility = View.VISIBLE
             if (results) it.focusResults() else it.focus()
@@ -685,6 +803,7 @@ class MainActivity : Activity() {
             if (player?.key(event) == true || keyboard?.key(event) == true) return true
             if (player == null && keyboard == null && panel == null && event.action == KeyEvent.ACTION_DOWN) {
                 when (event.keyCode) {
+                    KeyEvent.KEYCODE_GUIDE -> { openTimeline(); return true }
                     KeyEvent.KEYCODE_PAGE_DOWN -> { movePage(1); return true }
                     KeyEvent.KEYCODE_PAGE_UP -> { movePage(-1); return true }
                 }
@@ -715,10 +834,17 @@ class MainActivity : Activity() {
         }
     }
 
-    override fun onStart() { super.onStart(); started = true; if (panel == null && keyboard == null) logos.resume() }
+    override fun onStart() {
+        super.onStart()
+        started = true
+        if (panel == null && keyboard == null) logos.resume()
+        main.postDelayed(tick,1200)
+    }
 
     override fun onStop() {
         started = false
+        main.removeCallbacks(tick)
+        sync?.set(true)
         logos.pause()
         importing?.set(true)
         updating?.set(true)
@@ -737,4 +863,3 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 }
-

@@ -79,6 +79,15 @@ internal class Playlist(context: Context) {
         }
     }
 
+    fun byGuide(key: String): Channel? {
+        val local = read { db ->
+            db.rawQuery("SELECT id FROM item WHERE guide=? LIMIT 1", arrayOf(key)).use {
+                if (it.moveToFirst()) it.getString(0) else null
+            }
+        }
+        return local?.let(::channel)
+    }
+
     fun guideId(id: String): String? = lookup(id, "guide")?.takeIf { it.isNotBlank() }
     fun sources(id: String): List<Source> = lookup(id, "url")?.let {
         listOf(Source(it, "Main", "", ""))

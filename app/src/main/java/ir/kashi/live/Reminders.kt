@@ -1,0 +1,31 @@
+package ir.kashi.live
+
+import android.content.Context
+import org.json.JSONArray
+
+internal class Reminders(context: Context) {
+    private val prefs = context.getSharedPreferences("reminders",0)
+    fun toggle(channel: Channel,p: Programme,now: Long=System.currentTimeMillis()): String {
+        val key = channel.id + ":" + p.start
+        if (prefs.contains(key)) {
+            prefs.edit().remove(key).apply()
+            return "یادآوری لغو شد"
+        }
+        if (p.start <= now) return "این برنامه شروع شده است"
+        if (prefs.all.size >= 32) return "ظرفیت یادآوری‌ها پر است"
+        val title = channel.fa.ifBlank { channel.name } + "  ·  " + p.title
+        prefs.edit().putString(key,JSONArray(listOf(p.start,p.end,title)).toString()).apply()
+        return "یادآوری هنگام استفاده از کاشی لایو فعال شد"
+    }
+    fun due(now: Long = System.currentTimeMillis()) = buildList {
+        val edit = prefs.edit()
+        for ((key,value) in prefs.all) {
+            val data = runCatching { JSONArray(value.toString()) }.getOrNull()
+            if (data == null || data.optLong(0) <= now) {
+                edit.remove(key)
+                if (data != null && now < minOf(data.optLong(1),data.optLong(0)+120000)) add(data.optString(2))
+            }
+        }
+        edit.apply()
+    }
+}

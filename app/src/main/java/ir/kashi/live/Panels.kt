@@ -207,7 +207,14 @@ internal class SettingsPanel(
             put(switch,ui.d(196),FILL)
             put(ui.label("لوگوی شبکه‌های روی صفحه از اینترنت دریافت و روی دستگاه ذخیره می‌شود.",14,color=MUTED),0,FILL,1f,ui.d(16))
         },FILL,ui.d(44),gap=ui.d(10))
-        put(ui.label("نسخهٔ ۰٫۳٫۰     ·     جست‌وجو روی همین دستگاه انجام می‌شود.",14,color=MUTED),FILL,ui.d(40))
+        put(ui.line().apply {
+            val auto = ui.action("",14) {}
+            fun label() { auto.text = if(library.auto) "دریافت خودکار روشن است" else "دریافت خودکار خاموش است" }
+            label()
+            auto.setOnClickListener { library.auto = !library.auto; label() }
+            put(auto,ui.d(196),FILL)
+            put(ui.label("۰٫۴٫۰  ·  به‌روزرسانی جدول پخش و فهرست‌ها هنگام استفاده از برنامه",14,color=MUTED),0,FILL,1f,ui.d(16))
+        },FILL,ui.d(38),gap=ui.d(6))
     }
     init {
         updateHistory()

@@ -30,7 +30,8 @@ internal class BrowseScreen(
     val onSettings: () -> Unit = {},
     val onSpeak: (() -> Unit)? = null,
     private val logos: LogoLoader? = null,
-    private val onGroup: () -> Unit = {}
+    private val onGroup: () -> Unit = {},
+    private val onTimeline: () -> Unit = {}
 ) {
     private fun d(n: Int) = ui.d(n)
     private val context = ui.activity
@@ -72,6 +73,7 @@ internal class BrowseScreen(
     private val previous = ui.action("صفحهٔ قبل", 14) { onPage(-1) }
     private val next = ui.action("صفحهٔ بعد", 14) { onPage(1) }
     private val countries = ui.action("کشورها", 15, onCountries)
+    private val timeline = ui.action("الان چی پخش می‌شه؟", 14, onTimeline)
     private val settings = ui.action("تنظیمات", 15, onSettings)
     private val message = ui.label("در حال آماده‌سازی فهرست…", 18, color = MUTED).apply {
         gravity = Gravity.CENTER
@@ -246,6 +248,7 @@ internal class BrowseScreen(
         put(ui.line().apply {
             put(countries, d(105), FILL)
             put(settings, d(105), FILL, gap = d(9))
+            put(timeline,d(164),FILL,gap=d(8))
             pageName.gravity = Gravity.CENTER
             put(pageName, 0, FILL, 1f)
             put(previous, d(106), FILL)
@@ -266,7 +269,7 @@ internal class BrowseScreen(
         val hadPager = previous.hasFocus() || next.hasFocus()
         val searching = input.text.isNotBlank()
         val country = filter.startsWith("country:")
-        val title = if (country) countryName(filter.substringAfter(':')) else tabs[filter]?.text ?: "همهٔ شبکه‌ها"
+        val title = if (filter=="air") "شبکه‌های جدول پخش" else if (country) countryName(filter.substringAfter(':')) else tabs[filter]?.text ?: "همهٔ شبکه‌ها"
         ui.style(countries, country)
         normalTitle = when {
             !searching -> title
@@ -344,6 +347,12 @@ internal class BrowseScreen(
 
     private fun hasResults() = cards.first().tile.visibility == View.VISIBLE
 
+    fun focusTimeline() { timeline.requestFocus() }
+
+    fun programmes(rows: Map<String,List<Programme>>, now: Long = System.currentTimeMillis()) {
+        cards.forEach { it.display(rows,now) }
+    }
+
     fun focusFooter(country: Boolean) {
         (if (country) countries else settings).requestFocus()
     }
@@ -368,6 +377,14 @@ internal class BrowseScreen(
     private inner class ChannelCard(index: Int) {
         private val title = ui.label("", 18, true)
         private val info = ui.label("", 13, color = MUTED)
+        private val upcoming = ui.label("",12,color=GREEN).apply { visibility = View.GONE }
+        private val progress = android.widget.ProgressBar(context,null,android.R.attr.progressBarStyleHorizontal).apply {
+            visibility = View.GONE
+            max = 1000
+        }
+        private var idOnCard = ""
+        private var metadata = ""
+        private var description = ""
         private val badge = ui.label("", 17, true, DARK).apply { gravity = Gravity.CENTER }
         private val image = ImageView(context).apply {
             visibility = View.GONE
@@ -388,8 +405,10 @@ internal class BrowseScreen(
                 addView(image, FILL, FILL)
             }, d(49), d(49))
             put(ui.line(true).apply {
-                put(title, FILL, d(30))
-                put(info, FILL, d(23))
+                put(title, FILL, d(26))
+                put(info, FILL, d(20))
+                put(progress,FILL,d(5))
+                put(upcoming,FILL,d(18))
             }, 0, FILL, 1f, d(13))
             put(mark, d(22), FILL, gap = d(3))
             onFocusChangeListener = View.OnFocusChangeListener { v, focused ->
@@ -403,12 +422,30 @@ internal class BrowseScreen(
             v.background = ui.shape(if (focused) GOLD else CARD, 16)
             title.setTextColor(if (focused) DARK else TEXT)
             info.setTextColor(if (focused) DARK else MUTED)
+            upcoming.setTextColor(if (focused) DARK else GREEN)
+            progress.progressTintList = android.content.res.ColorStateList.valueOf(if(focused) DARK else GOLD)
             mark.setTextColor(if (focused) DARK else GOLD)
         }
 
         fun clear() { logos?.unbind(image) }
 
+        fun display(rows: Map<String,List<Programme>>, now: Long) {
+            if (tile.visibility != View.VISIBLE) return
+            val data = rows[idOnCard].orEmpty()
+            val live = data.firstOrNull { now in it.start until it.end }
+            val next = data.firstOrNull { it.start > now }
+            info.text = live?.let { "${(it.end-now+59999)/60000} دقیقه  ·  ${it.title}".faDigits() } ?: metadata
+            upcoming.visibility = if (next == null) View.GONE else View.VISIBLE
+            upcoming.text = next?.let { "بعدی  ·  " + it.label(now).faDigits() }.orEmpty()
+            progress.visibility = if (live == null) View.GONE else View.VISIBLE
+            if (live != null) progress.progress = ((now-live.start)*1000/(live.end-live.start)).toInt()
+            tile.contentDescription = listOfNotNull(description,live?.title,next?.title).joinToString("، ")
+        }
+
         fun bind(c: Channel, favorite: Boolean) {
+            idOnCard = c.id
+            progress.visibility = View.GONE
+            upcoming.visibility = View.GONE
             title.text = c.fa.ifBlank { c.name }
             val lang = c.langs.substringBefore(',')
             val language = languageNames[lang] ?: lang.uppercase(Locale.ROOT)
@@ -421,6 +458,7 @@ internal class BrowseScreen(
             info.text = listOfNotNull(language, country, categories[c.cats.substringBefore(',')])
                 .filter { it.isNotBlank() }.joinToString("  ·  ")
             if (c.id.startsWith("m3u:")) info.text = c.cats.ifBlank { "فهرست من" }
+            metadata = info.text.toString()
             val words = c.name.split(' ').filter { it.isNotBlank() }
             val initials = if (words.size > 1) words.take(3).joinToString("") { it.take(1) } else c.name.take(2)
             badge.text = when {
@@ -433,6 +471,7 @@ internal class BrowseScreen(
             mark.visibility = if (favorite) View.VISIBLE else View.GONE
             tile.contentDescription = listOfNotNull(title.text, info.text, if (favorite) "علاقه‌مندی" else null)
                 .joinToString("، ")
+            description = tile.contentDescription.toString()
         }
     }
 

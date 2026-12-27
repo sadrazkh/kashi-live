@@ -20,7 +20,7 @@ internal class LogoLoader(context: Context, private val cache: LogoCache = LogoC
         allowCoreThreadTimeOut(true)
     }
     private val main = Handler(Looper.getMainLooper())
-    private val memory = object : LruCache<String, Bitmap>(512 * 1024) {
+    private val memory = object : LruCache<String, Bitmap>(1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
     }
     private val misses = LruCache<String, Long>(128)
@@ -54,6 +54,14 @@ internal class LogoLoader(context: Context, private val cache: LogoCache = LogoC
             }
             if (!value) memory.evictAll()
         }
+
+    fun reload() {
+        if (closed) return
+        misses.evictAll()
+        memory.evictAll()
+        worker.execute { cache.reload() }
+        cards.values.forEach { it.cancel(); it.display(null); request(it) }
+    }
 
     fun bind(id: String, image: ImageView, badge: TextView) {
         if (closed) return

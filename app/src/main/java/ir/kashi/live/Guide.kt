@@ -41,31 +41,75 @@ internal data class Programme(val title: String, val start: Long, val end: Long)
 }
 
 /** All file access belongs on a worker. An import never holds the catalog open during parsing. */
-internal class Guide(context: Context) {
+internal class Guide(context: Context, private val region: String? = null) {
     private val app = context.applicationContext
-    private val file get() = File(app.noBackupFilesDir, "guide-v1.db")
+    init { require(region == null || Regex("[a-z]{2}").matches(region)) }
+    private val file get() = File(app.noBackupFilesDir, if (region == null) "guide-v1.db" else "auto-guide-$region.db")
 
     fun installed(): Boolean = file.isFile
+    fun available() = installed() || autoFiles(app).isNotEmpty()
 
     fun clear() {
         synchronized(writer) { Files.deleteIfExists(file.toPath()) }
     }
 
-    fun schedule(channelId: String, now: Long = System.currentTimeMillis()): List<Programme> {
-        if (!installed()) return emptyList()
-        return SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-            val instant = now.toString()
-            db.rawQuery(
-                """SELECT title,start,stop FROM guide WHERE id=? AND start>=COALESCE(
-                   (SELECT max(start) FROM guide WHERE id=? AND start<=? AND stop>?),?)
-                   AND stop>? ORDER BY start LIMIT 12""",
-                arrayOf(channelId, channelId, instant, instant, instant, instant)
-            ).use { rows ->
-                buildList {
-                    while (rows.moveToNext()) add(Programme(rows.getString(0), rows.getLong(1), rows.getLong(2)))
-                }
-            }
+    private fun readAll(read: (SQLiteDatabase) -> Boolean) {
+        for (source in listOf(file) + autoFiles(app)) {
+            if (!source.isFile) continue
+            val done = runCatching {
+                SQLiteDatabase.openDatabase(source.path,null,SQLiteDatabase.OPEN_READONLY).use(read)
+            }.getOrDefault(false)
+            if (done) break
         }
+    }
+
+    fun schedule(channelId: String, now: Long = System.currentTimeMillis()): List<Programme> =
+        lookup(listOf(channelId),now,12)[channelId].orEmpty()
+
+    fun nowNext(ids: List<String>, now: Long = System.currentTimeMillis()) = lookup(ids,now,2)
+
+    private fun lookup(ids: List<String>, now: Long, size: Int): Map<String,List<Programme>> {
+        if (ids.isEmpty()) return emptyMap()
+        val result = mutableMapOf<String,List<Programme>>()
+        readAll { db ->
+            for (channelId in ids.distinct()) {
+                if (channelId in result) continue
+                val instant = now.toString()
+                val programmes = db.rawQuery(
+                    """SELECT title,start,stop FROM guide WHERE id=? AND start>=COALESCE(
+                       (SELECT max(start) FROM guide WHERE id=? AND start<=? AND stop>?),?)
+                       AND stop>? ORDER BY start LIMIT $size""",
+                    arrayOf(channelId, channelId, instant, instant, instant, instant)
+                ).use { rows ->
+                    buildList {
+                        while (rows.moveToNext()) add(Programme(rows.getString(0), rows.getLong(1), rows.getLong(2)))
+                    }
+                }
+                if (programmes.isNotEmpty()) result[channelId] = programmes
+            }
+            result.size == ids.size
+        }
+        return result
+    }
+
+    fun search(query: String, limit: Int = 48, now: Long = System.currentTimeMillis()): List<Pair<String,Programme>> {
+        val cap = limit.coerceIn(0,256)
+        if (cap == 0) return emptyList()
+        val result = mutableListOf<Pair<String,Programme>>()
+        val key = query.trim().take(96).replace('ي','ی').replace('ك','ک')
+        readAll { db ->
+            db.rawQuery(
+                """SELECT id,title,start,stop FROM guide WHERE stop>? AND
+                   (?='' OR instr(lower(replace(replace(title,'ي','ی'),'ك','ک')), lower(?)) > 0)
+                   ORDER BY start,id LIMIT ?""",
+                arrayOf(now.toString(),key,key,cap.toString())
+            ).use { cursor ->
+                while (cursor.moveToNext()) result.add(cursor.getString(0) to
+                    Programme(cursor.getString(1),cursor.getLong(2),cursor.getLong(3)))
+            }
+            false
+        }
+        return result.distinctBy { it.first to it.second.start }.sortedBy { it.second.start }.take(cap)
     }
 
     fun replace(
@@ -95,6 +139,7 @@ internal class Guide(context: Context) {
                             val xml = if (gzipped) LimitedInput(GZIPInputStream(stream), ::checkActive) else stream
                             xml.use {
                                 readGuide(it, now, channels) { id, start, stop, title ->
+                                    if (region != null && start >= now + 48 * HOUR_MS) return@readGuide
                                     statement.bindString(1, id)
                                     statement.bindLong(2, start)
                                     statement.bindLong(3, stop)
@@ -113,6 +158,21 @@ internal class Guide(context: Context) {
                 }
             }
             checkActive()
+            if (region != null) {
+                val budget = 15 * 1024 * 1024L
+                require(tmp.length() <= budget)
+                var bytes = tmp.length()
+                var files = 1
+                val keep = autoFiles(app).filter { it != file }.sortedByDescending { it.name == "auto-guide-fa.db" }
+                for (other in keep) {
+                    if (files >= 4 || bytes + other.length() > budget || now - other.lastModified() > 72*HOUR_MS)
+                        Files.deleteIfExists(other.toPath())
+                    else {
+                        bytes += other.length()
+                        files++
+                    }
+                }
+            }
             Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             count
         } finally {
