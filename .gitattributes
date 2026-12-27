@@ -7,3 +7,5 @@ gradlew.bat text eol=crlf
 *.kt text eol=lf
 *.py text eol=lf
 *.tsv text eol=lf
+app/src/main/assets/MIT-IPTV-Iran.txt text eol=lf
+docs/persian-coverage.csv text eol=lf
