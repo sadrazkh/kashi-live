@@ -100,6 +100,26 @@ class SourceHealthTest {
         assertFalse(health.recentSuccess(base))
     }
 
+    @Test fun pinReportAndPrivacyAreLocalAndEditionBound() {
+        health.stable(first)
+        assertTrue(health.togglePin("one",second))
+        assertEquals(second,health.order(base,"one").first())
+        assertEquals(first,health.order(base,"two").first())
+        assertEquals(first,health.order(listOf(first,second.copy(feed="delay")),"one").first())
+        assertEquals(time,health.lastSuccess(base))
+        health.report("one",second)
+        assertFalse(health.preferred("one",second))
+        assertEquals(first,health.order(base.reversed(),"one").first())
+        health.togglePin("one",second)
+        time += 301_000
+        assertEquals(second,health.order(base,"one").first())
+        Library(app).remember = false
+        assertFalse(health.togglePin("one",second))
+        Library(app).remember = true
+        assertFalse(health.preferred("one",second))
+        assertEquals(0L,health.lastSuccess(base))
+    }
+
     @Test fun storageIsBoundedAndContainsNoUrls() {
         repeat(103) {
             time++

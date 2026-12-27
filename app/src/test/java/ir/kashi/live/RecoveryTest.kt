@@ -62,10 +62,12 @@ class RecoveryTest {
         assertFalse(plan.advance(1_000, false))
     }
 
-    @Test fun onlyOneQuickRetryAndAtMostTwoAlternatives() {
-        val plan = Recovery(listOf(a, b, c, a.copy(url = "https://d.example/live.m3u8")))
+    @Test fun onlyOneQuickRetryAndAtMostFourAlternatives() {
+        val d = a.copy(url = "https://d.example/live.m3u8")
+        val e = a.copy(url = "https://e.example/live.m3u8")
+        val plan = Recovery(listOf(a,b,c,d,e,a.copy(url="https://f.example/live.m3u8")))
         plan.timeout(0)
-        for ((index, expected) in listOf(a, b, c).withIndex()) {
+        for ((index, expected) in listOf(a,b,c,d,e).withIndex()) {
             assertTrue(plan.advance(300L * (index + 1), true))
             assertEquals(expected, plan.current)
         }

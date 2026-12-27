@@ -33,7 +33,10 @@ internal class PlayerScreen(
         if (!closed && number > 0) jump?.invoke(number)
     }
     private val broadcast = ui.label("",15,true,GREEN).apply { visibility = View.GONE }
-    private val format = ui.label("",14,true,GOLD).apply { gravity = Gravity.CENTER }
+    private val format = ui.label("",14,true,GOLD).apply {
+        gravity = Gravity.CENTER
+        textDirection = View.TEXT_DIRECTION_LTR
+    }
     private var position = 0
     var schedule: ((Channel) -> Unit)? = null
     private var engine: LiveEngine? = null
@@ -43,7 +46,9 @@ internal class PlayerScreen(
     private var playing = false
     private var hasPicture = false
     private var noted = false
+    private val health = SourceHealth(ui.activity.applicationContext)
     private var selectedPage = 0
+    private val sourceActions = ui.line().apply { visibility = View.GONE }
     var browseWhilePlaying: (() -> Unit)? = null
     private var browsing = false
     private val prefs = ui.activity.getSharedPreferences("video", Context.MODE_PRIVATE)
@@ -140,7 +145,8 @@ internal class PlayerScreen(
         },FILL,ui.d(36))
         panel.put(help, FILL, ui.d(34))
         panel.put(actions, FILL, ui.d(50), gap = ui.d(10))
-        panel.put(versions, FILL, ui.d(58), gap = ui.d(10))
+        panel.put(sourceActions,FILL,ui.d(40),gap=ui.d(8))
+        panel.put(versions, FILL, ui.d(73), gap = ui.d(10))
         view.addView(panel, FrameLayout.LayoutParams(FILL, FIT, Gravity.BOTTOM))
         with(actions) {
             put(button("فهرست") { exit() }, 0, FILL, 0.9f)
@@ -237,9 +243,10 @@ internal class PlayerScreen(
         }
         detail.text = engine?.activeSource?.let { source ->
             val index = sources.indexOf(source) + 1
-            val number = if (index > 0 && sources.size > 1) "منبع " + index.toString().faDigits() else ""
+            val number = if (index > 0 && sources.size > 1) "منبع $index از ${sources.size}".faDigits() else ""
             listOf(number, sourceInfo(source)).filter { it.isNotBlank() }.joinToString("    •    ")
         }.orEmpty()
+        if (layer == Layer.SOURCES && !sourceActions.hasFocus()) currentActions()
         if (hasPicture && !noted) {
             noted = true
             channel?.let(watched)
@@ -256,6 +263,7 @@ internal class PlayerScreen(
     private fun openPanel() {
         if (closed) return
         layer = Layer.NORMAL
+        sourceActions.visibility = View.GONE
         help.visibility = View.GONE
         caption.visibility = View.GONE
         peek.visibility = View.GONE
@@ -270,6 +278,7 @@ internal class PlayerScreen(
     private fun hidePanel() {
         view.removeCallbacks(dismiss)
         layer = Layer.NORMAL
+        sourceActions.visibility = View.GONE
         help.visibility = View.GONE
         if (caption.text.isNotBlank()) caption.visibility = View.VISIBLE
         panel.visibility = View.GONE
@@ -311,7 +320,44 @@ internal class PlayerScreen(
             .filter { it.isNotBlank() }.distinct().joinToString("  ·  ")
     }
 
+    private fun currentActions() {
+        sourceActions.removeAllViews()
+        val id = channel?.id ?: return
+        val source = engine?.activeSource ?: return
+        val index = sources.indexOf(source)
+        if (index < 0) return
+        val last = health.lastSuccess(listOf(source))
+        val clock = if (last == 0L) "بدون سابقهٔ موفق" else "آخرین پخش موفق  " +
+            java.time.Instant.ofEpochMilli(last).atZone(java.time.ZoneId.systemDefault())
+                .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm",Locale.ROOT))
+        sourceActions.visibility = View.VISIBLE
+        sourceActions.put(ui.label("منبع ${index+1} از ${sources.size}   ·   $clock".faDigits(),14,true,GREEN),0,FILL,1f)
+        val pin = health.preferred(id,source)
+        sourceActions.put(button(if (pin) "لغو اولویت" else "اولویت دادن") {
+            if (engine?.activeSource != source) { chooseSource(); return@button }
+            val ok = health.togglePin(id,source)
+            currentActions()
+            sourceActions.getChildAt(1)?.requestFocus()
+            help.text = when {
+                !ok -> "برای ذخیرهٔ انتخاب، سابقهٔ پخش را فعال کنید."
+                pin -> "اولویت این منبع برداشته شد."
+                else -> "این منبع برای پخش بعدی در همین زبان و نسخه در اولویت است."
+            }
+            help.visibility = View.VISIBLE
+        },ui.d(143),FILL)
+        sourceActions.put(button("گزارش خرابی") {
+            if (engine?.activeSource != source) { chooseSource(); return@button }
+            health.report(id,source)
+            val alternate = sources.indexOfFirst { it.url != source.url && it.lang == source.lang && it.feed == source.feed }
+            val note = if (alternate < 0) "منبع جایگزین هم‌زبان پیدا نشد" else "تلاش با منبع جایگزین"
+            android.widget.Toast.makeText(ui.activity,note,android.widget.Toast.LENGTH_SHORT).show()
+            openPanel()
+            if (alternate >= 0) tune(alternate)
+        },ui.d(156),FILL,gap=ui.d(8))
+    }
+
     private fun chooseSource() {
+        currentActions()
         layer = Layer.SOURCES
         val current = sources.indexOf(engine?.activeSource).coerceAtLeast(0)
         versions.visibility = View.VISIBLE
@@ -330,12 +376,15 @@ internal class PlayerScreen(
         for (i in first until minOf(first + PAGE, sources.size)) {
             val source = sources[i]
             val name = "منبع " + (i + 1).toString().faDigits()
-            val option = button(name + "\n" + sourceInfo(source)) {
+            val host = if (channel?.id?.startsWith("m3u:") == true) null
+                else runCatching { java.net.URI(source.url).host }.getOrNull()
+            val option = button(listOfNotNull(name,sourceInfo(source),host).joinToString("\n")) {
                 openPanel()
                 tune(i)
             }.apply {
                 setSingleLine(false)
-                maxLines = 2
+                maxLines = 3
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,ui.d(13).toFloat())
                 ui.style(this, source == engine?.activeSource)
             }
             versions.put(option, 0, FILL, 1f, ui.d(8))

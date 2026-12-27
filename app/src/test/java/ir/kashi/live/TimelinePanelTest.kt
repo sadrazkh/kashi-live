@@ -28,7 +28,7 @@ class TimelinePanelTest {
             val live = Programme("Live",t-60000,t+60000)
             val later = Programme("Next",live.end,live.end+60000)
             panel.render(listOf(ch to listOf(live,later)),false)
-            val row = panel.view.getChildAt(2) as android.widget.LinearLayout
+            val row = panel.view.getChildAt(3) as android.widget.LinearLayout
             (row.getChildAt(1) as TextView).performClick()
             row.getChildAt(2).performClick()
             assertEquals(1,plays)
@@ -38,6 +38,14 @@ class TimelinePanelTest {
             assertEquals("Next",query)
             assertTrue(panel.back())
             assertEquals("",query)
+            val filters = panel.view.getChildAt(2) as android.widget.LinearLayout
+            filters.getChildAt(GuideMode.TOMORROW.ordinal).performClick()
+            assertEquals(GuideMode.TOMORROW,panel.mode)
+            filters.getChildAt(GuideMode.SAVED.ordinal).performClick()
+            assertTrue(panel.onlyFavorites)
+            assertTrue(panel.back())
+            assertFalse(panel.onlyFavorites)
+            assertEquals(GuideMode.ALL,panel.mode)
         } finally {
             controller.pause().stop().destroy()
         }

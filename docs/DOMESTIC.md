@@ -1,0 +1,11 @@
+# Official domestic schedules
+
+The domestic adapter requests the dated programme pages from [One](https://tv1.ir/conductor), [Two](https://tv2.ir/conductor), [Three](https://tv3.ir/conductor), [Four](https://tv4.ir/conductor), [Tehran](https://tv5.ir/conductor), [Education](https://tv7.ir/conductor), [Sports](https://varzeshtv.ir/conductor), [Nasim](https://tvnasim.ir/conductor), [Documentary](https://doctv.ir/conductor), [Health](https://salamattv.ir/conductor) and [Quran](https://qurantv.ir/conductor). Each has a fixed local catalog ID. These sites can see the network address. All requests use the same public page paths regardless of the viewer's queries, history or favorites.
+
+The network reader uses sequential HTTPS, no redirects, a 640 KiB decoded limit per page and a cooperative 35-second download budget. Timeouts may extend an in-flight read. After a successful batch, automatic checks resume at 00:05 in Tehran. Failures wait two hours. Manual refresh bypasses the timer. The client reads only dates, start times, durations and programme names. It never renders a page or downloads page assets. There is no new runtime dependency.
+
+The calendar marker must match the current Gregorian date in Asia/Tehran. Persian display labels are not used to infer the day. The adapter handles the documentary site's separate markup. It limits table or list rows, drops invalid times, keeps the longer entry at duplicate minute starts, clips overlaps and aligns sub-minute rounding gaps. A page must have a closing HTML tag and at least two valid rows. Changes to provider markup, regional availability, incomplete pages or stale dates can reduce coverage. A successful import can keep still-valid data for missing stations through the shared guide store.
+
+## Replay
+
+To repeat the December 27, 2026 noon UTC measurement, set `KASHI_DOMESTIC_DIR` to a local directory containing the eleven archived UTF-8 pages named `dom6-<host>`, for example `dom6-tv1.ir`. Run `DomesticGuideTest`. The test counts stations with future or current programmes separately from stations broadcasting a listed programme at that instant. These dated fixtures are local verification inputs and are excluded from distribution. Review provider terms before distributing data.

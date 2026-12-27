@@ -70,7 +70,7 @@ internal class Recovery(input: List<Source>) {
     private val first = input.firstOrNull()
     private val options = input.asSequence()
         .filter { first != null && it.feed == first.feed && it.lang == first.lang }
-        .distinctBy { it.url }.take(3).toList()
+        .distinctBy { it.url }.take(5).toList()
     private var start = 0
     private var offset = 0
     private var repeated = false
@@ -93,7 +93,8 @@ internal class Recovery(input: List<Source>) {
         val remaining = (end - now).coerceAtLeast(0)
         val left = options.size - offset
         return when {
-            left >= 3 -> minOf(remaining, 5_000)
+            left > 3 -> minOf(remaining / left, 4_000)
+            left == 3 -> minOf(remaining, 5_000, remaining / 2)
             left == 2 -> minOf(remaining, 6_000, remaining / 2)
             left == 1 -> minOf(remaining, if (repeated) 12_000 else 7_000)
             else -> 0

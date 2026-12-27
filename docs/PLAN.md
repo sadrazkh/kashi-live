@@ -1,5 +1,13 @@
 # Kashi Live delivery plan
 
+## Version 0.6.0 delivery and acceptance
+
+Keep the independent Android TV launcher entry, the native Kashi-compatible editor and the 0.5 memory profiles. Aim for an optimized preview below 2 MB. The directory still ships with 172 Persian-tagged stations. Count fresh current listings, current-plus-next and any upcoming listing separately at a common time. Compare against the target of 80 to 120 stations with schedules. For backup paths, count distinct URLs with the same station ID, edition and language against a 60 to 80 station target. Verify playback independently on a real box.
+
+Regional and broadcaster requests run in the foreground with at most two schedule workers on high-memory, unmetered devices. Other profiles use one. New sources can fill gaps in retained programme data. The optional [static publisher](STATIC.md) can merge approved feeds. The default build needs no publishing account, proxy or custom backend.
+
+See [verification](VERIFICATION.md) for results and [device checks](DEVICE-CHECKS.md) for acceptance work.
+
 ## Version 0.5.0 delivery and acceptance
 
 This preview adds domestic and Persiana schedule adapters, current-title shortcuts, favorite schedules, dual-script search, numeric tuning, last channel recall, frame monitoring and temporary quality fallback. All processing remains on the device.

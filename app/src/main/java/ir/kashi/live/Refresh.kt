@@ -60,7 +60,8 @@ internal class Refresh(context: Context) : Closeable {
             check(connection.responseCode == 200 && connection.contentLengthLong <= MAX_BYTES)
             connection.inputStream.use { input ->
                 Catalog(app).use { catalog ->
-                    applySnapshot(input, catalog.count(), catalog::sources, cancelled)
+                    // Reviewed fallback hosts do not authorize new paths from the remote directory.
+                    applySnapshot(input, catalog.count(), catalog::primarySources, cancelled)
                 }
             }
         } finally {

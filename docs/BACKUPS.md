@@ -1,0 +1,31 @@
+# Persian channel backup sources
+
+Kashi Live 0.6.0 includes 144 alternate HTTPS manifest URLs across 65 existing station IDs. Two of these stations already had another address. Among the 172 Persian-tagged channels, the number with at least two URLs for a common language and feed rose from 14 to 77. The catalog includes multilingual stations. For example, Habib TV retains its Arabic audio label. A Persian tag does not guarantee a Persian audio track.
+
+## Provenance
+
+The source is the [IPTV Iran project](https://github.com/shayanline/iptv-iran) by Shayan Khaksar. The [all-streams playlist](https://raw.githubusercontent.com/shayanline/iptv-iran/main/playlists/iran-all-streams.m3u) snapshot was generated on December 21, 2026 at 11:46 UTC. Its SHA-256 is `23f681237c8a24943127c8f3f700f2624e31f4e34aa75f00c2141ec9b63fe4ce`. The APK includes the [MIT notice](../app/src/main/assets/MIT-IPTV-Iran.txt) for this curated data. Broadcasts, logos and regional access remain subject to their owners' terms. Review distribution permissions before publishing.
+
+## Selection and playback
+
+- The offline importer accepts an exact catalog ID with a single existing edition and a matching listed language. It rejects rows requiring custom headers, credentials, unsupported origins or URL parameters.
+- For 61 Telewebion stations, an alternate must also match the original station's path key. Distinct hostnames can still share a provider or outage. Four other stations use individually reviewed paths for Tapesh, Pars TV, Payvand and Kalemeh.
+- Only one rendition per new hostname is included. The importer prefers the available height closest to 720p and uses the height in the actual path. Fixed renditions may exceed the viewer's preferred resolution. New packaged rows bring a station to at most five choices. Existing stations with more choices keep their original list.
+- The 21,489-byte [table](../app/src/main/assets/backups.tsv) loads lazily on the catalog worker. A row requires an unchanged catalog ID, original URL, edition and language. The automatic directory refresh uses only the base catalog as authority for new paths. It cannot authorize another stream path based solely on a host from this table.
+- There is no periodic testing of streams on the box. A playback request exposes the network address to the selected host. Device-specific source history can influence later attempts when enabled.
+
+## Checks and limits
+
+Of 146 matching IDs in the inspected playlist, 67 had a candidate on a different hostname. Nine candidate manifest addresses were sampled with HTTPS HEAD, with no redirects or media download. The three Telewebion samples returned 403 from the test network. These hosts can be region-restricted. Five non-Telewebion samples returned 200 and an HLS MIME type. The bilingual Iran Press candidate was excluded due to uncertainty about its edition. The Mohabat candidate returned 404 and was excluded. No fixture establishes working playback, provider independence or availability on the viewer's network. Test the target box with user-authorized sources.
+
+## Rebuild and test
+
+Run from the project root with an archived copy of that exact M3U export. A changed digest requires reviewing the new file, endpoint rules and license. Default tests require no network.
+
+```sh
+python -B tools/build_backups.py /path/to/iran-all-streams.m3u
+python -B tools/test_backups.py /path/to/iran-all-streams.m3u
+python -B tools/test_backups.py
+```
+
+The optional path passed to the tests also verifies byte-for-byte reproduction. Android tests in `BackupSourcesTest` check origin diversity, metadata preservation, bounded counts and stale catalog rejection.

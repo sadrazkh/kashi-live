@@ -101,6 +101,17 @@ class PlayerScreenTest {
         assertTrue(label, target.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null))
     }
 
+    @Test fun accessibleSourceActionsPinAndReportWithoutAnotherEngine() {
+        fake.firstFrame()
+        tap("نمایش کنترل پخش")
+        tap("منبع پخش")
+        tap("اولویت دادن")
+        assertTrue(find(screen.view,"لغو اولویت") != null)
+        tap("گزارش خرابی")
+        assertEquals(0,fake.closes)
+        assertFalse(SourceHealth(screen.view.context).preferred(channel.id,feeds.first()))
+    }
+
     @Test fun phoneCanOpenOverlaySelectAnAlternateAndReturn() {
         fake.firstFrame()
         tap("نمایش کنترل پخش")

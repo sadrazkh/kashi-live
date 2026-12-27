@@ -248,16 +248,38 @@ class MainActivity : Activity() {
         kotlin.concurrent.thread(name="live-data",isDaemon=true) {
             val auto = AutoGuide(app,remote)
             val result = runCatching {
-                val domestic = RadioTelevision.update(app,force,stop::get)
-                val satellite = PersianaGuide.update(app,force,stop::get).coerceAtLeast(0)
-                val first = auto.refresh("fa",force,stop::get)
-                val direct = domestic + satellite + if (!stop.get()) BroadcasterGuide.update(app,force,stop::get) else 0
-                val other = if (region !in listOf("fa","ir")) auto.refresh(region,force,stop::get) else 0
-                when {
-                    direct > 0 || first > 0 || other > 0 -> first.coerceAtLeast(0)+other.coerceAtLeast(0)+direct
-                    first < 0 || other < 0 -> -1
-                    else -> 0
+                val lastPaint = java.util.concurrent.atomic.AtomicLong(-5_000)
+                fun fetch(load: () -> Int):Int {
+                    if (stop.get()) return 0
+                    val count = runCatching(load).getOrDefault(-1).coerceAtLeast(0)
+                    val last = lastPaint.get()
+                    val at = SystemClock.elapsedRealtime()
+                    if (count > 0 && at-last >= 3500 && lastPaint.compareAndSet(last,at)) main.post {
+                        if (started && !stop.get() && !isDestroyed) {
+                            fillCards()
+                            (panel as? TimelinePanel)?.reload()
+                        }
+                    }
+                    return count
                 }
+                fun national() = fetch { RadioTelevision.update(app,force,stop::get) } +
+                    fetch { DomesticGuide.update(app,force,stop::get) }
+                fun international() = fetch { PersianaGuide.update(app,force,stop::get) } +
+                    fetch { BroadcasterGuide.update(app,force,stop::get) } +
+                    fetch { SatelliteGuide.update(app,force,stop::get) }
+                val parallel = DeviceProfile.of(app) == DeviceProfile.HIGH &&
+                    !getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered
+                val direct = if (parallel) {
+                    val extra = java.util.concurrent.FutureTask<Int> { international() }
+                    kotlin.concurrent.thread(name="live-schedules",isDaemon=true) { extra.run() }
+                    national() + extra.get()
+                } else {
+                    // Keep the first, compact updates visible while the longer daily checks run.
+                    fetch { RadioTelevision.update(app,force,stop::get) } + international() +
+                        fetch { DomesticGuide.update(app,force,stop::get) }
+                }
+                direct + fetch { auto.refresh("fa",force,stop::get) } +
+                    if (region !in listOf("fa","ir")) fetch { auto.refresh(region,force,stop::get) } else 0
             }.getOrDefault(-1)
             main.post {
                 if (isDestroyed) return@post
@@ -331,18 +353,18 @@ class MainActivity : Activity() {
                 val result = guide.nowNext(keys.values.filterNotNull())
                 keys.mapValues { result[it.value].orEmpty() }
             }.getOrDefault(emptyMap())
-            val successful = runCatching {
+            val summary = runCatching {
                 val health = SourceHealth(applicationContext)
-                snapshot.filter { c ->
+                snapshot.associate { c ->
                     val sources = if (c.id.startsWith("m3u:")) playlist.sources(c.id)
                         else database?.sources(c.id).orEmpty().let { links?.sources(c.id,it) ?: it }
-                    health.recentSuccess(sources)
-                }.map { it.id }.toSet()
-            }.getOrDefault(emptySet())
+                    c.id to (sources.distinctBy { it.url }.size to health.lastSuccess(sources))
+                }
+            }.getOrDefault(emptyMap())
             main.post {
                 if (started && snapshot === pageRows && player == null) {
                     home.programmes(data)
-                    home.availability(successful)
+                    home.availability(summary)
                 }
             }
         }
@@ -374,11 +396,26 @@ class MainActivity : Activity() {
         val token = ++timelineRevision
         val favored = library.favorites.toSet()
         val onlyFavorites = current.onlyFavorites
+        val mode = current.mode
         worker.execute {
             if (token != timelineRevision) return@execute
             val data = runCatching {
                 val db = database ?: return@runCatching emptyList()
                 val intent = ProgrammeQuery.parse(query)
+                if (mode != GuideMode.ALL) {
+                    val favoritesByKey = if (onlyFavorites) favored.mapNotNull { id ->
+                        val key = if (id.startsWith("m3u:")) playlist.guideId(id) else id
+                        key?.let { it to id }
+                    }.toMap() else null
+                    val picks = guide.picks(mode,intent,time,favoritesByKey?.keys)
+                    return@runCatching picks.asSequence().mapNotNull { (id,events) ->
+                        val saved = favoritesByKey?.get(id)
+                        val channel = if (saved?.startsWith("m3u:") == true) playlist.channel(saved)
+                            else db.channel(id) ?: playlist.byGuide(id)
+                        if (channel == null || intent.language != null && intent.language !in channel.langs.split(",")) null
+                        else channel to events
+                    }.drop(pos*5).take(6).toList()
+                }
                 if (onlyFavorites && query.isBlank()) {
                     val ids = favored.associateWith { if (it.startsWith("m3u:")) playlist.guideId(it) else it }
                     val available = guide.nowNext(ids.values.filterNotNull(),time)
@@ -387,16 +424,18 @@ class MainActivity : Activity() {
                         channel to key!!
                     }.drop(pos*5).take(6).map { (channel,key) -> channel to guide.schedule(key,time) }.toList()
                 }
-                val matches = guide.discover(intent,time).groupBy({ it.first },{ it.second })
-                val ids = matches.keys.sortedByDescending { it in favored }
+                val matches = if (query.isBlank()) emptyMap() else guide.discover(intent,time).groupBy({ it.first },{ it.second })
+                val ids = (if (query.isBlank()) guide.stations(time) else matches.keys).sortedByDescending { it in favored }
                 val items = ids.asSequence().mapNotNull { id ->
                     db.channel(id) ?: playlist.byGuide(id)
                 }.filter { !onlyFavorites || it.id in favored }.filter { c -> intent.language?.let { it in c.langs.split(",") } ?: true }.drop(pos*5).take(6).toList()
                 val keys = items.associateWith { if (it.id.startsWith("m3u:")) playlist.guideId(it.id)!! else it.id }
                 keys.map { (c,k) -> c to if(query.isBlank()) guide.schedule(k,time) else matches[k].orEmpty() }
             }.getOrDefault(emptyList())
+            val fresh = guide.updatedAt()
             main.post {
                 if (current === panel && token == timelineRevision && !isDestroyed) {
+                    current.freshness(fresh)
                     guidePage = data.take(5).map { it.first }
                     current.render(data.take(5),data.size > 5)
                 }
@@ -489,7 +528,7 @@ class MainActivity : Activity() {
                             else catalog.preferredLanguage(query)
                         val original = catalog.sources(chosen.id)
                         SourceHealth(applicationContext).order(
-                            (links?.sources(chosen.id, original) ?: original).sortedByDescending { it.lang == lang }
+                            (links?.sources(chosen.id, original) ?: original).sortedByDescending { it.lang == lang },chosen.id
                         )
                     }
                     Batch(rows, count, sources)

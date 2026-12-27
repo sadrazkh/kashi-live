@@ -12,6 +12,13 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.6.0
+
+- The [programme timeline](docs/TIMELINE.md) includes Today, Tomorrow, starting movies, today's sports and upcoming favorites. Cards show the number of source choices. The check mark reflects a successful session in the last 24 hours on this device.
+- The [domestic](docs/DOMESTIC.md) and [satellite](docs/SATELLITE.md) adapters add 13 dated broadcaster sources. Automatic updates contact providers directly while browsing. Dates and available listings can vary by region and time.
+- [Backup sources](docs/BACKUPS.md) increase the number of Persian-tagged stations with an alternative URL from 14 to 77. A separate host can use the same provider. Use **منبع پخش** to select a source. **اولویت دادن** prefers the current choice on the next tune and **گزارش خرابی** locally demotes a failed source. Nothing is reported to a server.
+- See the [programme grid](docs/screenshots/timeline.png), [source controls](docs/screenshots/sources.png) and [test report](docs/VERIFICATION.md). The previews use sample data and an empty video surface.
+
 ## Version 0.5 highlights
 
 - Try `shabake se`, `bbc parsi` or `iran intl` in the search bar. The home shortcuts look for current sports, film/series and news titles. Search for **فوتبال الان** to find scheduled football. See [local query matching](docs/SEARCH.md).
@@ -69,6 +76,7 @@ Use JDK 17 or 21, Android SDK platform 35 and build tools 35.0.0. Set `ANDROID_H
 ```sh
 python -B tools/test_catalog.py -v
 python -B tools/test_static_feed.py -v
+python -B tools/test_backups.py -v
 ./gradlew testDebugUnitTest assemblePreview
 ```
 

@@ -1,5 +1,30 @@
 # Kashi Live preview verification
 
+## Version 0.6.0
+
+The signed TV preview is 1,764,523 bytes. Growth over 0.5.0 is 15,846 bytes. SHA-256 is `1cf6d49ea1cb30d131c7f007034257404c6e91b4607864a9013ca0663b35af1a`. The Android build tools verified the same signing certificate as 0.5.0, ZIP alignment, package `ir.kashi.live`, version code 6, API 26 minimum and API 35 target. The only permissions are INTERNET and ACCESS_NETWORK_STATE. Asset checks cover the bundled catalog, 5,014 artwork records, 144 backup rows, their MIT notice and two fonts.
+
+### Same-clock comparison
+
+The [172-station report](persian-coverage.csv) is a replay of saved provider responses at 2026-12-27 12:00 UTC, using the test device profile. The report records metadata and counts. It contains no stream addresses or user data.
+
+| Persian-tagged stations | 0.5.0 | 0.6.0 |
+| --- | ---: | ---: |
+| At least one unexpired listing | 24 | 30 |
+| Listing in progress | 8 | 20 |
+| Both current and following | 7 | 19 |
+| Second URL for the same language and edition | 14 | 77 |
+
+The target of 60 to 80 alternative stations was reached in the packaged directory. [Nine sample header checks](BACKUPS.md) included three Telewebion 403 responses. Several hosts belong to the same network. No result guarantees playback in a specific location.
+
+The target of 80 to 120 scheduled stations remains open. The [eleven domestic sites](DOMESTIC.md) provided 300 programme entries with 11 current broadcasts. The [two satellite sites](SATELLITE.md) provided 33 entries. Some stations were already present in the regional exports. The same-clock sample excludes empty Persiana days and expired community files. No placeholder listings or previous-day replays were used as current schedules.
+
+### Reproduction and remaining checks
+
+The complete build ran 91 Android JVM tests with no skips or failures. Fourteen host tests passed across the catalog, backup importer and static publisher. The snapshot check reproduced the exact packaged backup table. The Android build reported a local analytics settings permission warning and a nullable parent directory warning in the test CSV writer. The report was produced and checked for 172 distinct IDs.
+
+Use the 0.5.0 replay variables plus `KASHI_DOMESTIC_DIR` and `KASHI_SATELLITE_DIR` following the source notes. Running `RadioTelevisionTest.measureSameClockCoverage` with all local fixtures writes `app/build/reports/persian-coverage.csv`. Provider captures stay outside the repository. [TV renders](screenshots/timeline.png) use sample schedules and a deterministic engine. [Physical device checks](DEVICE-CHECKS.md), including a paired Kashi phone, real playback, battery and memory measurements, and the four-hour run are still open.
+
 ## Version 0.5.0
 
 The optimized preview is 1,748,677 bytes, an increase of 15,004 bytes over 0.4.0. SHA-256 is `a5ece64807d51377cd63eac064dcb5a93b65195319eb86cb6833ca31396542d2`. Verified the same preview signing certificate as 0.4.0, ZIP alignment, package `ir.kashi.live`, version code 5, minimum API 26, target API 35, Android TV launch entry, 5,014 artwork references, two fonts and the bundled catalog. Permissions remain INTERNET and ACCESS_NETWORK_STATE.

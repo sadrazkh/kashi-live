@@ -1,5 +1,9 @@
 # Automatic schedules
 
+Version 0.6.0 also checks [eleven domestic schedules](DOMESTIC.md) and [two satellite schedules](SATELLITE.md). Manual XMLTV takes priority for overlapping intervals, then direct sources, then community or regional feeds in the merged now/next data. A partial refresh of a domestic, satellite, Persiana or IRIB file retains non-overlapping unexpired entries from the same provider within the device horizon. A replacement must contribute fresh data. The retained automatic database budget remains 15 MiB.
+
+On unmetered high-memory boxes two schedule tasks may run together. Other devices use a single schedule task. The limits exclude independent visible artwork requests. Browsing can show successful batches before the refresh completes. Closing the app or starting a stream requests cancellation. Timeout and incomplete data handling are provider-specific.
+
 Foreground requests use a two-letter region code. Iran maps to the Persian feed (`fa`) and UK maps to `gb`. A configured HTTPS mirror has priority at `epg/<code>.xml.gz`. The Persian fallback checks [the community feed](https://github.com/Samhouston010/persiana-tv-epg) at `final.xml.gz`. Turkey uses the [EPGShare regional export](https://epgshare01.online/epgshare01/epg_ripper_TR1.xml.gz). The final fallback for all regions is [the regional XMLTV directory](https://github.com/dearbulut/iptv) at `https://dearbulut.github.io/iptv/epg/<country>.xml.gz`, using `ir` for Iran. Coverage depends on upstream schedules. Hosts can observe the network address and requested region.
 
 A second, independent request reads the structured schedule fields embedded in the [Iran International TV schedule](https://www.iranintl.com/en/tvschedule). The app uses no browser and executes no website code. It caps the page at 480 KiB, validates item IDs and durations and sends the resulting entries through the same local XMLTV importer. The broadcaster can see the network address. If the page format changes or the request fails, the last usable snapshot stays in place. This source occupies one automatic cache slot.
@@ -12,7 +16,7 @@ Each successful regional check defers refresh for six hours. Failure defers anot
 
 Exact channel identifiers have priority. For regional files excluding the multilingual Persian feed, display-name matching only considers stations registered in the chosen country. The Turkish matcher folds accents, dotless i and common HD/SD suffixes while excluding ambiguous names.
 
-The automatic store keeps up to seven snapshots and 15 MiB total, with preference for Persian and newer regions. Temporary staging files and the separate user-supplied guide are outside that budget. Opening a channel prioritizes its unexpired manual schedule. Title search merges available snapshots, deduplicating equal channel IDs and start times, with a maximum of 256 results. Clearing the manual guide leaves automatic snapshots in place.
+The automatic store keeps up to nine snapshots and 15 MiB total, with preference for Persian and newer regions. Temporary staging files and the separate user-supplied guide are outside that budget. Opening a channel prioritizes its unexpired manual schedule. Title search merges available snapshots, deduplicating equal channel IDs and start times, with a maximum of 256 results. Clearing the manual guide leaves automatic snapshots in place.
 
 ## Source checks on December 27, 2026
 

@@ -23,12 +23,22 @@ data class Channel(
 /** Create, query and close on the same background executor. User selections live outside this file. */
 class Catalog(context: Context) : Closeable {
     private val db = install(context)
+    // Load this small APK-only table on the catalog worker, never for a guide-only lookup.
+    private val backups by lazy {
+        context.applicationContext.assets.open("backups.tsv").bufferedReader().use { input ->
+            BackupSources(input)
+        }
+    }
     private val codes by lazy {
         db.rawQuery("SELECT DISTINCT country FROM channel WHERE country<>'' ORDER BY country", null).use {
             buildList { while (it.moveToNext()) add(it.getString(0)) }
         }
     }
     private val parser by lazy { QueryParser(codes) }
+
+    internal fun guideKeys(): List<String> = db.rawQuery("SELECT id FROM channel", null).use {
+        buildList { while (it.moveToNext()) add(it.getString(0)) }
+    }
 
     internal fun broadcastKeys(): Map<String,String> {
         val prefix = "https://ncdn.telewebion.ir/"
@@ -68,7 +78,9 @@ class Catalog(context: Context) : Closeable {
             if (it.moveToFirst()) it.channel() else null
         }
 
-    fun sources(id: String): List<Source> = db.rawQuery(
+    fun sources(id: String): List<Source> = backups.append(id,primarySources(id))
+
+    internal fun primarySources(id: String): List<Source> = db.rawQuery(
         "SELECT url, feed, lang, quality FROM stream WHERE id=? ORDER BY rank",
         arrayOf(id)
     ).use { cursor ->

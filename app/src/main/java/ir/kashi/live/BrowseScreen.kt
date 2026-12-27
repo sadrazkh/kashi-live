@@ -365,7 +365,7 @@ internal class BrowseScreen(
         cards.forEach { it.display(rows,now) }
     }
 
-    fun availability(recent:Set<String>) { cards.forEach { it.availability(recent) } }
+    fun availability(data:Map<String,Pair<Int,Long>>) { cards.forEach { it.availability(data) } }
 
     fun focusFooter(country: Boolean) {
         (if (country) countries else settings).requestFocus()
@@ -408,6 +408,7 @@ internal class BrowseScreen(
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         val number = ui.label("",13,true,MUTED).apply { gravity = Gravity.CENTER }
+        private val paths = ui.label("",11,true,GREEN).apply { gravity = Gravity.CENTER; visibility = View.GONE }
         private val mark = ui.label("★", 17, color = GOLD).apply { gravity = Gravity.CENTER }
         val tile = ui.line().apply {
             id = View.generateViewId()
@@ -428,6 +429,7 @@ internal class BrowseScreen(
             put(ui.line(true).apply {
                 gravity = Gravity.CENTER
                 put(number,FILL,d(22))
+                put(paths,FILL,d(18))
                 put(mark,FILL,d(22))
             },d(38),FILL,gap=d(3))
             onFocusChangeListener = View.OnFocusChangeListener { v, focused ->
@@ -443,17 +445,22 @@ internal class BrowseScreen(
             info.setTextColor(if (focused) DARK else MUTED)
             upcoming.setTextColor(if (focused) DARK else GREEN)
             progress.progressTintList = android.content.res.ColorStateList.valueOf(if(focused) DARK else GOLD)
+            paths.setTextColor(if (focused) DARK else GREEN)
             number.setTextColor(if (focused) DARK else MUTED)
             mark.setTextColor(if (focused) DARK else GOLD)
         }
 
         fun clear() { logos?.unbind(image) }
 
-        fun availability(recent:Set<String>) {
-            number.text = number.text.toString().removePrefix("✓")
-            if (tile.visibility != View.VISIBLE || idOnCard !in recent) return
-            number.text = "✓" + number.text
-            tile.contentDescription = tile.contentDescription.toString()+"، پخش موفق اخیر"
+        fun availability(data:Map<String,Pair<Int,Long>>) {
+            if (tile.visibility != View.VISIBLE) return
+            val (count,success) = data[idOnCard] ?: (0 to 0L)
+            number.text = (if (success > 0) "✓" else "") + number.text.toString().removePrefix("✓")
+            paths.text = "$count منبع".faDigits()
+            paths.visibility = if (count > 1) View.VISIBLE else View.GONE
+            val detail = listOfNotNull(paths.text.takeIf { count > 1 },
+                if (success > 0) "پخش موفق اخیر" else null).joinToString("، ")
+            if (detail.isNotEmpty()) tile.contentDescription = tile.contentDescription.toString()+"، "+detail
         }
 
         fun display(rows: Map<String,List<Programme>>, now: Long) {
@@ -471,6 +478,7 @@ internal class BrowseScreen(
 
         fun bind(c: Channel, favorite: Boolean) {
             idOnCard = c.id
+            paths.visibility = View.GONE
             progress.visibility = View.GONE
             upcoming.visibility = View.GONE
             title.text = c.fa.ifBlank { c.name }

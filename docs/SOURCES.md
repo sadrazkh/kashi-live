@@ -9,7 +9,7 @@ A fresh channel request first applies [link updates](REFRESH.md) and the request
 - The local ordering favors faster startup, fewer mid-stream buffering events and less total buffering on the last sustained attempt. One point accrues per 100 ms of startup (up to 12 seconds), per 100 ms of rebuffering (up to 24 seconds) and 50 per interruption (up to eight). Each point reduces ranking by the equivalent of ten minutes of age. The deduction is only for sorting. No penalty changes the 24-hour expiry.
 - An HTTP status error, invalid HTTP content type or malformed or unsupported manifest lowers priority for five minutes. Sources stay selectable. Unknown sources keep catalog order ahead of cooling sources.
 - Offline detection, transport errors, timeouts, live-window drift, decoder errors, pausing, switching and closing do not penalize an endpoint. A clock rollback invalidates future timestamps for ranking.
-- Learning takes effect on the next channel request. Recovery still has one shared 12-second budget per outage, at most one quick retry and up to two alternatives in the same edition and language. Real network conditions and provider restrictions can still prevent playback.
+- Learning takes effect on the next channel request. Recovery still has one shared 12-second budget per outage, at most one quick retry and up to four alternatives in the same edition and language. Real network conditions and provider restrictions can still prevent playback.
 
 ## Playback controls and recovery
 
@@ -18,6 +18,12 @@ A visible surface with selected video and a rendered frame is sampled every two 
 On video rebuffering, a temporary quality ceiling one step below the current resolution or selected cap is requested. The visible user's preference remains saved. The ceiling resets after 30 seconds of sustained playback with frame progress, on an explicit quality selection, manual retry or channel change. A fixed rendition can exceed the cap. Automatic failover retains the reduced cap. The reported dimensions come from Media3's video size event.
 
 The visible engine retains a single player and uses the device profile's buffer byte target. Platform decoder and other app allocations are separate. For a device check, observe actual resolution during a bandwidth drop and recovery, pause longer than ten seconds, leave the app during playback and verify that no unwanted reconnect occurs.
+
+## Preferred source and local failure reports
+
+The source picker shows the active index, source count and last qualifying success time for the active URL. The time is local and expires after 24 hours. **اولویت دادن** saves the active choice for a matching language and edition. **لغو اولویت** restores learned ranking. A failed URL loses priority during its cooldown even if pinned.
+
+**گزارش خرابی** removes the active source's pin and gives it a five-minute cooldown. The player attempts another source of the same edition and language where possible. There is no external report. With history off a manual switch can still occur, but pins and outcomes are disabled. A separate private preference file holds at most 96 channel and source fingerprint pairs. Clearing or disabling history removes these pairs.
 
 ## Local privacy and limits
 

@@ -58,6 +58,14 @@ class PublisherTest(unittest.TestCase):
             self.assertFalse((root / "next").exists())
             self.assertEqual(prior, (root / "current/manifest.json").read_bytes())
 
+    def test_sources_fill_gaps_but_never_overwrite_higher_priority(self):
+        other = VALID.replace(b"News", b"Other")
+        later = other.replace(b"071130", b"071200").replace(b"stop=\"202606071200", b"stop=\"202606071230")
+        merged = ET.fromstring(feed.combine([b"<tv/>", VALID, other, later], {"IRIB1.ir"}, NOW))
+        self.assertEqual([item.findtext("title") for item in merged], ["News", "Other"])
+        with self.assertRaises(ValueError):
+            feed.combine([b"<tv/>", b"invalid"], {"IRIB1.ir"}, NOW)
+
     def test_bad_feeds_are_rejected(self):
         for data in [b'<!DOCTYPE tv [<!ENTITY x "title">]><tv/>', b"<tv/>", b"<tv>", b"\x1f\x8b"]:
             with self.assertRaises((ValueError, ET.ParseError, EOFError, OSError)):

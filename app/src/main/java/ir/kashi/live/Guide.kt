@@ -43,18 +43,23 @@ internal data class Programme(val title: String, val start: Long, val end: Long)
 /** All file access belongs on a worker. An import never holds the catalog open during parsing. */
 internal class Guide(context: Context, private val region: String? = null) {
     private val app = context.applicationContext
-    init { require(region == null || region == "persiana" || Regex("[a-z]{2}").matches(region)) }
+    init { require(region == null || region in setOf("persiana","domestic","satellite") || Regex("[a-z]{2}").matches(region)) }
     private val file get() = File(app.noBackupFilesDir, if (region == null) "guide-v1.db" else "auto-guide-$region.db")
 
     fun installed(): Boolean = file.isFile
     fun available() = installed() || autoFiles(app).isNotEmpty()
+    fun updatedAt() = maxOf(file.lastModified(),autoFiles(app).firstOrNull()?.lastModified() ?: 0L)
 
     fun clear() {
         synchronized(writer) { Files.deleteIfExists(file.toPath()) }
     }
 
     private fun readAll(read: (SQLiteDatabase) -> Boolean) {
-        val extra = autoFiles(app).sortedBy { if (it.name in setOf("auto-guide-ii.db","auto-guide-persiana.db")) 0 else 1 }
+        val extra = autoFiles(app).sortedBy { when (it.name) {
+            "auto-guide-ii.db","auto-guide-persiana.db","auto-guide-domestic.db" -> 0
+            "auto-guide-satellite.db","auto-guide-rb.db" -> 1
+            else -> 2
+        } }
         for (source in (listOf(file) + extra).distinct()) {
             if (!source.isFile) continue
             val done = runCatching {
@@ -102,6 +107,49 @@ internal class Guide(context: Context, private val region: String? = null) {
             if (first.none { it.start < item.end && item.start < it.end }) accepted.add(item)
         }
         return accepted.sortedBy { it.start }.take(size)
+    }
+
+    // The station list should not disappear behind hundreds of short programmes on a single channel.
+    fun stations(now:Long):List<String> {
+        val found = linkedMapOf<String,Long>()
+        readAll { db ->
+            db.rawQuery("SELECT id,min(start) FROM guide WHERE stop>? GROUP BY id ORDER BY 2,id LIMIT 2048",
+                arrayOf(now.toString())).use { rows ->
+                while (rows.moveToNext()) {
+                    val id = rows.getString(0)
+                    found[id] = minOf(found[id] ?: Long.MAX_VALUE,rows.getLong(1))
+                }
+            }
+            false
+        }
+        return found.keys.sortedBy { found[it] }
+    }
+
+    fun picks(mode:GuideMode, intent:ProgrammeQuery, now:Long, keys:Set<String>? = null):Map<String,List<Programme>> {
+        val until = mode.until(now)
+        val results = linkedMapOf<String,MutableList<Programme>>()
+        val limit = if (mode == GuideMode.FILMS) now - 10*60_000 else now - 24*HOUR_MS
+        readAll { db ->
+            db.rawQuery("""SELECT id,title,start,stop FROM guide WHERE stop>? AND start>=? AND start<?
+                ORDER BY start,id LIMIT 8192""",arrayOf(now.toString(),limit.toString(),until.toString())).use { rows ->
+                while (rows.moveToNext()) {
+                    val id = rows.getString(0)
+                    if (keys != null && id !in keys) continue
+                    val existing = results[id]
+                    if (existing == null && results.size >= 512) continue
+                    val event = Programme(rows.getString(1),rows.getLong(2),rows.getLong(3))
+                    if (!mode.accept(event,now) || (intent.terms.isNotEmpty() || intent.liveOnly) && !intent.matches(event,now)) continue
+                    val entries = results.getOrPut(id) { mutableListOf() }
+                    if (entries.none { event.start < it.end && event.end > it.start }) {
+                        entries.add(event)
+                        entries.sortBy { it.start }
+                        if (entries.size > 3) entries.removeAt(3)
+                    }
+                }
+            }
+            false
+        }
+        return results.entries.sortedBy { it.value.first().start }.associate { it.key to it.value }
     }
 
     fun discover(intent: ProgrammeQuery, now:Long):List<Pair<String,Programme>> {
@@ -168,6 +216,8 @@ internal class Guide(context: Context, private val region: String? = null) {
                 SQLiteDatabase.openOrCreateDatabase(tmp, null).use { db ->
                     db.disableWriteAheadLogging()
                     db.execSQL("CREATE TABLE guide(id TEXT, start INTEGER, stop INTEGER, title TEXT, PRIMARY KEY(id,start)) WITHOUT ROWID")
+                    val retain = region in setOf("rb","domestic","satellite","persiana") && file.isFile
+                    if (retain) db.execSQL("ATTACH DATABASE ? AS previous",arrayOf(file.absolutePath))
                     db.beginTransaction()
                     try {
                         db.compileStatement("INSERT OR IGNORE INTO guide VALUES(?,?,?,?)").use { statement ->
@@ -189,6 +239,16 @@ internal class Guide(context: Context, private val region: String? = null) {
                         }
                         val size = db.compileStatement("SELECT count(*) FROM guide").use { it.simpleQueryForLong().toInt() }
                         require(size > 0)
+                        // Preserve gaps in partial day feeds. No expired or conflicting row may return.
+                        if (retain && size < 50_000) {
+                            checkActive()
+                            db.execSQL("""INSERT OR IGNORE INTO main.guide(id,start,stop,title)
+                                SELECT old.id, old.start, old.stop, old.title FROM previous.guide old
+                                WHERE old.stop>? AND old.start<? AND NOT EXISTS (
+                                    SELECT 1 FROM main.guide fresh WHERE fresh.id=old.id
+                                    AND fresh.start < old.stop AND fresh.stop > old.start)
+                                ORDER BY old.start LIMIT ?""",arrayOf(now,horizon,50_000L-size))
+                        }
                         db.setTransactionSuccessful()
                         size
                     } finally {
@@ -203,9 +263,9 @@ internal class Guide(context: Context, private val region: String? = null) {
                 require(tmp.length() <= budget)
                 var bytes = tmp.length()
                 var files = 1
-                val keep = autoFiles(app).filter { it != file }.sortedByDescending { it.name in setOf("auto-guide-fa.db","auto-guide-ii.db","auto-guide-persiana.db","auto-guide-rb.db") }
+                val keep = autoFiles(app).filter { it != file }.sortedByDescending { it.name in setOf("auto-guide-fa.db","auto-guide-ii.db","auto-guide-persiana.db","auto-guide-rb.db","auto-guide-domestic.db","auto-guide-satellite.db") }
                 for (other in keep) {
-                    if (files >= 7 || bytes + other.length() > budget || now - other.lastModified() > 96*HOUR_MS)
+                    if (files >= 9 || bytes + other.length() > budget || now - other.lastModified() > 96*HOUR_MS)
                         expired.add(other)
                     else {
                         bytes += other.length()
@@ -260,7 +320,9 @@ private class GuideChannels(context: Context, checkActive: () -> Unit, private v
 
     init {
         Playlist(context).collectGuideIds(ids)
-        if (region == "rb") {
+        if (region in setOf("domestic","satellite","persiana","ii")) {
+            Catalog(context).use { catalog -> ids.addAll(catalog.guideKeys()) }
+        } else if (region == "rb") {
             mapped.putAll(RadioTelevision.ids(context))
         } else Catalog(context).use { catalog ->
             for (offset in 0 until catalog.count() step 256) {

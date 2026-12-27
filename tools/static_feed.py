@@ -85,6 +85,32 @@ def trim(xml, ids, now):
     return ET.tostring(out, encoding="utf-8", xml_declaration=True)
 
 
+def combine(payloads, ids, now):
+    """Give earlier sources priority, with no overlapping events from lower ranked feeds."""
+    import bisect
+    merged = ET.Element("tv")
+    intervals = {}
+    for data in payloads:
+        try:
+            tree = ET.fromstring(trim(data, ids, now))
+        except (ValueError, ET.ParseError, EOFError, OSError):
+            continue
+        for item in sorted(tree, key=lambda row: row.get("start")):
+            channel = item.get("channel")
+            start, stop = item.get("start"), item.get("stop")
+            times = intervals.setdefault(channel, [])
+            pos = bisect.bisect_left(times, (start,))
+            if (pos and times[pos-1][1] > start) or (pos < len(times) and times[pos][0] < stop):
+                continue
+            times.insert(pos, (start, stop))
+            merged.append(item)
+            ensure(len(merged) <= 50000, "Too many merged shows")
+    ensure(len(merged), "No usable schedules")
+    raw = ET.tostring(merged, encoding="utf-8", xml_declaration=True)
+    ensure(len(raw) <= XML_MAX, "Merged schedule exceeds Android limit")
+    return raw
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args):
         return None
@@ -182,8 +208,20 @@ def build(dest, now, metadata=None, guides=None, online=False):
                 ensure(regions, "Empty guide input directory")
         for region, source in regions.items():
             ensure(re.fullmatch("[a-z]{2}", region) and region != "ir", "Use fa for IR and lowercase ISO2 elsewhere")
-            xml = fetch(source, XML_MAX) if online else source.read_bytes()
-            emit(f"epg/{region}.xml.gz", trim(xml, ids, now), XML_MAX)
+            feeds = source if isinstance(source, list) else [source]
+            ensure(1 <= len(feeds) <= 6, "Expected one to six schedules per region")
+
+            def payloads():
+                for item in feeds:
+                    if online:
+                        ensure(isinstance(item, str), "Expected a schedule URL")
+                        try:
+                            yield fetch(item, XML_MAX)
+                        except OSError:
+                            print(f"Unavailable schedule in {region}", file=sys.stderr)
+                    else:
+                        yield item.read_bytes()
+            emit(f"epg/{region}.xml.gz", combine(payloads(), ids, now), 4 * 1024 * 1024)
         data = json.dumps(manifest, sort_keys=True, indent=2) + "\n"
         ensure(len(data) <= 16384, "Manifest exceeds limit")
         (site / "manifest.json").write_text(data, encoding="ascii", newline="\n")

@@ -23,6 +23,29 @@ internal class TimelinePanel(
     dismiss: () -> Unit
 ): Panel {
     var keyboard: ((EditText) -> Unit)? = null
+    var mode = GuideMode.ALL
+        private set
+    private val updated = ui.label("",12,color=MUTED).apply { gravity = Gravity.CENTER }
+    fun freshness(stamp:Long) {
+        val age = (System.currentTimeMillis()-stamp).coerceAtLeast(0)/60_000
+        updated.text = when {
+            stamp == 0L -> "بدون جدول ذخیره‌شده"
+            age < 1 -> "به‌روزرسانی همین حالا"
+            age < 60 -> "دریافت  $age دقیقه پیش"
+            age < 1440 -> "دریافت  ${age/60} ساعت پیش"
+            else -> "دریافت  ${age/1440} روز پیش"
+        }.faDigits()
+    }
+    private val modes: List<TextView> = GuideMode.entries.map { option ->
+        ui.action(option.label,14) { select(option) }
+    }
+    private fun select(option:GuideMode) {
+        mode = option
+        modes.forEachIndexed { i,key -> ui.style(key,i == mode.ordinal) }
+        if (mode == GuideMode.SAVED) { onlyFavorites = true; styleSaved() }
+        shift(0)
+    }
+
     private var page = 0
     private var hour = 0
     private var rows = emptyList<Pair<Channel,List<Programme>>>()
@@ -50,12 +73,12 @@ internal class TimelinePanel(
     private val savedOnly: TextView = ui.action("علاقه‌ها",14) {
         onlyFavorites = !onlyFavorites
         styleSaved()
-        shift(0)
+        if (mode == GuideMode.SAVED) select(GuideMode.ALL) else shift(0)
     }
     private fun styleSaved() = ui.style(savedOnly,onlyFavorites)
     private val earlier = ui.action("یک ساعت قبل") { shift(hour-1) }
     private val later = ui.action("یک ساعت بعد") { shift(hour+1) }
-    private val now = ui.action("اکنون") { shift(0) }
+    private val now = ui.action("اکنون") { select(GuideMode.ALL) }
     private val search = EditText(ui.activity).apply {
         setSingleLine()
         filters = arrayOf(InputFilter.LengthFilter(90))
@@ -125,6 +148,13 @@ internal class TimelinePanel(
             put(savedOnly,ui.d(100),FILL)
             put(fetch,ui.d(102),FILL,gap=ui.d(9))
         },FILL,ui.d(39),gap=ui.d(13))
+        put(ui.line().apply {
+            modes.forEachIndexed { i,key ->
+                ui.style(key,i == mode.ordinal)
+                put(key,ui.d(if (i < 3) 82 else 134),FILL,gap=if (i==0) 0 else ui.d(6))
+            }
+            put(updated,0,FILL,1f,gap=ui.d(8))
+        },FILL,ui.d(33),gap=ui.d(8))
         for (row in buttons) put(ui.line().apply {
             row.forEachIndexed { col, button ->
                 button.visibility = View.INVISIBLE
@@ -149,8 +179,17 @@ internal class TimelinePanel(
         focusResults = results && waiting
         if (!results || waiting || rows.isEmpty()) search.requestFocus() else buttons.first().first().requestFocus()
     }
+    private fun hours():Int {
+        val now = System.currentTimeMillis()
+        return when(mode) {
+            GuideMode.TODAY -> ((GuideMode.TODAY.until(now)-now-1)/HOUR_MS).toInt().coerceAtLeast(0)
+            GuideMode.TOMORROW -> ((GuideMode.TOMORROW.until(now)-GuideMode.TODAY.until(now))/HOUR_MS).toInt()-1
+            GuideMode.ALL -> maxHour
+            else -> 0
+        }
+    }
     private fun shift(to:Int) {
-        hour = to.coerceIn(0,maxHour)
+        hour = to.coerceIn(0,hours())
         page = 0
         reload()
     }
@@ -159,12 +198,17 @@ internal class TimelinePanel(
         key.isEnabled = active
         key.alpha = if(active) 1f else .4f
     }
-    private fun start() = System.currentTimeMillis() + hour * 3_600_000L
+    private fun start():Long {
+        val now = System.currentTimeMillis()
+        return (if (mode == GuideMode.TOMORROW) GuideMode.TODAY.until(now) else now) + hour * HOUR_MS
+    }
     fun reload() {
         waiting = true
         status.text = "در حال خواندن جدول…"
         enable(earlier,hour>0)
-        enable(later,hour<maxHour)
+        val limit = hours()
+        hour = hour.coerceAtMost(limit)
+        enable(later,hour<limit)
         enable(previous,false)
         enable(next,false)
         load(search.text.toString().trim(),page,start())
@@ -179,6 +223,7 @@ internal class TimelinePanel(
         status.text = when {
             rows.isEmpty() && onlyFavorites -> "برنامه‌ای در علاقه‌ها پیدا نشد"
             rows.isEmpty() -> if (search.length() == 0) "جدول خالی است. تازه‌سازی یا ورود فایل از تنظیمات" else "برنامه‌ای با این نام پیدا نشد"
+            mode != GuideMode.ALL -> mode.label + "   ·   " + at
             hour == 0 -> "از اکنون   ·   $at"
             else -> "از $at"
         }
@@ -210,7 +255,9 @@ internal class TimelinePanel(
     }
     override fun back():Boolean {
         if (search.length()>0) { search.text.clear(); search.requestFocus() }
-        else if (hour!=0 || page!=0) shift(0) else return false
+        else if (hour!=0 || page!=0) shift(0)
+        else if (mode != GuideMode.ALL || onlyFavorites) { onlyFavorites=false; styleSaved(); select(GuideMode.ALL) }
+        else return false
         return true
     }
 }

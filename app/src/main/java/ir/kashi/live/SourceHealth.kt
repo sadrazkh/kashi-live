@@ -9,11 +9,16 @@ import kotlin.math.abs
 /** The catalog worker reads a snapshot. Only the visible player and settings write on main. */
 internal class SourceHealth(context: Context, private val now: () -> Long = System::currentTimeMillis) {
     private val prefs = context.getSharedPreferences("source_health", Context.MODE_PRIVATE)
+    private val pins = context.getSharedPreferences("preferred_sources", Context.MODE_PRIVATE)
     private val library = context.getSharedPreferences("library", Context.MODE_PRIVATE)
     private val enabled get() = library.getBoolean("remember", true)
 
     private fun key(source: Source): String {
         val identity = source.lang + "\u0000" + source.feed + "\u0000" + source.url
+        return digest(identity)
+    }
+
+    private fun digest(identity:String):String {
         val digest = MessageDigest.getInstance("SHA-256").digest(identity.toByteArray())
         return Base64.encodeToString(digest, 0, 16, Base64.NO_WRAP or Base64.NO_PADDING)
     }
@@ -41,25 +46,53 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
     }
 
     /** Rank before binding the source picker. Never reorder an explicit choice or an active retry. */
-    fun order(input: List<Source>): List<Source> {
+    fun order(input: List<Source>, channel: String = ""): List<Source> {
         if (input.size < 2 || !enabled) return input
         val first = input.first()
         val slots = input.indices.filter { input[it].feed == first.feed && input[it].lang == first.lang }
         if (slots.size < 2) return input
         val state = prefs.all
-        if (state.isEmpty()) return input
+        val pin = if (channel.isBlank()) null else pins.getString(digest(channel),null)
+        if (state.isEmpty() && pin == null) return input
         val time = now()
-        val ranked = slots.map { input[it] to rank(state[key(input[it])], time) }
+        val ranked = slots.map {
+            val id = key(input[it])
+            val value = rank(state[id],time)
+            input[it] to if (value >= 0 && id == pin) Long.MAX_VALUE else value
+        }
             .sortedByDescending { it.second }
         return input.toMutableList().apply {
             slots.forEachIndexed { i, index -> this[index] = ranked[i].first }
         }
     }
 
-    fun recentSuccess(sources: List<Source>): Boolean {
+    fun preferred(channel:String, source:Source) =
+        enabled && pins.getString(digest(channel),null) == key(source)
+
+    fun togglePin(channel:String, source:Source):Boolean {
         if (!enabled) return false
+        val name = digest(channel)
+        val edit = pins.edit()
+        if (preferred(channel,source)) edit.remove(name)
+        else {
+            if (!pins.contains(name) && pins.all.size >= CAPACITY) edit.remove(pins.all.keys.first())
+            edit.putString(name,key(source))
+        }
+        edit.apply()
+        return true
+    }
+
+    fun report(channel:String, source:Source) {
+        if (preferred(channel,source)) pins.edit().remove(digest(channel)).apply()
+        record(source,false)
+    }
+
+    fun recentSuccess(sources: List<Source>) = lastSuccess(sources) > 0
+
+    fun lastSuccess(sources: List<Source>):Long {
+        if (!enabled) return 0
         val time = now()
-        return sources.any { score(prefs.getLong(key(it),0), time) > 0 }
+        return sources.maxOfOrNull { score(prefs.getLong(key(it),0), time) }?.coerceAtLeast(0) ?: 0L
     }
 
     fun stable(source: Source, startupMs: Long = 0, stalls: Int = 0, bufferingMs: Long = 0) {
@@ -97,7 +130,10 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
         edit.putLong(id, if (success) MARK + (time shl 10) + cost else -time).apply()
     }
 
-    fun clear() = prefs.edit().clear().apply()
+    fun clear() {
+        prefs.edit().clear().apply()
+        pins.edit().clear().apply()
+    }
 
     private companion object {
         const val CAPACITY = 96

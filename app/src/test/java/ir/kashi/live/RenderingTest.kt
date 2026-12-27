@@ -43,11 +43,13 @@ class RenderingTest {
                     }
                 }
                 browse.programmes(list.associate { (c,p) -> c.id to p },at)
+                browse.availability(channels.associate { c -> c.id to (it.sources(c.id).size to if (c == channels[2]) at else 0L) })
                 browse.focusCard(2)
                 render(frame,"now")
                 val grid = TimelinePanel(ui,{_,_,_->},{},{_,_->},{})
                 frame.addView(grid.view,FILL,FILL)
                 grid.focus()
+                grid.freshness(at)
                 grid.render(list,true)
                 grid.returnToSearch(true)
                 render(frame,"timeline")
@@ -104,6 +106,39 @@ class RenderingTest {
                 .mapIndexed { i, title -> Programme(title, start+i*1800000L, start+(i+1)*1800000L) },true,now)
             guide.focus()
             render(frame,"schedule")
+            frame.removeAllViews()
+            val player = PlayerScreen(ui,{},{},{false},{false},{})
+            player.engineFactory = { _,status,playing ->
+                object:LiveEngine {
+                    override var activeSource:Source? = null
+                    override val resolution = "1280 × 720"
+                    override fun start(name:String,sources:List<Source>) {
+                        activeSource = sources.first()
+                        playing(true)
+                        status("")
+                    }
+                    override fun toggle() {}
+                    override fun retry() {}
+                    override fun close() {}
+                }
+            }
+            frame.addView(player.view,FILL,FILL)
+            Catalog(activity).use { db ->
+                val station = requireNotNull(db.channel("IRIB3.ir"))
+                player.show(station,db.sources(station.id),3)
+                val at = System.currentTimeMillis()
+                player.details(station.id,listOf(Programme("فوتبال زنده",at-600000,at+1200000),Programme("اخبار ورزشی",at+1200000,at+3000000)))
+            }
+            player.key(android.view.KeyEvent(0,android.view.KeyEvent.KEYCODE_DPAD_LEFT))
+            fun action(root: View): View? {
+                if (root is android.widget.TextView && root.text=="منبع پخش") return root
+                if (root is android.view.ViewGroup) for (i in 0 until root.childCount)
+                    action(root.getChildAt(i))?.let { return it }
+                return null
+            }
+            requireNotNull(action(player.view)).performClick()
+            render(frame,"sources")
+            player.close()
         } finally {
             controller.pause().stop().destroy()
         }
@@ -120,7 +155,7 @@ class RenderingTest {
         val file = File("build/screenshots/$name.png")
         file.parentFile!!.mkdirs()
         file.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,it)) }
-        assertTrue("Missing rendered labels on $name", file.length() > if(name=="quick-list") 12000 else 25000)
+        assertTrue("Missing rendered labels on $name", file.length() > if(name=="quick-list" || name=="sources") 12000 else 25000)
         bitmap.recycle()
     }
 }

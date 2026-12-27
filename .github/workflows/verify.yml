@@ -16,6 +16,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Check catalog and fixtures
         run: python3 -B tools/test_catalog.py -v
+      - name: Verify backup selection and static guide merging
+        run: |
+          python3 -B tools/test_backups.py -v
+          python3 -B tools/test_static_feed.py -v
       - name: Check behavior and shrink the preview
         run: ./gradlew testDebugUnitTest assemblePreview --stacktrace
       - name: Save test reports and TV renders

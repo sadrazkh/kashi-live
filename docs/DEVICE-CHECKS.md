@@ -1,5 +1,13 @@
 # Kashi Live device checks
 
+## Version 0.6 acceptance checks
+
+1. Upgrade from 0.5.0 with saved favorites. Confirm the new source counts, numbers and Kashi accessibility controls.
+2. In the timeline, move between today and tomorrow near midnight, filter upcoming favorites, then test a dated sports listing and a reminder. Check the box clock and time zone.
+3. Confirm a preferred source survives leaving and reopening a station. Report a broken choice, verify same-edition recovery and test the cooldown after five minutes. Clear history and repeat with history disabled.
+4. Compare primary and alternate playback inside the target region. Several hosts can use one upstream. Record first frame, sustained audio and video, decoded size and actual failover separately.
+5. On a low-memory box, start a stream while guides download, then leave the app. Verify cancellation and measure decoder memory, peak process memory, transfer size and stability during a four-hour run.
+
 ## Version 0.5 acceptance checks
 
 1. Verify the profile in Settings. Measure cold start, process memory, search latency and time to first frame on a low-memory box.
