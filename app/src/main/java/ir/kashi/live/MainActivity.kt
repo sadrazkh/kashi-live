@@ -152,6 +152,7 @@ class MainActivity : Activity() {
             group = 0
             filter = it
             request(0)
+            if (it == "tur") syncData()
         }, onPage = { direction -> movePage(direction) },
             onPlay = { index -> activate(index) }, onKeyboard = { openKeyboard() },
             onTimeline = ::openTimeline, onGroup = {
@@ -196,8 +197,9 @@ class MainActivity : Activity() {
 
     private val reminders by lazy { Reminders(applicationContext) }
     private var sync: AtomicBoolean? = null
-    private var timelineRevision = 0
+    @Volatile private var timelineRevision = 0
     private var guidePage = emptyList<Channel>()
+    private var airIds = emptyList<String>()
     private val tick = object : Runnable {
         override fun run() {
             if (!started) return
@@ -205,44 +207,111 @@ class MainActivity : Activity() {
             if (player == null && keyboard == null) {
                 if (panel == null) fillCards()
                 (panel as? TimelinePanel)?.reload()
+                adoptMirror()
                 syncData()
             }
             main.postDelayed(this,30_000)
         }
     }
 
-    private fun syncData() {
-        if (!library.auto || !started || sync != null || player != null || updating != null) return
-        val region = when {
-            filter.startsWith("country:") -> filter.substringAfter(':').lowercase()
-            filter == "tur" -> "tr"
-            else -> "fa"
+    private val mirror by lazy { getString(R.string.mirror_url).takeIf { it.startsWith("https://") } }
+    private val checked = mutableMapOf<String,Long>()
+    private var mirrorPending = false
+    private var regionQueued = false
+    private val syncRegion get() = when {
+        filter.startsWith("country:") -> filter.substringAfter(':').lowercase()
+        filter == "tur" -> "tr"
+        else -> "fa"
+    }
+
+    private fun syncData(force: Boolean = false) {
+        if ((!force && !library.auto) || !started || player != null || pendingPlay || updating != null ||
+            panel is SettingsPanel || importing != null) return
+        val region = syncRegion
+        if (sync != null) {
+            regionQueued = true
+            (panel as? TimelinePanel)?.checking(true)
+            return
         }
+        if (!force && SystemClock.elapsedRealtime() < (checked[region] ?: 0L)) return
         val stop = AtomicBoolean()
         sync = stop
         val app = applicationContext
-        val mirror = getString(R.string.mirror_url).takeIf { it.startsWith("https://") }
         val artwork = library.logos
+        val remote = mirror
+        (panel as? TimelinePanel)?.checking(true)
+        val linkCheck = !force && remote == null && !getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered
         kotlin.concurrent.thread(name="live-data",isDaemon=true) {
-            val auto = AutoGuide(app,mirror)
+            val auto = AutoGuide(app,remote)
             val result = runCatching {
-                val first = auto.refresh("fa",cancelled=stop::get)
-                val other = if (region !in listOf("fa","ir")) auto.refresh(region,cancelled=stop::get) else 0
-                first > 0 || other > 0
-            }.getOrDefault(false)
-            val changed = if (mirror != null && !stop.get()) runCatching {
-                StaticData(app,mirror).refresh(artwork,stop::get)
-            }.getOrDefault(false) else false
+                val first = auto.refresh("fa",force,stop::get)
+                val direct = if (!stop.get()) BroadcasterGuide.update(app,force,stop::get) else 0
+                val other = if (region !in listOf("fa","ir")) auto.refresh(region,force,stop::get) else 0
+                when {
+                    direct > 0 || first > 0 || other > 0 -> first.coerceAtLeast(0)+other.coerceAtLeast(0)+direct
+                    first < 0 || other < 0 -> -1
+                    else -> 0
+                }
+            }.getOrDefault(-1)
             main.post {
                 if (isDestroyed) return@post
+                (panel as? TimelinePanel)?.checking(false)
+                if (!stop.get()) {
+                    checked[region] = SystemClock.elapsedRealtime() + 15 * 60_000L
+                    if (result > 0 && started) {
+                        fillCards()
+                        (panel as? TimelinePanel)?.reload()
+                    }
+                    if (force && panel is TimelinePanel && started) {
+                        val note = if (result > 0) "$result برنامه دریافت شد".faDigits()
+                            else "جدول تازه دریافت نشد. اطلاعات قبلی حفظ شد."
+                        Toast.makeText(this,note,Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            val changed = if (!force && remote != null && !stop.get()) runCatching {
+                StaticData(app,remote).refresh(artwork,stop::get)
+            }.getOrNull() else null
+            val linksChanged = linkCheck && !stop.get() && runCatching {
+                Refresh(app).use { it.automatic(stop::get) }
+            }.getOrDefault(false)
+            main.post {
+                if (isDestroyed || worker.isShutdown) return@post
                 sync = null
-                if (changed) logos.reload()
-                if (result && started) {
-                    fillCards()
-                    (panel as? TimelinePanel)?.reload()
+                if (changed?.artwork == true) logos.reload()
+                if (changed?.catalog == true) mirrorPending = true
+                if (linksChanged) reloadLinks()
+                adoptMirror()
+                if (regionQueued) {
+                    regionQueued = false
+                    (panel as? TimelinePanel)?.checking(false)
+                    syncData()
                 }
             }
         }
+    }
+
+    private fun reloadLinks() {
+        worker.execute {
+            links?.close()
+            links = Refresh(applicationContext)
+            val time = links!!.updatedAt()
+            main.post { lastUpdate = time }
+        }
+    }
+
+    // Reopen only on an idle grid so a selection cannot switch channels under a user's finger.
+    private fun adoptMirror() {
+        if (!mirrorPending || !started || panel != null || player != null || resultPending ||
+            pendingPlay || keyboard != null || worker.isShutdown) return
+        mirrorPending = false
+        worker.execute {
+            database?.close()
+            database = null
+            links?.close()
+            links = null
+        }
+        request(page)
     }
 
     private fun fillCards() {
@@ -267,13 +336,15 @@ class MainActivity : Activity() {
                 closePanel()
                 home.input.text.clear()
                 filter = "air"
-                selectionIds = guidePage.map { it.id }
+                airIds = guidePage.map { it.id }
+                selectionIds = airIds
                 request(0,play=index)
             }
         },{ c,p ->
             Toast.makeText(this,reminders.toggle(c,p),Toast.LENGTH_SHORT).show()
         },::closePanel)
         timeline.keyboard = ::openKeyboard
+        timeline.refresh = { syncData(force=true) }
         openPanel(timeline)
         syncData()
     }
@@ -283,6 +354,7 @@ class MainActivity : Activity() {
         val token = ++timelineRevision
         val favored = library.favorites.toSet()
         worker.execute {
+            if (token != timelineRevision) return@execute
             val data = runCatching {
                 val db = database ?: return@runCatching emptyList()
                 val matches = guide.search(query,256,time).groupBy({ it.first },{ it.second })
@@ -303,7 +375,7 @@ class MainActivity : Activity() {
     }
 
     private fun personalIds() = when (filter) {
-        "air" -> guidePage.map { it.id }
+        "air" -> airIds
         "favorites" -> library.members(group)
         "recent" -> library.recent.toList()
         else -> null
@@ -633,6 +705,7 @@ class MainActivity : Activity() {
 
     private fun closePanel() {
         val old = panel ?: return
+        if (old is TimelinePanel) timelineRevision++
         if (old is FavoritePanel) home.doneEditing()
         updating?.set(true)
         panel = null
@@ -642,8 +715,13 @@ class MainActivity : Activity() {
             home.focusCard(selected)
             request(page,focus=selected)
         } else if (old is TimelinePanel) home.focusTimeline() else home.focusFooter(old is CountryPanel)
-        if (old is SettingsPanel) logos.enabled = library.logos
+        if (old is SettingsPanel) {
+            logos.enabled = library.logos
+            checked.clear()
+            syncData()
+        }
         if (started) logos.resume()
+        if (old !is SettingsPanel) fillCards()
         if (old is SettingsPanel) {
             request(if (filter == "mine" || personalIds() != null) 0 else page)
         }
@@ -679,6 +757,7 @@ class MainActivity : Activity() {
             settings.showState(true,lastUpdate,"در حال لغو…")
             return
         }
+        sync?.set(true)
         val stop = AtomicBoolean(false)
         updating = stop
         settings.showState(true,lastUpdate)
@@ -687,7 +766,11 @@ class MainActivity : Activity() {
         kotlin.concurrent.thread(name = "catalog-update", isDaemon = true) {
             val result = runCatching {
                 Refresh(app).use {
-                    if (reset) { it.reset(); 0 } else it.update(stop::get)
+                    if (reset) {
+                        it.reset()
+                        StaticData.reset(app)
+                        0
+                    } else it.update(stop::get)
                 }
             }
             main.post {
@@ -700,6 +783,11 @@ class MainActivity : Activity() {
                         if (isDestroyed) return@completed
                         updating = null
                         lastUpdate = time
+                        if (reset && result.isSuccess) {
+                            mirrorPending = true
+                            logos.reload()
+                            adoptMirror()
+                        }
                         val message = when {
                             result.isSuccess && reset -> "نسخهٔ اولیه بازگردانده شد"
                             result.isSuccess -> "بررسی انجام شد. ${result.getOrNull()} شبکه با نسخهٔ اولیه تفاوت دارد.".faDigits()
@@ -781,7 +869,7 @@ class MainActivity : Activity() {
         home.view.visibility = View.VISIBLE
         if (started) logos.resume()
         home.input.requestFocus()
-        if (results) request(0, focus = 0)
+        if (results) request(0, focus = 0) else fillCards()
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -855,6 +943,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         revision++
         main.removeCallbacksAndMessages(null)
+        sync?.set(true)
         importing?.set(true)
         logos.close()
         player?.close()

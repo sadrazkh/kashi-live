@@ -22,6 +22,12 @@ Implemented in 0.3.0. Use the existing local query results for three keyboard su
 
 This version adds no runtime library, startup task, storage permission, pairing service or dedicated backend. The launcher starts Live by package and supplies no theme identifier. Keep the existing palette until a compatible interface becomes available. The original launcher stays unchanged.
 
+## Phase 4 — on-device guide and optional static publishing
+
+Version 0.4.0 brings now/next cards, a searchable TV timeline, foreground reminders and on-demand regional schedules. The default client consumes public schedules and image files directly. The publisher may configure an independent static feed for complete catalog and artwork reference updates. The app performs its own bounds, freshness and structure checks. Monitor upstream failures and review rights before any public deployment.
+
+Resource targets are 2.5 MB for the preview APK, 1 MiB decoded artwork cache, 12 MiB artwork disk cache and 15 MiB of retained automatic guide databases. Temporary download and import files, manually imported databases and decoder allocations are separate. A physical box is needed to measure total memory, startup time and CPU. No runtime library, service, custom backend or launcher modification is required.
+
 ## Subsequent work
 
 1. Test with the actual box, paired phone and network. Measure decoder memory, latency, remote-key behavior and link availability. Capture any device-specific layout issues.

@@ -190,7 +190,21 @@ class Catalog(context: Context) : Closeable {
         private fun install(context: Context): SQLiteDatabase {
             val snapshot = StaticData.snapshot(context)
             if (snapshot.isFile && context.getString(R.string.mirror_url).startsWith("https://")) {
-                try { return open(snapshot) } catch (_: SQLiteException) { snapshot.delete() }
+                try {
+                    val candidate = open(snapshot)
+                    try {
+                        candidate.rawQuery(
+                            "SELECT c.id,c.name,c.fa,c.country,c.langs,c.cats,c.priority,t.k,t.kind,s.url,s.feed,s.lang,s.quality,s.rank " +
+                                "FROM channel c JOIN term t ON c.id=t.id JOIN stream s ON s.id=c.id LIMIT 1", null
+                        ).use { if (!it.moveToFirst()) throw SQLiteException("Incomplete snapshot") }
+                        return candidate
+                    } catch (error: Exception) {
+                        candidate.close()
+                        throw error
+                    }
+                } catch (_: SQLiteException) {
+                    snapshot.delete()
+                }
             }
             val info = context.packageManager.getPackageInfo(context.packageName, 0)
             val dir = File(context.noBackupFilesDir, "catalog").apply { mkdirs() }

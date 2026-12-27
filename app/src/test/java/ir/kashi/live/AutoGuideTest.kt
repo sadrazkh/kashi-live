@@ -14,6 +14,42 @@ import java.util.Locale
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class AutoGuideTest {
+    @Test fun regionalRoutingAndStaleCleanup() {
+        val app = RuntimeEnvironment.getApplication()
+        val now = System.currentTimeMillis()
+        val fmt = DateTimeFormatter.ofPattern("yyyyMMddHHmmss",Locale.ROOT).withZone(ZoneOffset.UTC)
+        fun stamp(h: Int) = fmt.format(Instant.ofEpochMilli(now+h*HOUR_MS))
+        val xml = """<tv><channel id="trt"><display-name>TRT WORLD HD</display-name></channel>
+            <programme channel="trt" start="${stamp(-1)}" stop="${stamp(2)}"><title>Live</title></programme></tv>"""
+        val urls = mutableListOf<String>()
+        val auto = AutoGuide(app) { url -> urls.add(url); xml.byteInputStream() }
+        assertEquals(0,auto.refresh("../",true))
+        assertEquals(0,auto.refresh("TR",true) { true })
+        assertTrue(urls.isEmpty())
+        assertEquals(1,auto.refresh("TR",true))
+        assertEquals("Live",Guide(app).schedule("TRTWorld.tr").single().title)
+        assertEquals(-1,auto.refresh("UK",true))
+        assertTrue(urls.last().endsWith("/epg/gb.xml.gz"))
+        Guide.prune(app,now+74*HOUR_MS)
+        assertFalse(Guide(app,"tr").installed())
+    }
+
+    @Test fun replayRegionalExportsWhenProvided() {
+        val tr = System.getenv("KASHI_TURKEY_EXPORT")
+        val ir = System.getenv("KASHI_IRAN_EXPORT")
+        org.junit.Assume.assumeTrue(!tr.isNullOrBlank() && !ir.isNullOrBlank())
+        val app = RuntimeEnvironment.getApplication()
+        val now = Instant.parse("2026-12-27T12:00:00Z").toEpochMilli()
+        for ((region,path) in listOf("fa" to ir, "tr" to tr)) {
+            val reader = Guide(app,region)
+            val count = reader.replace(java.io.File(requireNotNull(path)).inputStream(),now)
+            println("Regional XMLTV $region: $count imported programmes")
+            assertTrue(count > 0)
+            assertTrue(reader.schedule(if (region == "fa") "HispanTV.ir" else "TRTWorld.tr",now).isNotEmpty())
+            reader.clear()
+        }
+    }
+
     @Test fun mirrorFallbackExpiryAndManualPriority() {
         val app = RuntimeEnvironment.getApplication()
         val now = System.currentTimeMillis()

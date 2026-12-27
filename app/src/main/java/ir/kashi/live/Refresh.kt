@@ -28,7 +28,20 @@ internal class Refresh(context: Context) : Closeable {
 
     fun updatedAt(): Long = overlay.optLong("time", 0)
 
+    private val checks = app.getSharedPreferences("stream-check",0)
+
+    fun automatic(cancelled: () -> Boolean): Boolean {
+        val now = System.currentTimeMillis()
+        if (now - updatedAt() in 0L until 24*HOUR_MS ||
+            checks.getLong("next",0)-now in 1L..24*HOUR_MS) return false
+        checkActive(cancelled)
+        checks.edit().putLong("next",now+HOUR_MS).apply()
+        update(cancelled)
+        return true
+    }
+
     fun reset() {
+        checks.edit().putLong("next",System.currentTimeMillis()+24*HOUR_MS).apply()
         Files.deleteIfExists(file.toPath())
         overlay = JSONObject()
     }

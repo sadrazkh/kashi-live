@@ -1,6 +1,6 @@
 # Optional channel artwork
 
-Offline initials appear immediately. Enabling artwork allows the TV grid to fetch PNGs directly from Pluto TV, ImgBB, Imgur, Wikimedia and Jio's image CDN. A host can learn the viewer's IP address and infer which channels were displayed. Requests contain the logo path and no search query, watch history or account credentials. Disabling artwork returns the grid to initials and cancels pending work. A request already in progress can take until its timeout to stop.
+New installations use on-demand artwork by default. An existing saved preference is retained. Offline initials appear immediately. Enabling artwork allows the TV grid to fetch PNGs directly from Pluto TV, ImgBB, Imgur, Wikimedia and Jio's image CDN. A host can learn the viewer's IP address and infer which channels were displayed. Requests contain the logo path and no search query, watch history or account credentials. Disabling artwork returns the grid to initials and cancels pending work. A request already in progress can take until its timeout to stop.
 
 The bundled index contains 5,014 channel references. Actual coverage depends on reachability, current publisher assets and size limits. A broken link, missing entry, rejected image or offline device leaves the initials in place. Logo references do not establish rights to redistribute or display artwork. Check attribution, trademarks, provider terms and permissions before release.
 

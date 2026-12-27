@@ -1,0 +1,48 @@
+name: Kashi Live static data
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+
+permissions: {}
+concurrency:
+  group: kashi-static-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: vars.KASHI_DATA_PUBLISH == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Verify offline data generator
+        run: python -B tools/test_static_feed.py -v
+      - name: Build a complete snapshot from approved feeds
+        env:
+          KASHI_GUIDES: ${{ vars.KASHI_GUIDES }}
+        run: python -B tools/static_feed.py --fetch --out build/site
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: build/site
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

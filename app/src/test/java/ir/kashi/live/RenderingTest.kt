@@ -33,6 +33,25 @@ class RenderingTest {
                 browse.render(it.search("", "", 8), "", 0, true, it.count(), emptySet())
                 browse.input.requestFocus()
                 render(frame, "home")
+                val channels = it.search("","",8)
+                val at = System.currentTimeMillis()
+                val shows = listOf("گزارش روز","مستند حیات وحش","فوتبال زنده","سریال امشب","مسابقهٔ والیبال","فیلم سینمایی","برنامهٔ خانواده","سفرنامه")
+                val list = channels.mapIndexed { i,c ->
+                    val start = at - (8+i*3)*60_000L
+                    c to listOf(shows[i],shows[(i+1)%8],shows[(i+2)%8]).mapIndexed { j, name ->
+                        Programme(name,start+j*3600000L,start+(j+1)*3600000L)
+                    }
+                }
+                browse.programmes(list.associate { (c,p) -> c.id to p },at)
+                browse.focusCard(2)
+                render(frame,"now")
+                val grid = TimelinePanel(ui,{_,_,_->},{},{_,_->},{})
+                frame.addView(grid.view,FILL,FILL)
+                grid.focus()
+                grid.render(list,true)
+                grid.returnToSearch(true)
+                render(frame,"timeline")
+                frame.removeView(grid.view)
                 browse.input.setText("ایران")
                 val matches = it.search("ایران", "", 9)
                 browse.render(matches.take(8), "", 0, matches.size > 8, it.count(), emptySet())

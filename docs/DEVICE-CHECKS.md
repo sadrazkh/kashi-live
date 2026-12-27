@@ -33,6 +33,14 @@ Keep the installed Kashi TV version unchanged. Record box model, Android version
 5. Reorder several favorites and assign a channel to each group. Cycle the group button, switch pages and reopen the app. Verify group membership and relative order. An edit action should never start playback.
 6. Follow the [source selection checks](SOURCES.md) with a channel that has multiple links in the same language and edition. Verify manual selection and recovery with history enabled and disabled.
 
+## Version 0.4 on the box
+
+1. Install over the signed 0.3 preview. Verify favorites, previous history and any explicit logo preference. Start offline, then reconnect. Check that old schedules never show expired entries as live.
+2. Browse Persian channels and select Turkey in the country picker. Confirm that current and next titles only appear for matches. Compare the times to the broadcaster using the device clock. Try an unsupported country and return to a known channel.
+3. Open the timeline via Guide and the home footer. Enter a programme title with the phone and the built-in keyboard. Navigate across hours, toggle a reminder, cancel it, then start playback from a current programme. Check delivery while Live is in the foreground. Check no background notification after leaving.
+4. Verify both download toggles independently. Watch network activity while rapidly typing, starting playback and leaving the app. Test metered and unmetered connections. Compare initial load and cached visits.
+5. On a mirror-enabled test build, exercise an updated snapshot, unchanged digests, an interrupted transfer and a reset. Use the default direct build for offline fallback tests.
+
 ## Short stress pass
 
 - Open several direct streams on the actual network. Check picture, audio, aspect ratio, start latency and A/V sync. Track inaccessible sources separately from successful starts.

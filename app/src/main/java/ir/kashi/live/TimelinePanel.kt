@@ -33,6 +33,13 @@ internal class TimelinePanel(
     private val time = DateTimeFormatter.ofPattern("HH:mm",Locale.ROOT).withZone(zone)
     private val status = ui.label("",15,true,GREEN).apply { gravity = Gravity.CENTER }
     private val pageNumber = ui.label("",15,true)
+    var refresh: () -> Unit = {}
+    private val fetch = ui.action("تازه‌سازی",14) { refresh() }
+    fun checking(busy: Boolean) {
+        fetch.text = if (busy) "دریافت…" else "تازه‌سازی"
+        enable(fetch,!busy)
+    }
+
     private val previous = ui.action("صفحهٔ قبل") { if (page > 0) { page--; reload() } }
     private val next = ui.action("صفحهٔ بعد") { page++; reload() }
     private val earlier = ui.action("یک ساعت قبل") { shift(hour-1) }
@@ -62,7 +69,10 @@ internal class TimelinePanel(
         addTextChangedListener(object: TextWatcher {
             override fun beforeTextChanged(s:CharSequence?, a:Int, b:Int, c:Int) = Unit
             override fun onTextChanged(s:CharSequence?, a:Int, b:Int, c:Int) = Unit
-            override fun afterTextChanged(s:Editable?) { shift(0) }
+            override fun afterTextChanged(s:Editable?) {
+                buttons.forEach { row -> row.forEach { it.visibility = View.INVISIBLE } }
+                shift(0)
+            }
         })
     }
 
@@ -98,6 +108,7 @@ internal class TimelinePanel(
             put(now,ui.d(95),FILL,gap=ui.d(9))
             put(later,ui.d(122),FILL,gap=ui.d(9))
             put(status,0,FILL,1f)
+            put(fetch,ui.d(102),FILL)
         },FILL,ui.d(39),gap=ui.d(13))
         for (row in buttons) put(ui.line().apply {
             row.forEachIndexed { col, button ->
@@ -145,7 +156,7 @@ internal class TimelinePanel(
         val t = System.currentTimeMillis()
         val at = stamp.format(Instant.ofEpochMilli(start())).faDigits()
         status.text = when {
-            rows.isEmpty() -> "برنامه‌ای پیدا نشد. جدول پخش را از تنظیمات بررسی کنید."
+            rows.isEmpty() -> if (search.length() == 0) "جدول خالی است. تازه‌سازی یا ورود فایل از تنظیمات" else "برنامه‌ای با این نام پیدا نشد"
             hour == 0 -> "از اکنون   ·   $at"
             else -> "از $at"
         }

@@ -54,7 +54,7 @@ internal class Guide(context: Context, private val region: String? = null) {
     }
 
     private fun readAll(read: (SQLiteDatabase) -> Boolean) {
-        for (source in listOf(file) + autoFiles(app)) {
+        for (source in (listOf(file) + autoFiles(app)).distinct()) {
             if (!source.isFile) continue
             val done = runCatching {
                 SQLiteDatabase.openDatabase(source.path,null,SQLiteDatabase.OPEN_READONLY).use(read)
@@ -71,8 +71,9 @@ internal class Guide(context: Context, private val region: String? = null) {
     private fun lookup(ids: List<String>, now: Long, size: Int): Map<String,List<Programme>> {
         if (ids.isEmpty()) return emptyMap()
         val result = mutableMapOf<String,List<Programme>>()
+        val unique = ids.distinct()
         readAll { db ->
-            for (channelId in ids.distinct()) {
+            for (channelId in unique) {
                 if (channelId in result) continue
                 val instant = now.toString()
                 val programmes = db.rawQuery(
@@ -87,7 +88,7 @@ internal class Guide(context: Context, private val region: String? = null) {
                 }
                 if (programmes.isNotEmpty()) result[channelId] = programmes
             }
-            result.size == ids.size
+            result.size == unique.size
         }
         return result
     }
@@ -125,14 +126,14 @@ internal class Guide(context: Context, private val region: String? = null) {
             val count = input.use {
                 checkActive()
                 SQLiteDatabase.deleteDatabase(tmp)
-                val channels = GuideChannels(app, ::checkActive)
+                val channels = GuideChannels(app, ::checkActive, region)
                 SQLiteDatabase.openOrCreateDatabase(tmp, null).use { db ->
                     db.disableWriteAheadLogging()
                     db.execSQL("CREATE TABLE guide(id TEXT, start INTEGER, stop INTEGER, title TEXT, PRIMARY KEY(id,start)) WITHOUT ROWID")
                     db.beginTransaction()
                     try {
                         db.compileStatement("INSERT OR IGNORE INTO guide VALUES(?,?,?,?)").use { statement ->
-                            val stream = LimitedInput(input, ::checkActive).buffered()
+                            val stream = LimitedInput(input, ::checkActive, if (region == null) 16 else 4).buffered()
                             stream.mark(2)
                             val gzipped = stream.read() == 0x1f && stream.read() == 0x8b
                             stream.reset()
@@ -158,6 +159,7 @@ internal class Guide(context: Context, private val region: String? = null) {
                 }
             }
             checkActive()
+            val expired = mutableListOf<File>()
             if (region != null) {
                 val budget = 15 * 1024 * 1024L
                 require(tmp.length() <= budget)
@@ -166,27 +168,36 @@ internal class Guide(context: Context, private val region: String? = null) {
                 val keep = autoFiles(app).filter { it != file }.sortedByDescending { it.name == "auto-guide-fa.db" }
                 for (other in keep) {
                     if (files >= 4 || bytes + other.length() > budget || now - other.lastModified() > 72*HOUR_MS)
-                        Files.deleteIfExists(other.toPath())
+                        expired.add(other)
                     else {
                         bytes += other.length()
                         files++
                     }
                 }
             }
+            checkActive()
             Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            expired.forEach { it.delete() }
             count
         } finally {
             SQLiteDatabase.deleteDatabase(tmp)
         }
     }
 
-    private companion object {
-        val writer = Any()
+    companion object {
+        private val writer = Any()
+        fun prune(app: Context, now: Long) {
+            // No accepted event can end later than 48 hours plus one day after import.
+            if (autoFiles(app).none { now-it.lastModified() > 72*HOUR_MS }) return
+            synchronized(writer) {
+                autoFiles(app).filter { now-it.lastModified() > 72*HOUR_MS }.forEach { it.delete() }
+            }
+        }
     }
 }
 
-private class LimitedInput(input: InputStream, val checkActive: () -> Unit) : FilterInputStream(input) {
-    private var remaining = 16 * 1024 * 1024
+private class LimitedInput(input: InputStream, val checkActive: () -> Unit, mib: Int = 16) : FilterInputStream(input) {
+    private var remaining = mib * 1024 * 1024
 
     override fun read(): Int {
         checkActive()
@@ -204,7 +215,7 @@ private class LimitedInput(input: InputStream, val checkActive: () -> Unit) : Fi
     }
 }
 
-private class GuideChannels(context: Context, checkActive: () -> Unit) {
+private class GuideChannels(context: Context, checkActive: () -> Unit, private val region: String?) {
     private val ids = HashSet<String>()
     private val names = HashMap<String, String>()
     private val mapped = HashMap<String, String>()
@@ -216,6 +227,7 @@ private class GuideChannels(context: Context, checkActive: () -> Unit) {
                 checkActive()
                 for (row in catalog.search("", "", 256, offset)) {
                     ids.add(row.id)
+                    if (region != null && region != "fa" && !row.country.equals(region,true)) continue
                     index(row.name, row.id)
                     if (row.fa.isNotEmpty()) index(row.fa, row.id)
                 }
@@ -223,15 +235,21 @@ private class GuideChannels(context: Context, checkActive: () -> Unit) {
         }
     }
 
+    private fun keyOf(value: String): String {
+        if (region != "tr") return SearchKey.normalize(value)
+        val local = value.trim().replace(turkishSuffix, "").replace('ı', 'i')
+        return SearchKey.normalize(java.text.Normalizer.normalize(local,java.text.Normalizer.Form.NFKD))
+    }
+
     private fun index(value: String, id: String) {
-        val key = SearchKey.normalize(value)
+        val key = keyOf(value)
         if (key.isEmpty()) return
         val existing = names[key]
         names[key] = if (existing == null || existing == id) id else ""
     }
 
     fun alias(key: String, name: String) {
-        val normalized = SearchKey.normalize(name)
+        val normalized = keyOf(name)
         if (normalized in genericNames) return
         val found = names[normalized] ?: return
         val old = mapped[key]
@@ -241,6 +259,7 @@ private class GuideChannels(context: Context, checkActive: () -> Unit) {
     fun match(key: String): String? = if (key in ids) key else mapped[key]?.takeIf { it.isNotEmpty() }
 
     private companion object {
+        val turkishSuffix = Regex("""\s+(?:F?HD|SD)$""", RegexOption.IGNORE_CASE)
         val genericNames = setOf("family", "series", "cinema", "news", "sports", "music", "kids", "movies")
     }
 }

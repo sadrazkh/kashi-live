@@ -140,6 +140,44 @@ https://example.org/test.m3u8""")
         assertEquals(1, closed)
     }
 
+    @Test fun guideWithKashiInputReminderAndLiveReturn() {
+        val format = java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss", java.util.Locale.US)
+            .withZone(java.time.ZoneOffset.UTC)
+        val now = java.time.Instant.now()
+        val first = format.format(now.minusSeconds(600))
+        val next = format.format(now.plusSeconds(1200))
+        val end = format.format(now.plusSeconds(2400))
+        val xml = """<tv>
+            <programme channel="IranInternational.uk" start="$first" stop="$next"><title>گزارش روز</title></programme>
+            <programme channel="IranInternational.uk" start="$next" stop="$end"><title>خبر تازه</title></programme>
+        </tv>"""
+        assertEquals(2,Guide(activity).replace(xml.byteInputStream()))
+        button("همهٔ شبکه‌ها").click()
+        waitFor { views().any { it.contentDescription?.contains("خبر تازه") == true } }
+        button("الان چی پخش می‌شه؟").click()
+        waitFor { editor().hasFocus() }
+        send("خبر")
+        waitFor { views().any { it.contentDescription?.startsWith("یادآوری ") == true } }
+        views().first { it.contentDescription?.startsWith("یادآوری ") == true }.click()
+        assertEquals(1,activity.getSharedPreferences("reminders",0).all.size)
+        assertEquals(0,started)
+        button("پاک کردن").click()
+        waitFor { views().any { it.contentDescription?.contains("گزارش روز") == true } }
+        views().first { it.contentDescription?.contains("گزارش روز") == true }.click()
+        waitFor { started == 1 }
+        key(KeyEvent.KEYCODE_BACK)
+        waitFor { text("شبکه‌های جدول پخش") != null }
+        assertEquals(1,closed)
+    }
+
+    @Test fun toggleAutomaticDownloads() {
+        button("تنظیمات").click()
+        button("دریافت خودکار خاموش است").click()
+        assertTrue(Library(activity).auto)
+        button("دریافت خودکار روشن است").click()
+        assertFalse(Library(activity).auto)
+    }
+
     @Test fun phoneInputToPlaybackAndBackRestoresTheSelectedCard() {
         send("wrong query")
         send("ایران اینترنشنال")

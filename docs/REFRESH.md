@@ -1,6 +1,6 @@
-# Manual stream refresh
+# Stream link refresh
 
-The bundled database supplies channel identities, search names, languages, feed IDs and permitted HTTPS origins. A viewer-initiated check downloads [the public stream directory](https://iptv-org.github.io/api/streams.json) directly over HTTPS with redirects disabled. There is no scheduled sync or channel probing. The request does not include queries, favorites or viewing history. The provider can see the requesting network address.
+The bundled database supplies channel identities, search names, languages, feed IDs and permitted HTTPS origins. A check downloads [the public stream directory](https://iptv-org.github.io/api/streams.json) directly over HTTPS with redirects disabled. The standard build checks the directory during foreground browsing on unmetered connections when automatic downloads are enabled. A successful check suppresses another automatic download for a day. A failed attempt waits an hour. Manual checks are available in settings. The mirror build updates the catalog from static files and leaves the public stream-directory check manual. No channel probing or persistent background worker is involved. The request does not include queries, favorites or viewing history. The provider can see the requesting network address.
 
 The parser processes one JSON row at a time. It limits the decoded export to 12 MiB and 75,000 entries. A complete array must match at least 75% of bundled channels. This catches truncated files and major schema drift. Connection and read timeouts are 8 and 10 seconds. Cancellation is cooperative and can wait for an in-progress read.
 

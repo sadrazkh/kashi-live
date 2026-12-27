@@ -12,12 +12,23 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.4 highlights
+
+![Kashi Live guide on a TV grid with illustrative data](docs/screenshots/now.png)
+
+- The grid shows the current title, remaining minutes, progress and next broadcast when schedule data is available. Channels with no schedule keep their language and country. A missing schedule does not prevent playback.
+- Open **الان چی پخش می‌شه؟** or press Guide on the home screen. Search by programme title, use the hour controls to look ahead, choose a station to play or select a future show to toggle a reminder. Reminders appear only while Live is open. See [timeline controls](docs/TIMELINE.md) and [preview with sample data](docs/screenshots/timeline.png).
+- Automatic guides and logos default to on. Previously saved logo settings are respected. The two controls in **تنظیمات** are independent. No camera, microphone, location, notification, storage or boot permission is required.
+- The app requests [regional schedules](docs/AUTO-GUIDE.md) while browsing, beginning with Persian sources. Selecting a country requests its regional file on demand. Use **تازه‌سازی** in the timeline for a manual check. The most recent valid data remains usable through a failed refresh. A manually imported schedule takes priority for its matching channels.
+- A fresh installation uses public upstreams directly. A direct stream-directory check can run on an unmetered network once per day. Channel lists can also be refreshed by importing personal M3U files. Deployments configured for a [static mirror](docs/STATIC.md) can replace the bundled catalog and logo references from a trusted publisher without an APK update. The default APK has no such publisher configured.
+- Image and schedule providers can see the user's network address and the image path or requested region. Search terms and history remain local. Third-party coverage and freshness vary. Review publisher permissions before distribution.
+
 ## Version 0.3 highlights
 
 - Enter a name on the TV keyboard to see up to three suggestions. Press Up from the number row and select a suggestion to start playback. **دیدن نتایج** still opens the full results. The existing phone text field updates the grid as you type.
-- In **تنظیمات**, enable **لوگوها** for on-demand [channel artwork](docs/LOGOS.md). This is optional and off by default. Requests go directly to image hosts. The app bundles 4,916 references and displays initials when no image is available.
+- In **تنظیمات**, enable **لوگوها** for on-demand [channel artwork](docs/LOGOS.md). Version 0.3 defaulted to off. Version 0.4 defaults to on. Requests go directly to image hosts. The app bundles 4,916 references and displays initials when no image is available.
 - Open **تنظیمات** → **فهرست و جدول پخش** to import a personal [M3U playlist](docs/PLAYLIST.md) or a recent [XMLTV guide](docs/GUIDE.md) through the Android file picker. Open **فهرست من** to search personal channels and group names. Imports work without an account. A supported system file picker is required.
-- During playback, press Info or select **جدول پخش** for up to 12 current and upcoming programmes. Guide data comes from your file. Import your playlist before the guide to include its custom channel IDs.
+- During playback, press Info or select **جدول پخش** for up to 12 current and upcoming programmes. Version 0.4 also supports automatic guide downloads. Import your playlist before the guide to include its custom channel IDs.
 - In **علاقه‌مندی‌ها**, choose **چیدمان**, select a card and move it or assign it to one of three groups. Select **همهٔ علاقه‌ها** repeatedly to cycle through groups. Group membership and order are local.
 - With history enabled, the player [learns which sources worked](docs/SOURCES.md) within the selected language and edition. Manual selection remains available. Clearing or disabling history resets this learning.
 
@@ -50,6 +61,7 @@ Use JDK 17 or 21, Android SDK platform 35 and build tools 35.0.0. Set `ANDROID_H
 
 ```sh
 python -B tools/test_catalog.py -v
+python -B tools/test_static_feed.py -v
 ./gradlew testDebugUnitTest assemblePreview
 ```
 
@@ -61,4 +73,4 @@ The optimized test build is `app/build/outputs/apk/preview/app-preview.apk`. It 
 
 [Verification results](docs/VERIFICATION.md) · [Roadmap](docs/PLAN.md) · [Device checks](docs/DEVICE-CHECKS.md) · [Catalog](docs/CATALOG.md)
 
-Run the JVM tests to exercise the packaged database, Kashi-style input and accessibility clicks, remote keys, player controls, recovery and lifecycle cleanup. Playback tests use a deterministic engine. They do not validate real decoders or certify the Kashi installation on a particular box. The CI workflow builds a preview and publishes test artifacts only.
+Run the JVM tests to exercise the packaged database, Kashi-style input and accessibility clicks, remote keys, player controls, recovery and lifecycle cleanup. Playback tests use a deterministic engine. They do not validate real decoders or certify the Kashi installation on a particular box. The standard CI workflow builds a preview and saves test artifacts. The separate static site workflow requires explicit repository configuration.
