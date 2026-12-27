@@ -21,7 +21,15 @@ Using the [Kotlin recording sampler](../tools/RecordingSample.kt), the applicati
 | VOA Persian main | 20 | 470 |
 | VOA Persian second | 10 | 235 |
 
-Five of six tested paths delivered both types of sample across four distinct channels. These short checks do not establish continuous recording or availability elsewhere. A [separate MP4 fixture](HLS-RECORDING.md) exercised clear fragmented video.
+Five of six tested paths delivered both types of sample across four distinct channels. A follow-up with `--segments=3` checked three consecutive complete segments on each of three URLs. Each retained continuous sequence numbering and both tracks decoded.
+
+| Path | Playlist duration | Distinct video samples | Audio blocks |
+| --- | ---: | ---: | ---: |
+| IRINN main | 6.00 seconds | 12 | 282 |
+| Iran International second | 17.96 seconds | 36 | 841 |
+| VOA Persian second | 15.00 seconds | 30 | 704 |
+
+The samples were processed in memory. The sampler checks for distinct video and audio presence, without measuring playback quality or A/V sync. These short checks do not establish continuous recording or availability elsewhere. A [separate MP4 fixture](HLS-RECORDING.md) exercised clear fragmented video.
 
 The [rolling-window smoke test](../tools/ReplaySample.kt) used six consecutive two-second synthetic H.264 and AAC segments and an eight-second limit. The oldest two were removed. The live snapshot and exported file each decoded with 192 video frames and 379 audio frames without FFmpeg errors. The four retained segments totaled 345,168 bytes. The test freezes the manifest only for the independent decoder.
 
@@ -66,7 +74,7 @@ These results demonstrate short audio and video decode on three paths, including
 
 ### Guide and channel coverage
 
-At 2026-12-27 12:00 UTC, the [same-clock fixture replay](persian-coverage.csv) still showed 30 of 172 Persian-tagged stations with a current or upcoming listing, 20 current, 19 current plus next, and 77 with an additional same-edition URL. The goal of more than 80 stations with schedules remains open. No extra private sources were included in this measurement. Three optional [XMLTV slots](EXTRA-GUIDE.md) are available. The [seven collections](CHANNELS.md) organize existing entries. No new stream URLs were admitted.
+At 2026-12-27 12:00 UTC, the [same-clock fixture replay](persian-coverage-0.7.csv) still showed 30 of 172 Persian-tagged stations with a current or upcoming listing, 20 current, 19 current plus next, and 77 with an additional same-edition URL. The goal of more than 80 stations with schedules remains open. No extra private sources were included in this measurement. Three optional [XMLTV slots](EXTRA-GUIDE.md) are available. The [seven collections](CHANNELS.md) organize existing entries. No new stream URLs were admitted.
 
 Physical box checks are pending, including the Kashi phone, notifications, alarms after idle or reboot, USB storage, sustained recording across Home and the four-hour soak. Follow the [device checklist](DEVICE-CHECKS.md).
 
@@ -76,7 +84,7 @@ The signed TV preview is 1,764,523 bytes. Growth over 0.5.0 is 15,846 bytes. SHA
 
 ### Same-clock comparison
 
-The [172-station report](persian-coverage.csv) is a replay of saved provider responses at 2026-12-27 12:00 UTC, using the test device profile. The report records metadata and counts. It contains no stream addresses or user data.
+The [172-station report](persian-coverage-0.7.csv) is a replay of saved provider responses at 2026-12-27 12:00 UTC, using the test device profile. The report records metadata and counts. It contains no stream addresses or user data.
 
 | Persian-tagged stations | 0.5.0 | 0.6.0 |
 | --- | ---: | ---: |
