@@ -500,7 +500,8 @@ internal class PlayerScreen(
         }, ui.d(76), FILL, gap = ui.d(8))
         for (i in first until minOf(first + PAGE, sources.size)) {
             val source = sources[i]
-            val name = "منبع " + (i + 1).toString().faDigits()
+            val name = listOf("منبع " + (i + 1).toString().faDigits(),health.evidence(source))
+                .filter { it.isNotEmpty() }.joinToString(" · ")
             val host = if (channel?.id?.startsWith("m3u:") == true) null
                 else runCatching { java.net.URI(source.url).host }.getOrNull()
             val option = button(listOfNotNull(name,sourceInfo(source),host).joinToString("\n")) {

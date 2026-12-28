@@ -1,5 +1,13 @@
 # Kashi Live preview verification
 
+## Version 0.15.0 preview
+
+The signed standalone APK is 1,855,683 bytes, up 1,432 bytes. SHA-256 is 530fff611cc5633616296b763d25d4b1dc85a75ce2533ae346b3f1b0f2538543. Alignment, certificate continuity, 167 Android unit tests, 67 Python checks and an isolated Media3 1.4.1 compile passed. A physical box, paired remote, playback, network recovery and recording continuity remain unverified.
+
+At 21:14:22 UTC on December 28, 2026, the [per-station audit](guide-0.15.csv) measured 937 automatic and 970 merged listings in 72 hours. Both paths had 29 stations in the next 24 hours with 12 current and 12 current plus later. The merged file occupied 11,513 bytes. At the same instant the earlier public snapshot also covered 29 stations. The prior evening figure of 43 was recorded before Tehran midnight. The domestic collector returned no usable new rows at this check. Future coverage depends on publication times.
+
+The OCR run supplied 219 intervals on five GEM stations and 32 on 13 Persiana stations, overlapping existing data. The automatic path now included GEM Pixel, GEM Bollywood, Persiana Comedy, Iranian, Podcast and Voyage. The catalog still includes 222 Persian stations, 84 with an alternative. See the [GEM review](GEM15.md) and [regional review](REGIONAL15.md). The 81-station goal and an independent public GEM backup remain open.
+
 ## Version 0.14.0 preview
 
 The signed standalone preview (code 15) is 1,854,251 bytes, up 1,796 bytes. SHA-256 is 7138ac830d127577ba64c4b2f8716d37149e3dc8d326ebb62bb57ca55b053da5. Alignment, signature continuity, 165 Android tests, 62 Python tests and an isolated Media3 1.4.1 compile passed. No physical box, paired phone, playback decoder, recording continuity or sustained network test was available.

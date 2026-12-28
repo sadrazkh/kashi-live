@@ -51,7 +51,7 @@ def encode(rows, allowed, now):
     return ET.tostring(shows, encoding="utf-8")
 
 
-def build(providers, now, previous=None):
+def build(providers, now, previous=None, *, automatic=None):
     allowed = stations()
 
     def collect(provider):
@@ -66,6 +66,15 @@ def build(providers, now, previous=None):
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         payloads = list(pool.map(collect, providers))
+    if automatic is not None:
+        # Same responses and clock as production. No prior snapshot or manually dated cards.
+        live = [payload for provider, payload in zip(providers, payloads)
+                if provider is not gemguide13 and provider is not persiana13]
+        try:
+            direct = combine(live, allowed, now, hours=72)
+        except ValueError:
+            direct = b"<tv/>"
+        automatic.write_bytes(packed(direct))
     # Do not refresh stale files by copying them forward after a complete outage.
     fresh = combine(payloads, allowed, now, hours=72)
     if previous and len(previous) <= MAX_BYTES:
@@ -86,10 +95,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--previous", type=Path)
+    parser.add_argument("--automatic", type=Path)
     args = parser.parse_args()
     old = args.previous.read_bytes() if args.previous and args.previous.is_file() else None
     now = int(datetime.now(timezone.utc).timestamp())
-    content = build([domestic10, satellite10, extra11, foreign11, broadcast11, farda12, provinces13, gemguide13, persiana13, world14, cards14, gemauto14], now, old)
+    content = build([domestic10, satellite10, extra11, foreign11, broadcast11, farda12, provinces13, gemguide13, persiana13, world14, cards14, gemauto14], now, old, automatic=args.automatic)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     temp = args.out.with_suffix(".tmp")
     temp.write_bytes(content)

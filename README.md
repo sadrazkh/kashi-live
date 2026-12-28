@@ -12,6 +12,12 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.15.0 preview
+
+Open **دسته‌های بیشتر** to browse 13 GEM and 23 Persiana services. The source menu distinguishes past successes, failures and untested sources. Guide settings show current and current-plus-later coverage. Automatic quality recovery waits longer after repeated stalls. An established recording can wait up to 60 seconds in total for a lost network before spending its retry budget. Missing segments may still leave gaps.
+
+The [automatic publisher](docs/AUTO-GUIDE.md) now reads multi-image Persiana bulletins and two more GEM layouts. At the [verification snapshot](docs/VERIFICATION.md), automatic and merged feeds each covered 29 of 222 Persian stations in the next 24 hours. Neither sustained coverage of 81 nor a second independent public GEM source was verified. The catalog is unchanged. See [integration notes](docs/INTEGRATION.md).
+
 ## Version 0.14.0 preview
 
 - Browse current or evening programmes in the timeline. The home search tries programme titles when a channel search has no results. The player schedule shows the last local import for that station when available.

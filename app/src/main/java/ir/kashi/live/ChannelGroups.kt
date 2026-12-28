@@ -8,6 +8,20 @@ internal object ChannelGroups {
         "InterTV.it","LazioStyleChannel.it","SportitaliaSolocalcio.it","TUDN.us"
     )
     private val groups = mapOf(
+        "persiana" to setOf(
+            "PersianaChina.fr","PersianaCinema.fr","PersianaComedy.fr","PersianaDocs.fr",
+            "PersianaFamily.fr","PersianaFight.fr","PersianaFolk.fr","PersianaIranian.fr",
+            "PersianaJunior.fr","PersianaKorea.fr","PersianaLatino.fr","PersianaMedical.fr",
+            "PersianaNostalgia.fr","PersianaPlus.fr","PersianaPodcast.fr","PersianaReality.fr",
+            "PersianaSeries.fr","PersianaSetMix.fr","PersianaTeen.fr","PersianaTravel.fr",
+            "PersianaTurkiye.fr","PersianaVibe.fr","PersianaVoyage.fr"
+        ),
+        "gem" to setOf(
+            "GEMBollywood.tr","GEMClassic.tr","GEMComedy.tr","GEMEntertainment.tr",
+            "GEMFilm.tr","GEMFit.tr","GEMFood.tr","GEMFood2.tr",
+            "GEMJunior.tr","GEMKids.tr","GEMLife.tr","GEMNature.tr",
+            "GEMPixel.tr"
+        ),
         "football" to football,
         "iran_movies" to setOf("iFilmPersian.ir","NamayeshTV.ir","PersianaIranian.fr","AfraFilm.ir","CafeFilm.ir","IranFilmTV.ir","KhaneHonarmandan.live"),
         "iran_series" to setOf("Tamasha.ir","iFilmPersian.ir","PersianaIranian.fr","AfraSeries.ir","AVASeries.ir","PersianaSeries.fr"),

@@ -75,6 +75,10 @@ internal fun fitVideo(width: Int, height: Int, ratio: Double): Pair<Int, Int>? {
     }
 }
 
+/** Increase the recovery interval on an unstable automatic stream. */
+internal fun qualityHoldMs(stalls:Int,auto:Boolean):Long =
+    if(!auto) 30_000L else 30_000L + (stalls-1).coerceIn(0,3)*15_000L
+
 /** Monotonic time is supplied by the caller so tests need no player, network or real delays. */
 internal class Recovery(input: List<Source>) {
     private val first = input.firstOrNull()
@@ -573,7 +577,7 @@ internal class Playback(
                     verified?.invoke(it,startupMs,stalls,audioOnly())
                 }
             }
-            if (limited && now - since >= 30_000L && frames.progressing(now)) quality(preference)
+            if (limited && now - since >= qualityHoldMs(stalls,preference==VideoLimit.AUTO) && frames.progressing(now)) quality(preference)
             if (player.isPlaying && !buffering && !closed) observe(since,sustained)
         }
     }

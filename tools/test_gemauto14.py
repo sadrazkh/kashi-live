@@ -28,6 +28,16 @@ class GemCards(unittest.TestCase):
         self.assertFalse(extend("GEMFood.tr", start, now+86400))
         self.assertFalse(extend("GEMFood.tr", date(2027,1,3), now))
 
+    def test_only_confirmed_card_intervals(self):
+        start = date(2026,12,26)
+        rows = extend("bollywood", start, NOW)
+        self.assertTrue(rows)
+        self.assertEqual({17,18,19}, {datetime.fromtimestamp(r[1],TEHRAN).hour for r in rows})
+        self.assertEqual({16}, {datetime.fromtimestamp(r[1],TEHRAN).hour for r in extend("pixel_day",start,NOW)})
+        self.assertEqual({16,17}, {datetime.fromtimestamp(r[1],TEHRAN).hour for r in extend("pixel_day",start,NOW,True)})
+        self.assertEqual({18,19}, {datetime.fromtimestamp(r[1],TEHRAN).hour for r in extend("pixel_evening",start,NOW)})
+        self.assertFalse(extend("pixel_day",start,NOW+86400*8))
+
     def test_disabled(self):
         with patch.dict(os.environ, {"KASHI_OCR": ""}):
             self.assertFalse(list(collect(NOW)))

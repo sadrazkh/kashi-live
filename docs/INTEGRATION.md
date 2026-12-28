@@ -1,4 +1,8 @@
-# Kashi Live v0.14.0 integration notes
+# Kashi Live v0.15.0 integration notes
+
+Standalone version code 16, live_version 0.15.0. Include the updated Live Kotlin files with the existing catalog and use the Live tag for the version string. No new Android dependency, activity, permission, service, resource file or host callback. Keep the existing network state permission. The Media3 1.4.1 compatibility build compiled separately. No Kashi files changed. The guide URL is unchanged. Only the publisher uses OCR and the new coverage history.
+
+## Earlier integration changes in v0.14.0
 
 Use version code 15 and live_version 0.14.0. Update the Live Kotlin sources and bundled catalog.db together. No new Android dependency, activity, permission, service, resource or host callback is needed. The separate compatibility project compiled with Media3 1.4.1. Kashi was untouched. The existing guide address is unchanged. No OCR software is needed in the host.
 

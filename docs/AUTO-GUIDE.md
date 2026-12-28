@@ -1,5 +1,13 @@
 # Automatic schedules
 
+## Version 0.15.0
+
+The existing four-hour GitHub Actions schedule now produces a [coverage history](https://github.com/sadrazkh/kashi-live/blob/guide-v1/coverage.json) alongside the gzip guide. Android downloads only the guide. The [history job](../tools/history15.py) measures the same responses twice. Automatic excludes the previous file and manually dated GEM and Persiana entries. It can use reviewed templates when current publication checks pass. Delivered also includes unexpired fallback listings.
+
+Each sample counts distinct catalog IDs with a programme overlapping the next 24 hours. Current, current plus later and total listings in 72 hours are separate. A sustained result requires at least 81 automatic IDs in each of 42 consecutive four-hour UTC slots. Repeated checks retain the lowest count in the slot. Missing slots prevent a pass. The history tracks successful exports, so it cannot guarantee uninterrupted delivery between checks.
+
+The [Persiana reader](CARDS15.md) links adjacent pages within a verified bulletin. The [GEM reader](GEM15.md) also accepts reviewed Pixel and Bollywood layouts. The Mohabat reader requires seven days in order starting with the current Tehran weekday and a matching render date. It no longer requires a Monday start.
+
 ## Version 0.14.0
 
 The public guide job is scheduled at minute 23 every four hours UTC. A read-only job checks dated feeds, [ICC Plus](https://t.me/iccplustv/4388) and the [image readers](CARDS14.md). The ICC Plus adapter uses only the current Tehran day with publication, station URL and calendar checks. The December 28 bulletin supplied six bounded daytime intervals, all expired by the evening test.

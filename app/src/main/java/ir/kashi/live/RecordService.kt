@@ -144,11 +144,21 @@ class RecordService:Service() {
             require(candidates.isNotEmpty())
             val remaining=candidates.toMutableList()
             var nextCandidate=0
+            val network=getSystemService(android.net.ConnectivityManager::class.java)
+            var offlineBudget=300
             var attempts=0
             var empty=0
             var reachedEnd=false
             // A brief outage should not truncate an established recording after only two tries.
             while(!done() && attempts<16 && empty<maxOf(candidates.size*2,if(written>0) 5 else 2)) {
+                // Do not burn the retry budget during a brief loss of the active network.
+                if(written>0 && transfer==null && network!=null) {
+                    while(offlineBudget>0 && !done() && network.activeNetwork==null) {
+                        Thread.sleep(200)
+                        offlineBudget--
+                    }
+                    if(done()) break
+                }
                 val option=remaining[nextCandidate++]
                 attempts++
                 val before=written

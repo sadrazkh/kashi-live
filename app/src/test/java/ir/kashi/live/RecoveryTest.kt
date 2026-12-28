@@ -12,6 +12,13 @@ class RecoveryTest {
     private val c = a.copy(url = "https://c.example/live.m3u8")
     private val hour = 3_600_000L
 
+    @Test fun autoQualityWaitsForStabilityAfterRepeatedStalls() {
+        assertEquals(30000L,qualityHoldMs(1,true))
+        assertEquals(45000L,qualityHoldMs(2,true))
+        assertEquals(75000L,qualityHoldMs(10,true))
+        assertEquals(30000L,qualityHoldMs(10,false))
+    }
+
     @Test fun preferKnownWorkingBackupOverRetryWithoutChangingEdition() {
         val recovery=Recovery(listOf(a,b.copy(lang="eng"),c))
         assertTrue(recovery.advance(100,true) { it==c })

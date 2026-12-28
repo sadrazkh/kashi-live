@@ -92,3 +92,7 @@ Dated GEM and Persiana cards, a Baran bulletin reader, optional review-only OCR,
 ## Version 0.14.0 status
 
 The scheduled publisher now handles dated ICC Plus posts and validated image fallbacks for Persiana and three GEM services. It also checks unexpired coverage against the prior snapshot and reports possible new GEM hosts. The Android client adds current and evening views, title fallback, station receipt times, recent playback counts and retry refinements. The catalog has 222 Persian services. Reaching 81 stations with listings from the measured 43 requires 38 more distinct current or future schedules. The main constraint remains reliable broadcaster data for provincial and satellite services. Separate [domestic](REGIONS14.md) and [GEM](GEM14.md) findings describe the rejected leads. Recheck coverage after the weekly rollover and verify TV playback, recording and remote behavior on hardware.
+
+## Version 0.15.0 status
+
+The new publisher compares automatic and delivered counts over seven days. At the local overnight check both paths covered 29 IDs, leaving 52 to reach 81. Recheck domestic availability in the morning and at the weekly card rollover. Prioritize current, permitted regional data with a station identifier, timezone and bounded times. Track any new GEM origin separately until independent playback and failover are confirmed. The [release checks](VERIFICATION.md) describe device work still outstanding.

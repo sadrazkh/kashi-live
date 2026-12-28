@@ -133,12 +133,19 @@ internal class Guide(context: Context, private val region: String? = null) {
         val ids = stations.mapTo(hashSetOf()) { it.id }
         val fresh = hashSetOf<String>()
         val expired = hashSetOf<String>()
+        val live = hashSetOf<String>()
+        val next = hashSetOf<String>()
         readAll { db ->
-            db.rawQuery("SELECT id,max(stop) FROM guide GROUP BY id",null).use { rows ->
+            db.rawQuery("""SELECT id,max(stop),
+                max(CASE WHEN start<=? AND stop>? THEN 1 ELSE 0 END),
+                max(CASE WHEN start>? THEN 1 ELSE 0 END)
+                FROM guide GROUP BY id""",Array(3){now.toString()}).use { rows ->
                 while (rows.moveToNext()) {
                     val id = rows.getString(0)
                     if (id in ids) {
                         if (rows.getLong(1) > now) fresh.add(id) else expired.add(id)
+                        if (rows.getInt(2)>0) live.add(id)
+                        if (rows.getInt(3)>0) next.add(id)
                     }
                 }
             }
@@ -149,7 +156,8 @@ internal class Guide(context: Context, private val region: String? = null) {
             links.sources(c.id,catalog.sources(c.id))
                 .groupBy { it.lang to it.feed }.values.any { group -> group.distinctBy { it.url }.size > 1 }
         }
-        return "فارسی " + ids.size + "   ·   دارای جدول " + fresh.size + "   ·   منقضی " + expired.size +
+        return "فارسی " + ids.size + "   ·   دارای جدول " + fresh.size + "   ·   اکنون " + live.size +
+            "   ·   اکنون و بعدی " + live.count { it in next } + "   ·   منقضی " + expired.size +
             "   ·   پشتیبان عمومی " + backups
     }
 

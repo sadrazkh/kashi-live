@@ -59,7 +59,12 @@ def captions(page, now):
             parser.feed(post)
             ident = int(number[1])
             if ident in parser.photos:
-                yield day, header[1], ident, parser.photos[ident]
+                photos = [parser.photos[ident]]
+                for n in (ident+1, ident+2):
+                    if n not in parser.photos:
+                        break
+                    photos.append(parser.photos[n])
+                yield day, header[1], ident, tuple(photos)
 
 
 def fetch(url, widths=(640,)):
@@ -105,7 +110,7 @@ def layout(img, channel):
     marks = (y for y in range(65, 740)
              if sum(similar(a, y, 35) for a in range(left+3, 442, 4)) >= (440-left)//25)
     bands = [(a, b) for a, b in runs(marks, 7) if b-a >= 12]
-    if not 3 <= len(bands) <= 7 or any(abs(b-a-height) > 5 for a,b in bands):
+    if not 1 <= len(bands) <= 7 or any(abs(b-a-height) > 5 for a,b in bands):
         return []
     if any(not 6 <= a-b <= 20 for (_, b), (a, _) in zip(bands, bands[1:])):
         return []
@@ -137,7 +142,32 @@ def agree(api, img, *, clocks=False, floor=78):
     return readings[0] if readings[0] == readings[1] else ""
 
 
-def title(img, eng, fas):
+def tight(api, img, *, samples=((1,160), (2,176)), clock=False):
+    from PIL import ImageOps
+    texts = []
+    for scale, cutoff in samples:
+        clean = mask(img, cutoff)
+        bounds = ImageOps.invert(clean).getbbox()
+        if not bounds or (clock and bounds[3]-bounds[1] < 25):
+            return ""
+        clean = clean.crop(bounds)
+        patch = clean.resize((clean.width*scale, clean.height*scale))
+        api.SetImage(ImageOps.expand(patch, 15, fill=255))
+        label = " ".join(api.GetUTF8Text().split()).translate(str.maketrans("يك", "یک"))
+        if not label or api.MeanTextConf() < 78:
+            return ""
+        texts.append(label)
+    return texts[0] if texts[0] == texts[1] else ""
+
+
+def title(img, eng, fas, channel=None):
+    if channel in ("ایرانیان", "ویاژ", "پادکست"):
+        samples = ((2,150),(3,160)) if channel == "پادکست" else ((1,160),(2,176))
+        label = tight(fas, img, samples=samples)
+        if re.fullmatch(r"[\u0600-\u06ff\u200c .،!?()-]{3,100}", label):
+            return label
+        return ""
+
     # Only accept the full lower English line or an entirely Persian cell.
     plane = mask(img, 170).load()
     groups = list(runs((y for y in range(img.height)
@@ -162,22 +192,39 @@ def title(img, eng, fas):
 
 
 def events(img, day, channel, post, now, eng, fas):
-    rows = layout(img, channel)
-    if not rows:
-        return []
-    footer = agree(eng, img.crop((15, 753, 222, 796)))
-    if footer not in (f"{MONTH[day.month-1]} {day.day}", f"{MONTH[day.month-1]} {day.day:02d}"):
-        return []
-    times = [agree(eng, clock, clocks=True).replace(" ", "") for clock, _ in rows]
+    rows = []
+    for card in (img if isinstance(img, tuple) else (img,)):
+        part = layout(card, channel)
+        if not part:
+            return []
+        footer = agree(eng, card.crop((15, 753, 222, 796)))
+        if not footer:
+            footer = tight(eng, card.crop((27, 756, 205, 791)), samples=((1,160),(4,175)))
+        if footer not in (f"{MONTH[day.month-1]} {day.day}", f"{MONTH[day.month-1]} {day.day:02d}"):
+            return []
+        rows.extend(part)
+    times = []
+    for clock, _ in rows:
+        value = agree(eng, clock, clocks=True)
+        if not value:
+            value = tight(eng, clock, samples=((1,150),(2,155)), clock=True)
+        times.append(value.replace(" ", ""))
     known = [t for t in times if t]
+    # Two different shows with the same final start cannot bound one another.
+    if len(times) >= 4 and times[-1] and times[-2] == times[-1]:
+        rows, times, known = rows[:-2], times[:-2], known[:-2]
+        if len(known) < 2:
+            return []
+    elif len(known) < 3:
+        return []
     if (any(not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5][05]", t) for t in known)
-            or known != sorted(set(known)) or len(known) < 3):
+            or known != sorted(set(known))):
         return []
     starts = {}
     for i, (clock, (_, text)) in enumerate(zip(times, rows)):
         if clock:
             adjacent = i+1 < len(rows) and times[i+1]
-            starts[clock.replace(":", "")] = title(text, eng, fas) if adjacent else None
+            starts[clock.replace(":", "")] = title(text, eng, fas, channel) if adjacent else None
     page = dict(station="Persiana"+LAYOUTS[channel][0]+".fr", day=day.isoformat(), post=post, starts=starts)
     return list(expand([page], now))
 
@@ -207,10 +254,15 @@ def collect(now):
     folder = os.getenv("TESSDATA_PREFIX") or str(next(Path("/usr/share/tesseract-ocr").glob("*/tessdata")))
     with tesserocr.PyTessBaseAPI(path=folder, lang="eng", psm=6) as eng, \
             tesserocr.PyTessBaseAPI(path=folder, lang="fas", psm=6) as fas:
-        for (day, channel), (post, url) in sorted(available.items(), reverse=True):
+        for (day, channel), (post, images) in sorted(available.items(), reverse=True):
             if time.monotonic() > end:
                 break
             try:
-                yield from events(fetch(url), day, channel, post, now, eng, fas)
+                cards = []
+                for image in images:
+                    if time.monotonic() > end:
+                        return
+                    cards.append(fetch(image))
+                yield from events(tuple(cards), day, channel, post, now, eng, fas)
             except Exception as error:
                 logging.warning("Persiana post %d skipped (%s)", post, type(error).__name__)

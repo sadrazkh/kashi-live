@@ -17,7 +17,7 @@ import org.robolectric.annotation.Config
 class ChannelGroupsTest {
     @Test fun collectionsAndAliasesUseActualCatalogIds() {
         Catalog(RuntimeEnvironment.getApplication()).use { db ->
-            for (scope in listOf("football","iran_movies","iran_series","documentary","aze","eng","tur")) {
+            for (scope in listOf("gem","persiana","football","iran_movies","iran_series","documentary","aze","eng","tur")) {
                 val all = db.search("",scope,256)
                 assertTrue(scope,all.size >= 5)
                 assertTrue(scope,all.all { ChannelGroups.matches(scope,it) })
@@ -60,6 +60,10 @@ class ChannelGroupsTest {
             assertEquals("aze",filter)
             click("ضبط‌های من")
             click("دسته‌های بیشتر")
+            click("شبکه‌های جم")
+            assertEquals("gem",filter)
+            click("پرشیانا")
+            assertEquals("persiana",filter)
             click("ورزشی")
             assertEquals("sports",filter)
             click("ضبط‌های من")

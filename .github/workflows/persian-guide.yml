@@ -12,6 +12,7 @@ on:
       - 'tools/*13.json'
       - 'tools/*14.py'
       - 'tools/*14.json'
+      - 'tools/*15.py'
       - 'tools/persian_feed.py'
   schedule:
     - cron: '23 */4 * * *'
@@ -74,17 +75,22 @@ jobs:
           python -B tools/test_cards14.py
           python -B tools/test_world14.py
           python -B tools/test_watch14.py
+          python -B tools/test_history15.py
           python -B tools/test_gemauto14.py
           git fetch --depth=1 --no-tags origin refs/heads/guide-v1
           git show FETCH_HEAD:fa.xml.gz > previous.gz
           gzip -t previous.gz
           test "$(stat -c %s previous.gz)" -le 500000
-          python -B tools/persian_feed.py --previous previous.gz --out output/fa.xml.gz
+          if git cat-file -e FETCH_HEAD:coverage.json 2>/dev/null; then
+            git show FETCH_HEAD:coverage.json > previous.json
+          fi
+          python -B tools/persian_feed.py --previous previous.gz --out output/fa.xml.gz --automatic automatic.gz
+          python -B tools/history15.py automatic.gz output/fa.xml.gz previous.json output/coverage.json >> "$GITHUB_STEP_SUMMARY"
           python -B tools/coverage14.py output/fa.xml.gz --previous previous.gz >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: fa-guide
-          path: output/fa.xml.gz
+          path: output/
           if-no-files-found: error
           retention-days: 1
 
@@ -102,7 +108,7 @@ jobs:
         with:
           name: fa-guide
           path: output
-      - name: Publish just the XMLTV file on the data branch
+      - name: Publish XMLTV and the bounded coverage report
         shell: bash
         run: |
           set -eu
@@ -114,6 +120,8 @@ jobs:
           export GIT_INDEX_FILE="$RUNNER_TEMP/guide-index"
           git read-tree --empty
           git update-index --add --cacheinfo "100644,$(git hash-object -w output/fa.xml.gz),fa.xml.gz"
+          test "$(stat -c %s output/coverage.json)" -le 1000000
+          git update-index --add --cacheinfo "100644,$(git hash-object -w output/coverage.json),coverage.json"
           tree=$(git write-tree)
           parent=()
           if git ls-remote --exit-code origin refs/heads/guide-v1 >/dev/null; then

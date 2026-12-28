@@ -44,7 +44,8 @@ internal class BrowseScreen(
         "documentary" to "مستند", "football" to "فوتبال",
         "iran_movies" to "فیلم ایرانی", "iran_series" to "سریال ایرانی",
         "ara" to "عربی", "news" to "خبری", "sports" to "ورزشی", "movies" to "فیلم",
-        "series" to "سریال", "music" to "موسیقی", "kids" to "کودک", "education" to "آموزشی"
+        "series" to "سریال", "music" to "موسیقی", "kids" to "کودک", "education" to "آموزشی",
+        "gem" to "شبکه‌های جم", "persiana" to "پرشیانا"
     )
     private var secondPage = false
     private val switchPage = ui.action("دسته‌های بیشتر",14) { showCategories(!secondPage,true) }
@@ -58,7 +59,7 @@ internal class BrowseScreen(
         if (focus) first.requestFocus()
         libraryButton.nextFocusDownId = first.id
         first.nextFocusUpId = libraryButton.id
-        switchPage.nextFocusUpId = tabs.values.elementAt(if(second) 19 else 11).id
+        switchPage.nextFocusUpId = tabs.values.elementAt(if(second) tabs.size-1 else 11).id
     }
     private val tabs = linkedMapOf<String, TextView>()
     private val cards = List(8) { ChannelCard(it) }

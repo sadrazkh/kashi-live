@@ -34,19 +34,17 @@ def nour(page, now):
 def mohabat(page, now):
     today = datetime.fromtimestamp(now, TEHRAN).date()
     weekday = today.isoweekday() % 7
-    # This page labels a single Monday-Sunday week. Require today's render.
+    # The dated carousel starts with today and wraps at Sunday.
     if not all(marker in page for marker in (
             "جدول پخش برنامه‌های این هفته", "به وقت ایران", f'data-today-dow="{weekday}"',
             f"<!-- Page optimized by LiteSpeed Cache @{today} ")):
         return
     panels = re.split(r'<div class="wst-panel[^"]*"\s+data-dow="([0-6])">', page)
-    if panels[1::2] != list("1234560"):
+    if panels[1::2] != [str((weekday + offset) % 7) for offset in range(7)]:
         return
     starts = []
     for idx, panel in enumerate(panels[2::2]):
-        if idx < today.weekday():
-            continue
-        day = today + timedelta(days=idx - today.weekday())
+        day = today + timedelta(days=idx)
         for item in panel.split('<div class="wst-item ')[1:]:
             entry = re.search(r'class="wst-time">([0-9]{2}:[0-9]{2})</div>\s*'
                               r'<div class="wst-name">([^<]+)</div>', item)

@@ -87,6 +87,16 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
         record(source,false)
     }
 
+    fun evidence(source:Source):String {
+        if(!enabled) return ""
+        val value=score(prefs.getLong(key(source),0L),now())
+        return when {
+            value>0 -> "پخش موفق"
+            value<0 -> "خطای اخیر"
+            else -> "بدون سابقه"
+        }
+    }
+
     fun recentSuccess(sources: List<Source>) = lastSuccess(sources) > 0
 
     fun lastSuccess(sources: List<Source>):Long {

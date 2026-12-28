@@ -29,6 +29,18 @@ class SourceHealthTest {
         app.getSharedPreferences("library", Context.MODE_PRIVATE).edit().putBoolean("remember", true).apply()
     }
 
+    @Test fun sourceLabelsExpireAndRespectPrivacy() {
+        assertEquals("بدون سابقه",health.evidence(first))
+        health.stable(first)
+        assertEquals("پخش موفق",health.evidence(first))
+        health.report("abc",first)
+        assertEquals("خطای اخیر",health.evidence(first))
+        time+=6*60000
+        assertEquals("بدون سابقه",health.evidence(first))
+        app.getSharedPreferences("library",0).edit().putBoolean("remember",false).apply()
+        assertEquals("",health.evidence(first))
+    }
+
     @Test fun directAndRemoteRoutesLearnSeparately() {
         val previous = Names.elsewhere
         try {
