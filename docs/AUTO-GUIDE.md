@@ -1,5 +1,15 @@
 # Automatic schedules
 
+## Version 0.10.0
+
+[Persian programme guide](../.github/workflows/persian-guide.yml) builds a UTC XMLTV file on the public `guide-v1` branch every six hours. It collects public [station timetables](DOMESTIC.md) and [satellite schedules](SATELLITE.md). It exports station IDs, times and titles, with no images or streams. Only Persian-tagged catalog IDs and events ending in the future and starting within 48 hours qualify. The tool takes the first valid non-overlapping slot in provider priority order. It fills remaining gaps with still-valid previous entries. A total failure leaves the last publication alone. Only the publishing job has write access. A scheduled GitHub runner is required, with no dedicated service on a box.
+
+The app requests the compressed file while browsing with automatic updates enabled or during manual refresh. GitHub can see the request address. Maximum file size is 500,000 bytes. A cached ETag allows unchanged automatic responses to skip parsing. A custom mirror takes the bundle slot instead. The community XMLTV and regional sources have separate cooldowns, storage and retries, so a partial success cannot silence another source. Direct station data takes precedence and the user's own guide remains first. The older delayed IRIB archive is excluded from the automatic guide, including surviving cached copies.
+
+Run `python -B tools/persian_feed.py --out build/fa.xml.gz` to build a fresh snapshot. Optional `--previous path/to/fa.xml.gz` supplies gap fills. Set the workflow to disabled in GitHub Actions to pause publication.
+
+## Earlier releases
+
 Version 0.6.0 also checks [eleven domestic schedules](DOMESTIC.md) and [two satellite schedules](SATELLITE.md). Manual XMLTV takes priority for overlapping intervals, then direct sources, then community or regional feeds in the merged now/next data. A partial refresh of a domestic, satellite, Persiana or IRIB file retains non-overlapping unexpired entries from the same provider within the device horizon. A replacement must contribute fresh data. The retained automatic database budget is 20 MiB in 0.8.0.
 
 On unmetered high-memory boxes two schedule tasks may run together. Other devices use a single schedule task. The limits exclude independent visible artwork requests. Browsing can show successful batches before the refresh completes. Closing the app or starting a stream requests cancellation. Timeout and incomplete data handling are provider-specific.

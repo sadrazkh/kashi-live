@@ -328,12 +328,12 @@ private class GuideChannels(context: Context, checkActive: () -> Unit, private v
 
     init {
         Playlist(context).collectGuideIds(ids)
-        if (region in setOf("domestic","satellite","persiana","ii","bundle","regional")) {
+        if (region in setOf("domestic","satellite","persiana","ii","bundle")) {
             Catalog(context).use { catalog -> ids.addAll(catalog.guideKeys()) }
         } else if (region == "rb") {
             mapped.putAll(RadioTelevision.ids(context))
         } else Catalog(context).use { catalog ->
-            if (region == null || region in setOf("fa","extra0","extra1","extra2")) {
+            if (region == null || region in setOf("fa","regional","extra0","extra1","extra2")) {
                 domestic = catalog.broadcastKeys()
                 for ((slug,id) in domestic) {
                     index("IRIB $slug",id)
@@ -344,7 +344,7 @@ private class GuideChannels(context: Context, checkActive: () -> Unit, private v
                 checkActive()
                 for (row in catalog.search("", "", 256, offset)) {
                     ids.add(row.id)
-                    if (region != null && region != "fa" && region !in setOf("extra0","extra1","extra2") && !row.country.equals(region,true)) continue
+                    if (region != null && region != "fa" && region !in setOf("regional","extra0","extra1","extra2") && !row.country.equals(region,true)) continue
                     index(row.name, row.id)
                     if (row.fa.isNotEmpty()) index(row.fa, row.id)
                     if (row.country=="IR" && row.fa.startsWith("شبکه ") && domestic.isNotEmpty()) {

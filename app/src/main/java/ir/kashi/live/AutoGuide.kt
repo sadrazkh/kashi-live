@@ -87,7 +87,7 @@ internal class AutoGuide(
                             require(status == 200 && connection.contentLengthLong <= limit)
                             if (conditional) tag = connection.getHeaderField("ETag")?.takeIf { it.length in 1..128 }
                             val raw = connection.inputStream
-                            store(if (conditional) LimitedInput(raw,stopped,bytes=limit) else raw)
+                            store(if (conditional) LimitedInput(raw,{ check(!stopped()) },bytes=limit) else raw)
                         }
                     } finally { connection.disconnect() }
                 }

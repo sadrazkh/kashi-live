@@ -1,0 +1,80 @@
+name: Persian programme guide
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/persian-guide.yml'
+      - 'tools/*10.py'
+      - 'tools/persian_feed.py'
+  schedule:
+    - cron: '23 */6 * * *'
+
+permissions: {}
+concurrency:
+  group: guide-v1
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    if: github.repository == 'sadrazkh/kashi-live' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Check collectors and build the compact guide
+        run: |
+          python -B tools/test_domestic10.py
+          python -B tools/test_satellite10.py
+          python -B tools/test_persian_feed.py
+          curl -fsS --max-time 15 --max-filesize 500000 https://raw.githubusercontent.com/sadrazkh/kashi-live/guide-v1/fa.xml.gz -o previous.gz || truncate -s 0 previous.gz
+          python -B tools/persian_feed.py --previous previous.gz --out output/fa.xml.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fa-guide
+          path: output/fa.xml.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: fa-guide
+          path: output
+      - name: Publish just the XMLTV file on the data branch
+        shell: bash
+        run: |
+          set -eu
+          test -f output/fa.xml.gz
+          test "$(stat -c %s output/fa.xml.gz)" -le 500000
+          gzip -t output/fa.xml.gz
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          export GIT_INDEX_FILE="$RUNNER_TEMP/guide-index"
+          git read-tree --empty
+          git update-index --add --cacheinfo "100644,$(git hash-object -w output/fa.xml.gz),fa.xml.gz"
+          tree=$(git write-tree)
+          parent=()
+          if git ls-remote --exit-code origin refs/heads/guide-v1 >/dev/null; then
+            git fetch --depth=1 origin refs/heads/guide-v1
+            if [ "$(git rev-parse FETCH_HEAD^{tree})" = "$tree" ]; then exit 0; fi
+            parent=(-p FETCH_HEAD)
+          fi
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m "Refresh Persian programme listings")
+          git push origin "$commit:refs/heads/guide-v1"
