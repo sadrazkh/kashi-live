@@ -19,8 +19,15 @@ import javax.net.ssl.HttpsURLConnection
 /** Public day listings. Use the provider's Unix seconds, including across UTC midnight. */
 internal object PersianaGuide {
     private val ids = listOf("Cinema","Comedy","Docs","Family","Fight","Folk","Iranian",
-        "Junior","Korea","Medical","Nostalgia","Plus","Reality","Series","Travel","Turkiye")
-        .associate { (if (it == "Turkiye") "turkey" else it.lowercase(Locale.ROOT)) to "Persiana$it.fr" }
+        "Junior","Korea","Medical","Nostalgia","Plus","Podcast","Reality","Series","SetMix",
+        "Travel","Turkiye","Voyage").associate { station ->
+        val slug = when (station) {
+            "Turkiye" -> "turkey"
+            "Podcast", "Voyage" -> station // Broadcaster channel IDs are case-sensitive.
+            else -> station.lowercase(Locale.ROOT)
+        }
+        slug to "Persiana$station.fr"
+    }
     private val stamp = DateTimeFormatter.ofPattern("yyyyMMddHHmmss",Locale.ROOT).withZone(ZoneOffset.UTC)
     private const val CAP = 1024 * 1024
 

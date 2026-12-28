@@ -76,6 +76,23 @@ class SourceHealthTest {
         assertFalse(Recovery(listOf(first, first, second.copy(lang = "ara"))).hasAlternatives)
     }
 
+    @Test fun onlyAStableEquivalentCanCoolAPinnedStutteringSource() {
+        health.stable(first)
+        assertTrue(health.togglePin("one",first))
+        health.stable(second.copy(lang="eng"), replacedAfterStalls = first)
+        health.stable(second.copy(feed="delay"), replacedAfterStalls = first)
+        assertTrue(health.recentSuccess(listOf(first)))
+        health.stable(second, replacedAfterStalls = first)
+        assertFalse(health.recentSuccess(listOf(first)))
+        assertEquals(second, health.order(base, "one").first())
+        assertTrue(health.preferred("one",first))
+        time += 300_000L
+        assertEquals(first, health.order(base, "one").first())
+        Library(app).remember = false
+        health.stable(second, replacedAfterStalls = first)
+        assertTrue(data.all.isEmpty())
+    }
+
     @Test fun stableNetworkWithFewerStallsCanBeatFasterButUnreliableStart() {
         assertFalse(health.recentSuccess(base))
         health.stable(second,1800)

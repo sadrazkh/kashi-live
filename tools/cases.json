@@ -198,5 +198,53 @@
   {
     "query": "Aljazeera",
     "expected_channel_id": "AlJazeera.qa"
+  },
+  {
+    "query": "جم‌فیت",
+    "expected_channel_id": "GEMFit.tr"
+  },
+  {
+    "query": "GEM Fit",
+    "expected_channel_id": "GEMFit.tr"
+  },
+  {
+    "query": "GemFood",
+    "expected_channel_id": "GEMFood.tr"
+  },
+  {
+    "query": "جم فود",
+    "expected_channel_id": "GEMFood.tr"
+  },
+  {
+    "query": "جم فود ٢",
+    "expected_channel_id": "GEMFood2.tr"
+  },
+  {
+    "query": "Gem Food 2",
+    "expected_channel_id": "GEMFood2.tr"
+  },
+  {
+    "query": "جم کودک",
+    "expected_channel_id": "GEMKids.tr"
+  },
+  {
+    "query": "جم فیلم",
+    "expected_channel_id": "GEMFilm.tr"
+  },
+  {
+    "query": "gem nature",
+    "expected_channel_id": "GEMNature.tr"
+  },
+  {
+    "query": "ایران فیلم",
+    "expected_channel_id": "IranFilmTV.ir"
+  },
+  {
+    "query": "فور یو فامیلی",
+    "expected_channel_id": "4UFamily.tr"
+  },
+  {
+    "query": "پرشیانا پادکست",
+    "expected_channel_id": "PersianaPodcast.fr"
   }
 ]

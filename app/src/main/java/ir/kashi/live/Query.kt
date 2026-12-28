@@ -34,7 +34,7 @@ internal class QueryParser(codes: List<String>) {
         val words = if (tokens.size > 1) tokens.filterNot { it in wrappers } else tokens
         val joined = words.joinToString("")
         StationAliases.resolve(joined)?.let { return Query(it) }
-        if (joined == "جم" || joined == "جمتیوی" || joined == "جمگروپ")
+        if (joined in setOf("جم", "جمتیوی", "جمگروپ", "gem", "gemtv", "gemgroup"))
             return Query("gem", language = "fas")
         val language = words.firstNotNullOfOrNull(languages::get)
         val category = words.firstNotNullOfOrNull(categories::get)

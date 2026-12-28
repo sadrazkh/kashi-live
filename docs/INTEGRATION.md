@@ -1,4 +1,10 @@
-# Kashi Live v0.8.1 integration notes
+# Kashi Live v0.9.0 integration notes
+
+Version code 10 uses `live_version` = `0.9.0`. Include the current `catalog.db`, `logos.tsv` and all Kotlin source files, including `SatelliteList.kt`. The existing resource contract, DNS hook, remote input and manifest requirements remain unchanged. There are no new dependencies, permissions, activities or services. No new host initialization is needed.
+
+On unmetered networks with automatic updates enabled, the default build can request [the reviewed supplement](REFRESH.md) from `raw.githubusercontent.com`. It uses the same HTTPS connection mechanism as the existing directory check. A configured full mirror owns the catalog instead. The 24 new stations are present offline even when GitHub is unreachable. A cached app catalog is keyed by Live version and host installation time.
+
+## Earlier integration changes in v0.8.1
 
 This patch uses version code 9. It adds no dependencies, permissions, activities or services. No Media3 API changes are required. The standalone build keeps its existing Media3 dependency. The host can continue to provide its own manifest and resources.
 

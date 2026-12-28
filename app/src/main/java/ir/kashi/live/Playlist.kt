@@ -93,7 +93,14 @@ internal class Playlist(context: Context) {
         listOf(Source(it, "Main", "", ""))
     }.orEmpty()
 
-    fun replace(input: InputStream, cancelled: () -> Boolean = { false }): Int = synchronized(writer) {
+    fun replace(input: InputStream, cancelled: () -> Boolean = { false }): Int =
+        write(input, false, cancelled)
+
+    /** Return the number of newly inserted URLs. An all-duplicate file is a successful no-op. */
+    fun merge(input: InputStream, cancelled: () -> Boolean = { false }): Int =
+        write(input, true, cancelled)
+
+    private fun write(input: InputStream, merge: Boolean, cancelled: () -> Boolean): Int = synchronized(writer) {
         fun checkActive() {
             if (cancelled() || Thread.currentThread().isInterrupted) throw InterruptedIOException()
         }
@@ -102,15 +109,22 @@ internal class Playlist(context: Context) {
             val count = input.use {
                 checkActive()
                 SQLiteDatabase.deleteDatabase(tmp)
+                // Published snapshots are closed before publication, read-only and never use WAL.
+                val append = merge && installed()
+                if (append) Files.copy(file.toPath(), tmp.toPath())
                 SQLiteDatabase.openOrCreateDatabase(tmp, null).use { db ->
                     db.disableWriteAheadLogging()
-                    db.execSQL("CREATE TABLE item(id TEXT PRIMARY KEY,name TEXT,category TEXT,guide TEXT," +
+                    if (!append) db.execSQL("CREATE TABLE item(id TEXT PRIMARY KEY,name TEXT,category TEXT,guide TEXT," +
                         "url TEXT,n TEXT,g TEXT)")
+                    fun size() = db.compileStatement("SELECT count(*) FROM item").use { it.simpleQueryForLong() }
+                    val previous = if (append) size() else 0L
                     db.beginTransaction()
                     try {
+                        var valid = false
                         val digest = MessageDigest.getInstance("SHA-256")
                         db.compileStatement("INSERT OR IGNORE INTO item VALUES(?,?,?,?,?,?,?)").use { insert ->
                             parse(input, ::checkActive) { name, group, guide, url ->
+                                valid = true
                                 val bytes = digest.digest(url.toByteArray())
                                 val id = "m3u:" + Base64.encodeToString(bytes, 0, 16,
                                     Base64.NO_WRAP or Base64.NO_PADDING or Base64.URL_SAFE)
@@ -124,17 +138,20 @@ internal class Playlist(context: Context) {
                                 insert.execute()
                             }
                         }
-                        val size = db.compileStatement("SELECT count(*) FROM item").use { it.simpleQueryForLong() }
-                        require(size > 0)
+                        require(valid)
+                        val total = size()
+                        if (total > MAX_CHANNELS) throw TooManyChannels()
                         db.setTransactionSuccessful()
-                        size.toInt()
+                        (total - previous).toInt()
                     } finally {
                         db.endTransaction()
                     }
                 }
             }
             checkActive()
-            Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            if (count > 0) {
+                Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            }
             count
         } finally {
             SQLiteDatabase.deleteDatabase(tmp)
@@ -145,6 +162,9 @@ internal class Playlist(context: Context) {
         val writer = Any()
     }
 }
+
+private const val MAX_CHANNELS = 10_000
+internal class TooManyChannels : IllegalArgumentException()
 
 private val attribute = Regex("""(?:^|\s)([\w-]+)\s*=\s*"([^"]*)"""")
 private val unsafeText = Regex("""[\p{Cc}\u202a-\u202e\u2066-\u2069]|://""")
@@ -228,7 +248,7 @@ private fun parse(input: InputStream, checkActive: () -> Unit,
                     privateAttributes.containsMatchIn(line)) skip = true
             }
             else -> {
-                require(++entries <= 10_000)
+                if (++entries > MAX_CHANNELS) throw TooManyChannels()
                 val host = publicHost(line)
                 if (!skip && host != null) {
                     val name = title?.ifBlank { host } ?: host

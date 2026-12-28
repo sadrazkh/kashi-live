@@ -9,7 +9,7 @@ internal object ChannelGroups {
     )
     private val groups = mapOf(
         "football" to football,
-        "iran_movies" to setOf("iFilmPersian.ir","NamayeshTV.ir","PersianaIranian.fr","AfraFilm.ir","CafeFilm.ir"),
+        "iran_movies" to setOf("iFilmPersian.ir","NamayeshTV.ir","PersianaIranian.fr","AfraFilm.ir","CafeFilm.ir","IranFilmTV.ir"),
         "iran_series" to setOf("Tamasha.ir","iFilmPersian.ir","PersianaIranian.fr","AfraSeries.ir","AVASeries.ir","PersianaSeries.fr"),
         "documentary" to setOf("IRIBMostanad.ir"),
         "aze" to setOf("SahandTV.ir","SabalanTV.ir","EshraghNetwork.ir")

@@ -14,6 +14,29 @@ NamayeshTV.ir|شبکه نمایش|نمایش|namayesh
 Tamasha.ir|شبکه تماشا|تماشا|tamasha tv
 PooyaTV.ir|شبکه پویا|پویا|شبکه کودک|pooya|pouya
 AVAFamily.ir|آوا فمیلی|آوا فامیلی|ava family tv
+GEMFit.tr|جم فیت|جم فیتنس|gem fitness|جم ورزش و سلامت|jem fit
+GEMFood.tr|جم فود|جم آشپزی|جم غذا|jem food
+GEMFood2.tr|جم فود ۲|جم فود دو|جم آشپزی ۲|gem food two
+GEMFilm.tr|جم فیلم
+GEMClassic.tr|جم کلاسیک
+GEMComedy.tr|جم کمدی|جم طنز
+GEMBollywood.tr|جم بالیوود|جم بالیوود هند|جم بالیود|جم هندی
+GEMEntertainment.tr|جم اینترتینمنت|جم انترتینمنت|جم سرگرمی
+GEMLife.tr|جم لایف|جم زندگی
+GEMNature.tr|جم نیچر|جم طبیعت
+GEMPixel.tr|جم پیکسل
+GEMKids.tr|جم کیدز|جم کودک
+GEMJunior.tr|جم جونیور|جم جونیئر
+4UFamily.tr|فور یو فمیلی|فور یو فامیلی|۴ یو فمیلی|4u tv family
+IranFilmTV.ir|ایران فیلم|ایران فیلم تی وی|iran film
+PersianaChina.fr|پرشیانا چین|پرشیانا چاینا
+PersianaVoyage.fr|پرشیانا وویاژ|پرشیانا ویاژ
+PersianaPodcast.fr|پرشیانا پادکست
+PersianaSetMix.fr|پرشیانا ست میکس
+IranWire.uk|ایران وایر
+TODAYTV.us|تودی تی وی|تودِی|on today tv
+NovinTV.ir|نوین تی وی|شبکه نوین
+DerakhteZendegiTV.us|درخت زندگی
 PMC.ae|پی‌ام‌سی|پی ام سی موزیک
 RJTV.us|رادیو جوان|رادیو جوان تی وی|radio javan
 NavahangTV.fi|نواهنگ|نوا هنگ|navahang

@@ -1,5 +1,17 @@
 # Kashi Live preview verification
 
+## Version 0.9.0
+
+The standalone preview is 1,825,435 bytes, 7,984 bytes larger than 0.8.1. SHA-256 is `68ad912a8f97142c74a84cfecd3c33b746b636f4c34cd83d741f6720ecee3e0a`. The Android build tools verified package `ir.kashi.live`, version code 10, minimum API 26, target API 35, APK alignment and signing certificate continuity. The APK contains byte-identical copies of the catalog, logo index and backup table. No permissions, runtime dependencies, services or activities were added.
+
+The offline Gradle run of `testDebugUnitTest assemblePreview` passed all 143 tests with the optional local fixtures enabled and no skips. All 16 Python tests passed. The isolated build compiled identical Kotlin sources against the nine Media3 1.4.1 artifacts without touching the host. Android build tools emitted a local metrics preference warning. On Windows the Robolectric run used a short, writable temporary directory for SQLite.
+
+The [catalog](CATALOG.md) rebuild reproduced the packaged database. A comparison to 0.8.1 shows 24 new station IDs, 24 new manifest URLs and 165 new search keys across 6,458 stations. No old station IDs, URL pairs or search keys were lost. The logo table gained 13 references. Tests covered bilingual GEM queries, file merging and replacement, recovery after intermittent stalls, supplemental feed validation, rollback, independent readers, duplicate refresh and offline reset.
+
+The [same-clock report](persian-coverage.csv) at 2026-12-27 12:00 UTC contains 197 Persian-tagged stations. There are 33 stations with listings, 23 with a current programme, 22 with current and next, and 77 with a matching alternative URL. All 24 additions have one source each. The three new Persiana ID mappings have no corresponding programme rows in this fixture.
+
+Only HLS playlists were checked for the [new channels](CHANNELS.md). There was no TV device or emulator for end-to-end video, audio, remote control or sustained playback checks. The guide replay is a historical sample. Automatic updates depend on GitHub reachability and the viewer's settings. See the [integration notes](INTEGRATION.md).
+
 ## Version 0.8.1
 
 The signed preview is 1,817,451 bytes. Its SHA-256 is `e82196d46525b06e05f6b7d7fef6bc26adcbf5679ecd1263ded3b5adc9cdac59`. The Android build tools verified matching signing certificates with 0.8.0, alignment, version code 9, the `live_version` value of `0.8.1` and the packaged window mode `0x23` (always hidden with pan adjustment).
@@ -45,7 +57,7 @@ The [rolling-window smoke test](../tools/ReplaySample.kt) used six consecutive t
 
 ### Schedule coverage
 
-The [per-station report](persian-coverage.csv) compares fixtures at 2026-12-27 12:00 UTC. The 0.8 directory preserves all previous station, stream and search rows and adds two stations. The new listings at the measurement instant were Namayesh, BBC Persian and SAT-7 PARS.
+The [per-station report](persian-coverage-0.8.csv) compares fixtures at 2026-12-27 12:00 UTC. The 0.8 directory preserves all previous station, stream and search rows and adds two stations. The new listings at the measurement instant were Namayesh, BBC Persian and SAT-7 PARS.
 
 | Metric | 0.7.0 | 0.8.0 |
 | --- | ---: | ---: |

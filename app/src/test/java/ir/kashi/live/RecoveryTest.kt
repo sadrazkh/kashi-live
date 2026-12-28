@@ -118,4 +118,52 @@ class RecoveryTest {
         plan.ready()
         assertFalse(plan.advance(200, true))
     }
+
+    @Test fun briefStallsUseARollingWindowAndSkipTheSameUrlRetry() {
+        val plan = Recovery(listOf(a,b,c))
+        assertFalse(plan.rebuffer(0))
+        assertFalse(plan.rebuffer(20_000))
+        assertNull(plan.stable())
+        assertFalse(plan.rebuffer(31_000))
+        assertTrue(plan.rebuffer(50_000))
+        assertTrue(plan.advance(50_000, transient = false))
+        assertEquals(b, plan.current)
+        assertFalse(plan.rebuffer(51_000))
+        plan.ready()
+        assertEquals(a, plan.stable())
+        assertNull(plan.stable())
+    }
+
+    @Test fun pauseAndClockRollbackDiscardPriorInterruptions() {
+        val plan = Recovery(listOf(a,b))
+        assertFalse(plan.rebuffer(500))
+        assertFalse(plan.rebuffer(1_000))
+        plan.resetStalls()
+        assertFalse(plan.rebuffer(2_000))
+        assertFalse(plan.rebuffer(3_000))
+        assertFalse(plan.rebuffer(2_500))
+        assertFalse(plan.rebuffer(3_500))
+        assertTrue(plan.rebuffer(4_000))
+    }
+
+    @Test fun shortStallsNeverAbandonTheLastPlayableSourceOrCrossEditions() {
+        val plan = Recovery(listOf(a,b,c.copy(lang="eng"),c.copy(feed="delayed")))
+        assertTrue(plan.advance(0, transient = false))
+        assertFalse(plan.hasNext)
+        repeat(6) { assertFalse(plan.rebuffer(500L * it)) }
+        assertEquals(b, plan.current)
+        assertNull(plan.stable())
+        assertTrue(plan.hasNext)
+        val single = Recovery(listOf(a, a.copy(quality="auto")))
+        repeat(6) { assertFalse(single.rebuffer(500L * it)) }
+    }
+
+    @Test fun expiryOfAnAttemptSliceGivesTheNextUrlTimeEvenWithFiveChoices() {
+        val plan = Recovery(listOf(a,b,c,a.copy(url="d"),a.copy(url="e")))
+        val expires = plan.timeout(0)
+        assertEquals(2_400L, expires)
+        assertTrue(plan.advance(expires, transient = !plan.hasNext))
+        assertEquals(b, plan.current)
+        assertTrue(plan.timeout(expires + 250) > 0)
+    }
 }

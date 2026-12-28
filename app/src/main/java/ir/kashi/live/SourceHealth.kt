@@ -95,7 +95,13 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
         return sources.maxOfOrNull { score(prefs.getLong(key(it),0), time) }?.coerceAtLeast(0) ?: 0L
     }
 
-    fun stable(source: Source, startupMs: Long = 0, stalls: Int = 0, bufferingMs: Long = 0) {
+    fun stable(source: Source, startupMs: Long = 0, stalls: Int = 0, bufferingMs: Long = 0,
+               replacedAfterStalls: Source? = null) {
+        // A burst alone may be a network issue. Wait for a working equivalent on this device.
+        if (replacedAfterStalls != null && replacedAfterStalls.url != source.url &&
+            replacedAfterStalls.feed == source.feed && replacedAfterStalls.lang == source.lang) {
+            record(replacedAfterStalls, false)
+        }
         val cost = startupMs.coerceIn(0,12_000) / 100 +
             stalls.coerceIn(0,8) * 50 + bufferingMs.coerceIn(0,24_000) / 100
         record(source,true,cost)

@@ -79,17 +79,40 @@ internal class Recovery(input: List<Source>) {
     private var offset = 0
     private var repeated = false
     private var deadline: Long? = null
+    private var previousStall = -1L
+    private var olderStall = -1L
+    private var stuttering: Source? = null
     val current get() = if (options.isEmpty()) null else options[(start + offset) % options.size]
     val hasAlternatives get() = options.size > 1
+    val hasNext get() = offset + 1 < options.size
 
     fun ready() { deadline = null }
 
+    fun resetStalls() {
+        previousStall = -1L
+        olderStall = -1L
+    }
+
+    // Called once per interruption after playback has started, never for initial buffering.
+    fun rebuffer(now: Long): Boolean {
+        if (!hasNext) return false
+        if (now < previousStall) resetStalls()
+        val burst = olderStall >= 0 && now - olderStall <= 30_000
+        olderStall = previousStall
+        previousStall = now
+        if (burst) stuttering = current
+        return burst
+    }
+
     // Only sustained playback earns a fresh round of retries.
-    fun stable() {
+    fun stable(): Source? {
         if (options.isNotEmpty()) start = (start + offset) % options.size
         offset = 0
         repeated = false
         ready()
+        val replaced = stuttering
+        stuttering = null
+        return replaced?.takeIf { it != current }
     }
 
     fun timeout(now: Long): Long {
@@ -111,9 +134,10 @@ internal class Recovery(input: List<Source>) {
         // A slow origin must leave time for alternatives. Only retry early transient failures.
         if (!repeated && transient && (options.size == 1 || (deadline!! - now) > 9_000)) {
             repeated = true
-        } else if (offset + 1 < options.size) {
+        } else if (hasNext) {
             offset++
         } else return false
+        resetStalls()
         return true
     }
 }
@@ -368,7 +392,9 @@ internal class Playback(
         if (wanted) {
             wanted = false
             frames.reset()
+            recovery.resetStalls()
             stalledAt = 0L
+            buffering = false
             cancelTimer()
             stopWatchingNetwork()
             player.pause()
@@ -474,6 +500,7 @@ internal class Playback(
         val source = recovery.current ?: return stopWithError("این شبکه منبع پخش ندارد")
         if (local==null && offline()) return waitForConnection()
         connectedAt = SystemClock.elapsedRealtime()
+        recovery.resetStalls()
         startupMs = -1L
         stalls = 0
         stalledAt = 0L
@@ -528,7 +555,9 @@ internal class Playback(
         if (buffering) return
         buffering = true
         publish(PlaybackState.STATE_BUFFERING, if (frame) "در حال دریافت تصویر…" else "در حال اتصال…")
-        later(if(local!=null) 20000 else recovery.timeout(SystemClock.elapsedRealtime())) { fail(true) }
+        later(if(local!=null) 20000 else recovery.timeout(SystemClock.elapsedRealtime())) {
+            fail(transient = !recovery.hasNext)
+        }
     }
 
     private fun downshift() {
@@ -549,14 +578,14 @@ internal class Playback(
             } else null
             if (frames.frozen(now, count)) {
                 downshift()
-                fail(true)
+                fail(transient = !recovery.hasNext)
                 return@later
             }
             val sustained = stable || (now - since >= 10_000L && (frames.progressing(now) || audioOnly()))
             if (!stable && sustained) {
-                recovery.stable()
+                val replaced = recovery.stable()
                 recovery.current?.let {
-                    if(local==null) health.stable(it,startupMs,stalls,bufferingMs)
+                    if(local==null) health.stable(it,startupMs,stalls,bufferingMs,replaced)
                     verified?.invoke(it,startupMs,stalls,audioOnly())
                 }
             }
@@ -575,12 +604,13 @@ internal class Playback(
             player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE -> {
                 cancelTimer()
                 frames.reset()
+                recovery.resetStalls()
                 stalledAt = 0L
                 buffering = false
                 recovery.ready()
                 publish(PlaybackState.STATE_PAUSED, "منتظر آزاد شدن صدا…")
             }
-            player.isPlaying && (frame || audioOnly()) -> if (buffering) {
+            player.isPlaying && (frame || audioOnly()) -> if (buffering || timer == null) {
                 val now = SystemClock.elapsedRealtime()
                 if (startupMs < 0L) startupMs = now - connectedAt
                 if (stalledAt != 0L) {
@@ -593,10 +623,14 @@ internal class Playback(
                 observe(now)
             }
             else -> {
-                if (!buffering && frame && player.playbackState == Player.STATE_BUFFERING) {
+                if (!buffering && startupMs >= 0 && player.playbackState == Player.STATE_BUFFERING) {
                     frames.reset()
                     stalls++
                     stalledAt = SystemClock.elapsedRealtime()
+                    if (local == null && recovery.rebuffer(stalledAt)) {
+                        fail(transient = false)
+                        return
+                    }
                     waitForVideo()
                     downshift()
                 } else waitForVideo()

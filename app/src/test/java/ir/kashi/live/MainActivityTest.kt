@@ -130,6 +130,7 @@ class MainActivityTest {
     @Test fun personalChannelSurvivesFavoritesAndOffersLiveScheduleWithoutRestart() {
         button("تنظیمات").click()
         button("فهرست و جدول پخش").click()
+        assertNull(text("جایگزینی فهرست"))
         fun import(kind: FileKind, data: String) {
             val uri = android.net.Uri.parse("content://example.org/fixture/" + kind.code)
             shadowOf(activity.contentResolver).registerInputStream(uri, data.byteInputStream())
@@ -143,6 +144,15 @@ class MainActivityTest {
 #EXTINF:-1 tvg-id="BoxSpecial.ir" group-title="خبری",شبکه شخصی
 https://example.org/test.m3u8""")
         waitFor { text("۱ شبکه به «فهرست من» وارد شد.") != null }
+        assertTrue(button("افزودن فایل M3U").isFocusable)
+        assertTrue(button("جایگزینی فهرست").isFocusable)
+        import(FileKind.PLAYLIST, """#EXTM3U
+https://example.org/test.m3u8
+#EXTINF:-1,Second
+https://example.org/second.m3u8
+#EXTINF:-1,Third
+https://example.org/third.mpd""")
+        waitFor { text("۲ شبکه به «فهرست من» وارد شد.") != null }
         val fmt = java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss",java.util.Locale.US)
             .withZone(java.time.ZoneOffset.UTC)
         val now = java.time.Instant.now()
@@ -153,7 +163,7 @@ https://example.org/test.m3u8""")
         key(KeyEvent.KEYCODE_BACK)
         key(KeyEvent.KEYCODE_BACK)
         button("فهرست من").click()
-        waitFor { text("شبکه شخصی") != null }
+        waitFor { text("شبکه شخصی") != null && text("Second") != null }
         views().first { it.contentDescription?.startsWith("شبکه شخصی") == true }.click()
         waitFor { started == 1 }
         key(KeyEvent.KEYCODE_INFO)

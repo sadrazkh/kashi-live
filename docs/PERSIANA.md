@@ -4,7 +4,15 @@ The [broadcaster's schedule page](https://persianagroup.tv/schedule.html) uses a
 
 The reader streams today and tomorrow, adding yesterday before 06:00 UTC to retain midnight carry-over. Unix seconds in `starts_at` and `ends_at` are authoritative. Only rows whose start falls within the requested day and whose end follows within six hours are kept. Expired entries, distant broadcasts and unknown channel IDs are skipped. The Persian title is preferred, then English. A title made entirely of placeholder characters is ignored.
 
-The mapping covers 16 exact broadcaster identifiers. The public identifier `turkey` maps to `PersianaTurkiye.fr` and `plus` to `PersianaPlus.fr`. Sports and music identifiers without confirmed corresponding catalog stations remain unmapped.
+The mapping covers 19 exact broadcaster identifiers. The public identifier `turkey` maps to `PersianaTurkiye.fr` and `plus` to `PersianaPlus.fr`. Version 0.9 adds three stations using the exact case of the broadcaster's December 27 channel directory.
+
+| Broadcaster ID | Catalog ID |
+| --- | --- |
+| `Podcast` | `PersianaPodcast.fr` |
+| `Voyage` | `PersianaVoyage.fr` |
+| `setmix` | `PersianaSetMix.fr` |
+
+The captured daily schedules had no entries for these three stations. Coverage depends on the broadcaster publishing current rows. Persiana China remains unmapped because the captured channel directory did not confirm its schedule ID. A key in the site's brand palette alone is insufficient.
 
 Each daily response is capped at 1 MiB. A batch reads at most 2,400 programme rows with an 18-second cooperative deadline and no redirects. Valid nonempty imports use the existing bounded guide store under the internal key `persiana`. Version 0.8 validates each response independently. A failed day cannot contribute partially parsed rows. Another valid day in the same batch can still update the guide. A wholly failed, cancelled or entirely stale batch leaves the previous snapshot intact. A successful check waits six hours and a failed one waits one hour, except on manual refresh.
 

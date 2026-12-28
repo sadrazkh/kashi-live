@@ -250,6 +250,15 @@ class MainActivity : Activity() {
         val linkCheck = !force && remote == null && !getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered
         kotlin.concurrent.thread(name="live-data",isDaemon=true) {
             val auto = AutoGuide(app,remote)
+            val satelliteChanged = linkCheck && runCatching {
+                SatelliteList(app).update(false,stop::get)
+            }.getOrDefault(false)
+            if (satelliteChanged) main.post {
+                if (!isDestroyed) {
+                    mirrorPending = true
+                    adoptMirror()
+                }
+            }
             val result = runCatching {
                 val lastPaint = java.util.concurrent.atomic.AtomicLong(-5_000)
                 fun fetch(load: () -> Int):Int {
@@ -798,8 +807,11 @@ class MainActivity : Activity() {
                 } else {
                     require(uri.scheme == "content")
                     requireNotNull(resolver.openInputStream(uri)).use { input ->
-                        if (kind == FileKind.GUIDE) guide.replace(input,cancelled=stop::get)
-                        else playlist.replace(input,stop::get)
+                        when (kind) {
+                            FileKind.GUIDE -> guide.replace(input,cancelled=stop::get)
+                            FileKind.PLAYLIST -> playlist.merge(input,stop::get)
+                            FileKind.REPLACE_PLAYLIST -> playlist.replace(input,stop::get)
+                        }
                     }
                 }
             }
@@ -810,8 +822,10 @@ class MainActivity : Activity() {
                 val note = when {
                     result.isSuccess && uri == null -> "داده‌های ${kind.title} حذف شد."
                     result.isSuccess && kind == FileKind.GUIDE -> "${result.getOrThrow()} برنامه ذخیره شد."
+                    result.getOrNull() == 0 -> "همهٔ لینک‌های معتبر از قبل در «فهرست من» بودند."
                     result.isSuccess -> "${result.getOrThrow()} شبکه به «فهرست من» وارد شد."
                     stop.get() -> "لغو شد. داده‌های قبلی حفظ شد."
+                    result.exceptionOrNull() is TooManyChannels -> "سقف هر فایل و فهرست من ۱۰٬۰۰۰ شبکه است. فهرست قبلی حفظ شد."
                     kind == FileKind.GUIDE -> "جدول معتبر و به‌روز پیدا نشد. تاریخ و شناسهٔ شبکه‌ها را بررسی کنید."
                     else -> "فهرست خوانده نشد. قالب M3U و لینک‌های HTTPS را بررسی کنید."
                 }
@@ -888,7 +902,8 @@ class MainActivity : Activity() {
         if (started) logos.resume()
         if (old !is SettingsPanel) fillCards()
         if (old is SettingsPanel) {
-            request(if (filter == "mine" || personalIds() != null) 0 else page)
+            if (mirrorPending && started) adoptMirror()
+            else request(if (filter == "mine" || personalIds() != null) 0 else page)
         }
     }
 
@@ -929,11 +944,15 @@ class MainActivity : Activity() {
         val app = applicationContext
         // Network work never blocks a search or a transition back to the channel list.
         kotlin.concurrent.thread(name = "catalog-update", isDaemon = true) {
+            val satellite = if (!reset && mirror == null) runCatching {
+                SatelliteList(app).update(true,stop::get)
+            } else null
             val result = runCatching {
                 Refresh(app).use {
                     if (reset) {
                         it.reset()
                         StaticData.reset(app)
+                        SatelliteList(app).reset()
                         0
                     } else it.update(stop::get)
                 }
@@ -948,6 +967,7 @@ class MainActivity : Activity() {
                         if (isDestroyed) return@completed
                         updating = null
                         lastUpdate = time
+                        if (satellite?.getOrNull() == true) mirrorPending = true
                         if (reset && result.isSuccess) {
                             mirrorPending = true
                             logos.reload()
@@ -955,6 +975,9 @@ class MainActivity : Activity() {
                         }
                         val message = when {
                             result.isSuccess && reset -> "نسخهٔ اولیه بازگردانده شد"
+                            satellite?.getOrNull() == true && result.isFailure -> "فهرست تکمیلی به‌روز شد. بررسی سایر لینک‌ها کامل نشد."
+                            satellite?.isFailure == true && result.isSuccess -> "لینک‌ها بررسی شدند. دریافت فهرست تکمیلی کامل نشد."
+                            satellite?.getOrNull() == true -> "فهرست تکمیلی به‌روز شد و لینک‌ها بررسی شدند."
                             result.isSuccess -> "بررسی انجام شد. ${result.getOrNull()} شبکه با نسخهٔ اولیه تفاوت دارد.".faDigits()
                             stop.get() -> "لغو شد. فهرست قبلی حفظ شد."
                             else -> "دریافت کامل نشد. فهرست قبلی حفظ شد."

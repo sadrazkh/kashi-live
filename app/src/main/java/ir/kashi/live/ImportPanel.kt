@@ -4,7 +4,7 @@ import android.view.View
 import android.widget.TextView
 
 internal enum class FileKind(val code: Int, val title: String) {
-    PLAYLIST(74, "فهرست من"), GUIDE(75, "جدول پخش")
+    PLAYLIST(74, "فهرست من"), GUIDE(75, "جدول پخش"), REPLACE_PLAYLIST(76, "فهرست من")
 }
 
 internal class ImportPanel(
@@ -20,12 +20,16 @@ internal class ImportPanel(
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
     }
     private val stop = ui.action("لغو عملیات",15,cancel).apply { visibility = View.GONE }
-    private val choose = FileKind.entries.associateWith { kind ->
+    private val rows = listOf(FileKind.PLAYLIST, FileKind.GUIDE)
+    private val choose = rows.associateWith { kind ->
         ui.action(if (kind == FileKind.GUIDE) "انتخاب فایل XMLTV" else "انتخاب فایل M3U",16) {
             if (!busy) { reset(); pick(kind) }
         }
     }
-    private val erase = FileKind.entries.associateWith { kind ->
+    private val replace = ui.action("جایگزینی فهرست",15) {
+        if (!busy) { reset(); pick(FileKind.REPLACE_PLAYLIST) }
+    }
+    private val erase = rows.associateWith { kind ->
         ui.action("حذف",15) {
             if (busy) return@action
             if (confirming == kind) {
@@ -34,7 +38,7 @@ internal class ImportPanel(
             } else confirm(kind)
         }
     }
-    private val state = FileKind.entries.associateWith { ui.label("",15,color=GREEN) }
+    private val state = rows.associateWith { ui.label("",15,color=GREEN) }
     private val back = ui.action("بازگشت",16,dismiss)
     override val view = ui.line(true).apply {
         setBackgroundColor(BG)
@@ -43,14 +47,15 @@ internal class ImportPanel(
             put(ui.label("فهرست و جدول پخش",25,true),0,FILL,1f)
             put(back,ui.d(116),FILL)
         },FILL,ui.d(46))
-        for (kind in FileKind.entries) {
+        for (kind in rows) {
             put(ui.label(kind.title,19,true,GOLD),FILL,ui.d(39),gap=ui.d(16))
             val detail = if (kind == FileKind.GUIDE)
                 "فایل XML یا GZ را انتخاب کنید. هنگام تماشا «جدول پخش» را بزنید."
-            else "فایل شخصی با لینک‌های HTTPS را از دستگاه یا حافظهٔ USB انتخاب کنید."
+            else "فایل‌های M3U با لینک‌های مجاز HTTPS را یکی‌یکی اضافه کنید. لینک‌های تکراری نادیده گرفته می‌شوند."
             put(ui.label(detail,16,color=MUTED),FILL,ui.d(32))
             put(ui.line().apply {
                 put(choose.getValue(kind),ui.d(202),FILL)
+                if (kind == FileKind.PLAYLIST) put(replace,ui.d(162),FILL,gap=ui.d(10))
                 put(erase.getValue(kind),ui.d(140),FILL,gap=ui.d(10))
                 put(state.getValue(kind),0,FILL,1f,ui.d(20))
             },FILL,ui.d(54),gap=ui.d(9))
@@ -59,7 +64,7 @@ internal class ImportPanel(
             put(status,0,FILL,1f)
             put(stop,ui.d(135),FILL,gap=ui.d(12))
         },FILL,ui.d(56),gap=ui.d(17))
-        put(ui.label("فایل معتبر جایگزین داده‌های قبلی همان بخش می‌شود. فقط از منابع مجاز استفاده کنید.",14,color=MUTED),FILL,ui.d(38))
+        put(ui.label("«جایگزینی فهرست» همهٔ شبکه‌های شخصی قبلی را حذف می‌کند. جدول پخش جدید جایگزین قبلی می‌شود.",14,color=MUTED),FILL,ui.d(38))
     }
 
     init {
@@ -77,7 +82,10 @@ internal class ImportPanel(
         busy = loading
         status.text = note
         stop.visibility = if (loading) View.VISIBLE else View.GONE
-        for (kind in FileKind.entries) {
+        choose.getValue(FileKind.PLAYLIST).text = if (playlist) "افزودن فایل M3U" else "انتخاب فایل M3U"
+        replace.visibility = if (playlist) View.VISIBLE else View.GONE
+        enable(replace, playlist && !loading)
+        for (kind in rows) {
             val installed = if (kind == FileKind.GUIDE) guide else playlist
             state.getValue(kind).text = if (installed) "روی دستگاه ذخیره شده" else "فایلی وارد نشده"
             enable(choose.getValue(kind), !loading)

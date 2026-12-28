@@ -28,6 +28,52 @@ class PlaylistTest {
 
     @Before fun clear() = playlist.clear()
 
+    @Test fun mergeAppendsDistinctLinksAndPreservesExistingNamesGuideIdsAndFavorites() {
+        assertEquals(2, playlist.merge(list.byteInputStream()))
+        val original = playlist.search("", 10, 0)
+        val more = """
+            #EXTM3U
+            #EXTINF:-1 tvg-id="Other.ir",Renamed
+            $a
+            #EXTINF:-1 tvg-id="Fit.tr" group-title="جم",جم فیت | GEM Fit
+            https://tv.example.org/fit.m3u8
+            $b
+        """.trimIndent()
+        assertEquals(1, playlist.merge(more.byteInputStream()))
+        assertEquals(0, playlist.merge(more.byteInputStream()))
+        val fit = playlist.search("Gemfit", 10, 0).single()
+        assertEquals(original + fit, playlist.search("", 10, 0))
+        assertEquals(fit, playlist.search("جم فیت", 10, 0).single())
+        assertEquals("One.ir", playlist.guideId(original.first().id))
+        assertEquals("Fit.tr", playlist.guideId(fit.id))
+        assertEquals(original, playlist.personal(original.map { it.id }, ""))
+        assertEquals(1, playlist.replace(b.byteInputStream()))
+        assertNull(playlist.channel(fit.id))
+        playlist.clear()
+        assertFalse(playlist.installed())
+    }
+
+    @Test fun rejectedOrCancelledMergeLeavesOriginalIntact() {
+        playlist.replace(a.byteInputStream())
+        val previous = playlist.search("", 10, 0)
+        for (bad in listOf("", "http://box.local/test.m3u8", "$b\n#EXTINF:-1,Incomplete")) {
+            assertTrue(runCatching { playlist.merge(bad.byteInputStream()) }.isFailure)
+        }
+        var ticks = 0
+        val error = runCatching { playlist.merge(list.byteInputStream()) { ++ticks >= 8 } }.exceptionOrNull()
+        assertTrue(error is InterruptedIOException)
+        assertEquals(previous, playlist.search("", 10, 0))
+    }
+
+    @Test fun mergedSnapshotCannotExceedTotalLimit() {
+        val full = (1..10_000).joinToString("\n") { "https://tv.example.org/$it.mpd" }
+        assertEquals(10_000, playlist.replace(full.byteInputStream()))
+        assertEquals(0, playlist.merge("https://tv.example.org/1.mpd".byteInputStream()))
+        assertTrue(runCatching { playlist.merge(a.byteInputStream()) }.exceptionOrNull() is TooManyChannels)
+        val last = playlist.search("",2,9_999).single()
+        assertEquals("https://tv.example.org/10000.mpd",playlist.sources(last.id).single().url)
+    }
+
     @Test fun localizedSearchPagingIdsAndSavedOrderSurviveReimport() {
         assertEquals(2, playlist.replace(("\uFEFF" + list.replace("\n", "\r\n")).byteInputStream()))
         assertTrue(playlist.installed())

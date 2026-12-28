@@ -1,9 +1,10 @@
 """Run offline from the project root with python -B tools/test_catalog.py."""
+import hashlib
 import json
 import sqlite3
 import unittest
 
-from build_catalog import DATABASE, TOOLS, accepted, keys, normalize, populate, verify_inputs
+from build_catalog import DATABASE, TOOLS, accepted, add_satellites, keys, normalize, populate, verify_inputs
 
 
 class CatalogTests(unittest.TestCase):
@@ -15,7 +16,7 @@ class CatalogTests(unittest.TestCase):
         q = self.db.execute
         self.assertEqual(q("PRAGMA integrity_check").fetchone()[0], "ok")
         self.assertEqual(q("PRAGMA user_version").fetchone()[0], 1)
-        self.assertEqual(q("SELECT count(*) FROM provenance").fetchone()[0], 4)
+        self.assertEqual(q("SELECT count(*) FROM provenance").fetchone()[0], 5)
         self.assertGreater(q("SELECT count(*) FROM channel").fetchone()[0], 0)
         for table in ("term", "stream"):
             for left, right in ((table, "channel"), ("channel", table)):
@@ -26,6 +27,37 @@ class CatalogTests(unittest.TestCase):
         self.assertIsNone(q("SELECT k FROM term WHERE k='' OR kind NOT IN (0,1)").fetchone())
         for url, in q("SELECT url FROM stream"):
             self.assertTrue(accepted({"url": url}))
+
+    def test_persian_supplement_matches_bundled_channels(self):
+        raw = (TOOLS / "reviewed9.json").read_bytes()
+        digest = self.db.execute("SELECT sha256 FROM provenance WHERE source='supplement'").fetchone()
+        self.assertEqual(digest, (hashlib.sha256(raw).hexdigest(),))
+        entries = json.loads(raw)
+        ids = {r["id"] for r in entries}
+        self.assertEqual(len(ids), len(entries))
+        self.assertEqual(len({r["url"] for r in entries}), len(entries))
+        self.assertGreaterEqual(sum(i.startswith("GEM") for i in ids), 13)
+        self.assertTrue(ids.isdisjoint({"GEMSport.tr", "Manoto.uk"}))
+        for r in entries:
+            with self.subTest(channel=r["id"]):
+                row = self.db.execute("""SELECT name,fa,country,cats,lang FROM channel JOIN stream USING(id)
+                    WHERE id=? AND url=?""", (r["id"], r["url"])).fetchone()
+                self.assertEqual(row, (r["name"], r["fa"], r["country"], r["cats"], "fas"))
+                for name in (r["name"], r["fa"]):
+                    self.assertIsNotNone(self.db.execute("SELECT 1 FROM term WHERE k=? AND id=? AND kind=0",
+                                                         (normalize(name), r["id"])).fetchone())
+
+    def test_supplement_respects_review_and_blocklist(self):
+        rows = json.loads((TOOLS / "reviewed9.json").read_bytes())
+        approved = {(r["id"], r["url"]) for r in rows[:2]}
+        data = dict(channels=[], feeds=[], streams=[], blocklist=[{"channel": rows[0]["id"]}])
+        hashes = {}
+        add_satellites(data, hashes, approved)
+        self.assertNotIn("supplement", hashes)
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        populate(db, data, hashes, approved)
+        self.assertEqual(db.execute("SELECT id FROM channel").fetchall(), [(rows[1]["id"],)])
 
     def test_indexes(self):
         for sql in ("SELECT id FROM term WHERE k>='bbc' AND k<'bbd' LIMIT 20",
@@ -57,7 +89,7 @@ class CatalogTests(unittest.TestCase):
     def test_reference_cases_have_a_searchable_target(self):
         # This checks vocabulary coverage; Android's ranking engine is tested separately.
         cases = json.loads((TOOLS / "cases.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(cases), 50)
+        self.assertEqual(len(cases), 62)
         for c in cases:
             with self.subTest(query=c["query"]):
                 query = normalize(c["query"])

@@ -1,5 +1,9 @@
 # Kashi Live delivery plan
 
+## Version 0.9.0 delivery and acceptance
+
+Keep the 24 reviewed additions available on first launch with no network. Check bilingual GEM search, daily incremental updates, invalid feed rollback, same-language recovery and multi-file import using the existing TV controls. Verify size and signature continuity on the standalone preview and compile against the host Media3 version in isolation. Reserve device playback, regional access, guide availability and sustained buffering measurements for box checks. See [verification](VERIFICATION.md).
+
 ## Version 0.8.0 delivery and acceptance
 
 Target at least 81 Persian channels with current or upcoming listings. Count current, next and alternative URLs separately. Keep the directory goals of 180 Persian stations and 100 with matching alternatives separate from the date-specific guide measurement. Require a distinct verified identity for each addition. Check the [measurement](VERIFICATION.md) before claiming any target.

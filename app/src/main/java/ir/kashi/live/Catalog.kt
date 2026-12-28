@@ -216,8 +216,8 @@ class Catalog(context: Context) : Closeable {
 
     override fun close() = db.close()
 
-    private companion object {
-        const val COLUMNS = "c.id, c.name, c.fa, c.country, c.langs, c.cats"
+    internal companion object {
+        private const val COLUMNS = "c.id, c.name, c.fa, c.country, c.langs, c.cats"
         const val END = "\uDBFF\uDFFF" // Above every character accepted by the key normalizer.
 
         private fun open(file: File): SQLiteDatabase {
@@ -234,7 +234,7 @@ class Catalog(context: Context) : Closeable {
             }
         }
 
-        @Suppress("DEPRECATION")
+        @Synchronized
         private fun install(context: Context): SQLiteDatabase {
             val snapshot = StaticData.snapshot(context)
             if (snapshot.isFile && context.getString(R.string.mirror_url).startsWith("https://")) {
@@ -254,9 +254,10 @@ class Catalog(context: Context) : Closeable {
                     snapshot.delete()
                 }
             }
-            val info = context.packageManager.getPackageInfo(context.packageName, 0)
-            val dir = File(context.noBackupFilesDir, "catalog").apply { mkdirs() }
-            val destination = File(dir, "channels-${info.versionCode}-${info.lastUpdateTime}.db")
+            val destination = location(context)
+            val dir = destination.parentFile!!
+            dir.listFiles()?.filter { it != destination && it.name.startsWith("channels-") && it.extension == "db" }
+                ?.forEach { it.delete() }
             if (destination.isFile) {
                 try {
                     return open(destination)
@@ -264,6 +265,58 @@ class Catalog(context: Context) : Closeable {
                     // Recover a damaged disposable copy from the original packaged asset.
                 }
             }
+            replace(context, destination) {}
+            return open(destination)
+        }
+
+        private fun catalogState(context: Context) = context.getSharedPreferences("satellite-list-v1", 0)
+
+        private fun location(context: Context, generation: Int = catalogState(context).getInt("generation",0)): File {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            val dir = File(context.noBackupFilesDir, "catalog").apply { mkdirs() }
+            val version = context.getString(R.string.live_version).filter { it.isDigit() || it == '.' }
+            return File(dir, "channels-$version-" + info.lastUpdateTime + "-$generation.db")
+        }
+
+        @Synchronized
+        internal fun resetCatalog(context: Context) {
+            val old = location(context)
+            check(catalogState(context).edit().remove("generation").commit())
+            if (old != location(context)) old.delete()
+        }
+
+        /** Always stage from the APK so retired supplemental entries cannot accumulate. */
+        @Synchronized
+        internal fun supplement(context: Context, digest: String, stop: () -> Boolean,
+                                populate: (SQLiteDatabase) -> Unit): Boolean {
+            check(!context.getString(R.string.mirror_url).startsWith("https://"))
+            val destination = location(context)
+            if (destination.isFile && open(destination).use {
+                it.rawQuery("SELECT 1 FROM provenance WHERE source='supplement' AND sha256=?", arrayOf(digest))
+                    .use { rows -> rows.moveToFirst() }
+            }) return false
+            // A reader can keep the old SQLite file open until the next idle grid.
+            val generation = catalogState(context).getInt("generation",0) + 1
+            val next = location(context, generation)
+            replace(context, next) { tmp ->
+                val flags = SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.NO_LOCALIZED_COLLATORS
+                SQLiteDatabase.openDatabase(tmp.path, null, flags).use { db ->
+                    db.beginTransaction()
+                    try {
+                        populate(db)
+                        db.execSQL("INSERT OR REPLACE INTO provenance VALUES('supplement',?)", arrayOf(digest))
+                        db.setTransactionSuccessful()
+                    } finally { db.endTransaction() }
+                }
+                check(!stop())
+            }
+            check(catalogState(context).edit().putInt("generation",generation).commit())
+            destination.delete()
+            return true
+        }
+
+        private fun replace(context: Context, destination: File, prepare: (File) -> Unit) {
+            val dir = destination.parentFile!!
             val tmp = File.createTempFile("install-", ".tmp", dir)
             try {
                 context.assets.open("catalog.db").use { input ->
@@ -272,15 +325,12 @@ class Catalog(context: Context) : Closeable {
                         output.fd.sync()
                     }
                 }
+                prepare(tmp)
                 Files.move(tmp.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE,
                     StandardCopyOption.REPLACE_EXISTING)
             } finally {
-                tmp.delete()
+                SQLiteDatabase.deleteDatabase(tmp)
             }
-            val database = open(destination)
-            dir.listFiles()?.filter { it != destination && it.name.startsWith("channels-") && it.extension == "db" }
-                ?.forEach { it.delete() }
-            return database
         }
     }
 }

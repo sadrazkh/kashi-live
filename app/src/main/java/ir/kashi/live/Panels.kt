@@ -180,7 +180,7 @@ internal class SettingsPanel(
             put(ui.action("بازگشت",16,dismiss),ui.d(108),FILL,gap=ui.d(10))
         },FILL,ui.d(45))
         put(ui.label("منابع پخش",19,true,GOLD),FILL,ui.d(42),gap=ui.d(8))
-        put(ui.label("برای به‌روز کردن نشانی پخش شبکه‌های موجود، فهرست عمومی از اینترنت دریافت می‌شود.",15,color=MUTED),FILL,ui.d(32))
+        put(ui.label("فهرست تکمیلی شبکه‌ها و نشانی‌های پخش از اینترنت دریافت می‌شوند.",15,color=MUTED),FILL,ui.d(32))
         put(ui.line().apply {
             put(update,ui.d(196),FILL)
             put(reset,ui.d(202),FILL,gap=ui.d(10))
@@ -214,7 +214,7 @@ internal class SettingsPanel(
             label()
             auto.setOnClickListener { library.auto = !library.auto; label() }
             put(auto,ui.d(196),FILL)
-            put(ui.label("۰٫۵٫۰  ·  حالت ${DeviceProfile.of(ui.activity).label}  ·  دریافت جدول و فهرست حین استفاده",14,color=MUTED),0,FILL,1f,ui.d(16))
+            put(ui.label("حالت ${DeviceProfile.of(ui.activity).label}  ·  دریافت جدول و فهرست حین استفاده",14,color=MUTED),0,FILL,1f,ui.d(16))
         },FILL,ui.d(38),gap=ui.d(6))
     }
     init {

@@ -12,6 +12,13 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.9.0
+
+- Find **جم** or **GEM** directly in the built-in catalog. The [24 new channels](docs/CHANNELS.md) include GEM Fit, GEM Food and GEM Food 2. Persian audio tags now cover 197 stations. The app can check a [small GitHub supplement](docs/REFRESH.md) alongside the public stream directory.
+- Add personal [M3U files](docs/PLAYLIST.md) one at a time. Exact duplicate links keep their original title and order. A separate button replaces the entire list.
+- Repeated interruptions can trigger a [same-edition switch](docs/BACKUPS.md) when another source is available. The app uses playback events and keeps a single player.
+- See [integration notes](docs/INTEGRATION.md) and [verification](docs/VERIFICATION.md) for host requirements and test limits.
+
 ## Version 0.8.1
 
 The standalone launcher requests a hidden system keyboard when the window gains focus. The built-in TV keyboard and Kashi phone input remain available. **تنظیمات** displays the Live version from the `live_version` string. Hosts using the source as a submodule should read the [integration notes](docs/INTEGRATION.md) before enabling proxy-side DNS for recording and personal guides.
@@ -52,7 +59,7 @@ The standalone launcher requests a hidden system keyboard when the window gains 
 - Open **الان چی پخش می‌شه؟** or press Guide on the home screen. Search by programme title, use the hour controls to look ahead, choose a station to play or select a future show to toggle a reminder. Reminders appear only while Live is open. See [timeline controls](docs/TIMELINE.md) and [preview with sample data](docs/screenshots/timeline.png).
 - Automatic guides and logos default to on. Previously saved logo settings are respected. The two controls in **تنظیمات** are independent. Guide and logo downloads require no camera, microphone, location or storage permission. See [recording permissions](docs/RECORDINGS.md) for scheduled transfers.
 - The app requests [regional schedules](docs/AUTO-GUIDE.md) while browsing, beginning with Persian sources. Selecting a country requests its regional file on demand. Use **تازه‌سازی** in the timeline for a manual check. The most recent valid data remains usable through a failed refresh. A manually imported schedule takes priority for its matching channels.
-- A fresh installation uses public upstreams directly. A direct stream-directory check can run on an unmetered network once per day. Channel lists can also be refreshed by importing personal M3U files. Deployments configured for a [static mirror](docs/STATIC.md) can replace the bundled catalog and logo references from a trusted publisher without an APK update. The default APK has no such publisher configured.
+- A fresh installation uses public upstreams directly. A direct stream-directory check can run on an unmetered network once per day. Channel lists can also be refreshed by importing personal M3U files. Deployments configured for a [static mirror](docs/STATIC.md) can replace the bundled catalog and logo references from a trusted publisher without an APK update. The default APK uses the small GitHub supplement instead of a full catalog mirror.
 - Image and schedule providers can see the user's network address and the image path or requested region. Search terms and history remain local. Third-party coverage and freshness vary. Review publisher permissions before distribution.
 
 ## Version 0.3 highlights
@@ -74,7 +81,7 @@ The standalone launcher requests a hidden system keyboard when the window gains 
 - During playback choose **مرور شبکه‌ها** or the Guide/Menu key to browse the current list over the video. Select another network or close the list without restarting the original stream.
 - In the player settings select automatic quality, data saver, 480p, 720p or 1080p. Limits are preferences for streams with adaptive renditions. A single rendition can exceed the requested cap. Audio and text subtitle tracks depend on the source. Bitmap subtitles are unsupported.
 - In home settings, disable future history writes, clear existing history with confirmation or inspect local timings. Last search measures input to result binding, including debounce. Time to first picture measures selection to the playing callback after a rendered frame. Neither includes a remote latency guarantee.
-- **تازه‌سازی لینک‌ها** checks the public stream directory on demand. It can adjust paths and order for existing channels and origins. The full database and aliases still ship with app updates. See [refresh policy](docs/REFRESH.md).
+- **تازه‌سازی لینک‌ها** checks the GitHub supplement and public stream directory on demand in the default build. It can adjust paths and order for existing channels and origins. The full database and aliases still ship with app updates. See [refresh policy](docs/REFRESH.md).
 
 [Country picker](docs/screenshots/countries.png) · [Settings](docs/screenshots/settings.png) · [Quick list over an empty test surface](docs/screenshots/quick-list.png)
 

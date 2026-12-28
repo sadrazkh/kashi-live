@@ -6,17 +6,17 @@ The app ships a compact SQLite database at `app/src/main/assets/catalog.db`. Sea
 
 | Measure | Value |
 | --- | ---: |
-| Channel IDs | 6,434 |
+| Channel IDs | 6,458 |
 | Distinct country codes | 176 |
-| Stream rows | 9,420 |
-| Indexed search terms, including suffixes | 18,840 |
-| Channels tagged with Persian audio | 173 |
-| Channels with a Persian display label | 225 |
-| SQLite file size | 2,293,760 bytes |
+| Stream rows | 9,444 |
+| Indexed search terms, including suffixes | 19,005 |
+| Channels tagged with Persian audio | 197 |
+| Channels with a Persian display label | 249 |
+| SQLite file size | 2,301,952 bytes |
 
 Every Persian-tagged channel in this snapshot has a Persian display name. Some international channels also have translated labels. These counts describe directory entries. Availability, region restrictions, language and playback support can vary.
 
-The source metadata comes from the [IPTV-org public API](https://github.com/iptv-org/api). The `provenance` table records the URL and SHA-256 of each raw JSON export. The directory contains no video. Version 0.8 includes [two reviewed additions](../tools/reviewed8.json) from a subsequent streams export. The builder applies them only when the base streams digest matches the bundled directory. Both Koza TV and Imam Hussein TV 1 returned HTTP 200 and an HLS header during the metadata check. Availability and continuous operation have not been verified. Source URLs in this development snapshot come from a community directory. Review stream distribution permissions and territory requirements before release. The inclusion filters do not establish those permissions.
+Version 0.9 also includes [24 reviewed Persian stations](CHANNELS.md). The supplemental JSON digest is recorded under `supplement`. The primary directory metadata comes from the [IPTV-org public API](https://github.com/iptv-org/api). The `provenance` table records the URL and SHA-256 of each raw JSON export. The directory contains no video. Version 0.8 includes [two reviewed additions](../tools/reviewed8.json) from a subsequent streams export. The builder applies them only when the base streams digest matches the bundled directory. Both Koza TV and Imam Hussein TV 1 returned HTTP 200 and an HLS header during the metadata check. Availability and continuous operation have not been verified. Source URLs in this development snapshot come from a community directory. Review stream distribution permissions and territory requirements before release. The inclusion filters do not establish those permissions.
 
 ## Build or verify a catalog
 
@@ -28,13 +28,13 @@ Verify the committed asset, its indexes, URL filters and alias fixtures offline.
 python -B tools/test_catalog.py -v
 ```
 
-For an exact rebuild, retain the matching raw files `channels.json`, `feeds.json`, `streams.json` and `blocklist.json` outside Git in `build/metadata`. Use the same version of the generator and `tools/aliases.txt`. This command rejects mismatched inputs and writes to a separate location.
+For an exact rebuild, retain the matching raw files `channels.json`, `feeds.json`, `streams.json` and `blocklist.json` outside Git in `build/metadata`. Use the same version of the generator and the matching `tools/aliases.txt`, `tools/reviewed8.json` and `tools/reviewed9.json`. This command rejects mismatched inputs and writes to a separate location.
 
 ```sh
 python tools/build_catalog.py build/metadata --verify-inputs app/src/main/assets/catalog.db --out build/verified.db
 ```
 
-The current asset was reproduced byte-for-byte on Python 3.13.1 and SQLite 3.45.3. The SHA-256 is `19569cff1188b5c4844e0baa9b6549ff5f4906623bde59129c457c1d3e8fed44`. Other SQLite versions may serialize the same rows differently. Source digests identify the input files but cannot retrieve past versions if upstream has changed.
+The current asset was reproduced byte-for-byte on Python 3.13.1 and SQLite 3.45.3. The SHA-256 is `3319b6ea88f17a1656c3adf5367109be4793a828f07f498d3a6f1921ad50dc18`. Other SQLite versions may serialize the same rows differently. Source digests identify the input files but cannot retrieve past versions if upstream has changed.
 
 For a fresh candidate, fetch the four exports once into a new directory. Do not overwrite archived input sets.
 
@@ -57,7 +57,7 @@ Omitting `--out` replaces the packaged database after the generator succeeds. An
 - The generator joins streams to channels, resolves each feed and its language, removes blocked, closed and adult entries, and deduplicates URL strings per channel. It retains direct HTTPS HLS or DASH addresses without special request headers, credentials or query parameters. Host matching is a ranking heuristic. No proxy or browser player is involved.
 - A channel can have several languages and feeds. The source rank favors Persian, main feeds, English and provider-related domains. A same-language, same-feed retry should stay within the selected service.
 - Both the generator and Android search code normalize Arabic and Persian letter forms, digit sets, spacing and capitalization. SQLite indexes compact names and word suffixes. The Android search ranks exact whole names before prefixes and suffixes. If no direct match exists, a bounded one-edit fallback checks up to 256 terms sharing the first two characters. A typo in those initial characters can still miss.
-- The 50 examples in `tools/cases.json` target 12 known channels. They are regression cases designed alongside the aliases. Validate unseen searches separately.
+- The 62 examples in `tools/cases.json` target 21 known channels. They are regression cases designed alongside the aliases. Validate unseen searches separately.
 - The app copies the packaged asset into a version-specific, no-backup directory and opens it read-only. A missing or unreadable copy is recreated from the APK. User selections are stored independently.
 
 ## Verification boundary

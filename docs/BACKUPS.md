@@ -14,6 +14,14 @@ The source is the [IPTV Iran project](https://github.com/shayanline/iptv-iran) b
 - The 21,489-byte [table](../app/src/main/assets/backups.tsv) loads lazily on the catalog worker. A row requires an unchanged catalog ID, original URL, edition and language. The automatic directory refresh uses only the base catalog as authority for new paths. It cannot authorize another stream path based solely on a host from this table.
 - There is no periodic testing of streams on the box. A playback request exposes the network address to the selected host. Device-specific source history can influence later attempts when enabled.
 
+## Repeated interruptions in 0.9.0
+
+The visible player counts transitions into buffering after playback starts. Three interruptions within a rolling 30 seconds trigger a switch to the next untried URL for the same language and edition. This catches repeated short pauses even when the manifest keeps updating. Startup, time-shift playback and pauses do not contribute. Changing attempts, pausing and audio suppression reset the window. If no matching alternative remains, the player continues to wait under its usual timeout.
+
+A startup timeout or an eight-second video freeze also prefers an untried alternative over reconnecting to the same address. Quick transient connection errors still get the bounded retry described in [source selection](SOURCES.md). The player reuses the existing recovery budget and timers.
+
+With history enabled, the original stuttering URL gets a five-minute cooldown only when a replacement achieves ten seconds of sustained playback. An explicit pin survives the cooldown. This rule uses the existing local fingerprint store. No additional monitoring service, URL probes or storage files are needed.
+
 ## Checks and limits
 
 Of 146 matching IDs in the inspected playlist, 67 had a candidate on a different hostname. Nine candidate manifest addresses were sampled with HTTPS HEAD, with no redirects or media download. The three Telewebion samples returned 403 from the test network. These hosts can be region-restricted. Five non-Telewebion samples returned 200 and an HLS MIME type. The bilingual Iran Press candidate was excluded due to uncertainty about its edition. The Mohabat candidate returned 404 and was excluded. No fixture establishes working playback, provider independence or availability on the viewer's network. Test the target box with user-authorized sources.

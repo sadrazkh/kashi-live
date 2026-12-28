@@ -31,6 +31,19 @@ class PersianaGuideTest {
         assertEquals(now-100000,result.start)
     }
 
+    @Test fun newStationsRequireExactBroadcasterIdsAndMatchBundledCatalog() {
+        val now = start * 1000
+        val rows = listOf("Podcast", "Voyage", "setmix", "podcast", "voyage", "SetMix")
+            .mapIndexed { index, slug -> sample(slug, start + index * 3600L) }
+        val xml = PersianaGuide.combine(listOf(date),now,{false}) {
+            """{"date":"$date","programs":[${rows.joinToString(",")}]}""".byteInputStream()
+        }
+        assertEquals(3, guide.replace(xml,now))
+        listOf("PersianaPodcast.fr", "PersianaVoyage.fr", "PersianaSetMix.fr").forEachIndexed { index, id ->
+            assertEquals(now + index * 3600000L, guide.schedule(id,now).single().start)
+        }
+    }
+
     @Test fun rejectWrongDayCancelledStaleOrMalformedWithoutErasingCache() {
         val now = start*1000
         val record = sample("plus",start)

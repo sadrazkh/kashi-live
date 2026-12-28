@@ -16,6 +16,13 @@ TOOLS = pathlib.Path(__file__).resolve().parent
 DATABASE = TOOLS.parent / "app/src/main/assets/catalog.db"
 BASE = "https://iptv-org.github.io/api/"
 FILES = ("channels", "feeds", "streams", "blocklist")
+# Scope local IDs to the directory we checked for conflicts and exclusions.
+SNAPSHOT = {
+    BASE + "channels.json": "00fbfe63e6df330dbf46e70e789da68e782ac74af296fc56a86edd2b56a44940",
+    BASE + "feeds.json": "088292e8a9bdc3b6e5f64333bc844496f12348da7b9e5ec5b312f6227db704bb",
+    BASE + "blocklist.json": "0dba94fdd0bea6ab7035c753718dbe3622d4b4b64710c0885b60df9e1f03a9e7",
+    BASE + "streams.json": "915853fb6bc9ecb01a07dc3a4af0831e9f485bc8ed8e9f66f9d2e04d5765d579",
+}
 FOLD = str.maketrans("يىكآأإ٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "ییکااا01234567890123456789")
 DDL = """
 PRAGMA page_size=4096;
@@ -132,6 +139,37 @@ def load(folder, fetch):
     return data, hashes
 
 
+def add_satellites(data, hashes, approved):
+    """Add the reviewed Persian supplement to the pinned directory before filtering."""
+    raw = (TOOLS / "reviewed9.json").read_bytes()
+    entries = json.loads(raw)
+    excluded = {row["channel"] for row in data["blocklist"]}
+    excluded.update(c["id"] for c in data["channels"] if c["closed"] or c["is_nsfw"])
+    if all(row["id"] not in excluded and (approved is None or (row["id"], row["url"]) in approved)
+           for row in entries):
+        hashes["supplement"] = hashlib.sha256(raw).hexdigest()
+    stations = {c["id"]: c for c in data["channels"]}
+    main = {f["channel"]: f for f in data["feeds"] if f["is_main"]}
+    for row in entries:
+        i = row["id"]
+        if i in excluded:
+            continue
+        if not accepted(row):
+            raise ValueError(f"Invalid satellite manifest for {i}")
+        if i not in stations:
+            data["channels"].append(dict(id=i, name=row["name"], country=row["country"],
+                                         categories=row["cats"].split(","), alt_names=[],
+                                         is_nsfw=False, closed=None))
+            data["feeds"].append(dict(channel=i, id="Main", is_main=True, languages=["fas"]))
+        else:
+            # The directory uses the legacy Persian code for Persiana China.
+            feed = main[i]
+            feed["languages"] = ["fas" if lang == "far" else lang for lang in feed["languages"]]
+            if not stations[i]["categories"]:
+                stations[i]["categories"] = row["cats"].split(",")
+        data["streams"].append(dict(channel=i, feed=None, labels=[], url=row["url"]))
+
+
 def populate(db, data, hashes, approved=None):
     db.executescript(DDL)
     db.executemany("INSERT INTO provenance VALUES(?,?)", sorted(hashes.items()))
@@ -218,8 +256,10 @@ def main():
     data, hashes = load(args.folder, args.fetch)
     # Two reviewed additions from the next directory export. Never apply to a fresh directory.
     # Supplement SHA-256 98007b924203059fa1802a6eca8d1138d0f27f25734e6cec3f0fff091e63c1ae
-    if "915853fb6bc9ecb01a07dc3a4af0831e9f485bc8ed8e9f66f9d2e04d5765d579" in hashes.values():
+    if hashes[BASE + "streams.json"] == SNAPSHOT[BASE + "streams.json"]:
         data["streams"].extend(json.loads((TOOLS / "reviewed8.json").read_text(encoding="utf8")))
+    if hashes == SNAPSHOT:
+        add_satellites(data, hashes, approved)
     if args.verify_inputs:
         verify_inputs(args.verify_inputs, hashes)
     args.out.parent.mkdir(parents=True, exist_ok=True)
