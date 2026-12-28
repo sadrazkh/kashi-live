@@ -32,3 +32,23 @@ The example address is illustrative. The display title follows the comma outside
 - Reject HLS media or variant manifests as input. Only channel lists should be imported. Unsupported links in a mixed list are skipped. At least one eligible entry must remain.
 - Each file is limited to 4 MiB, 40,000 nonempty lines, 4,096 characters per line and 10,000 candidate links. The combined list can hold 10,000 distinct links. The app copies the current snapshot on disk for a merge or starts a new database for replacement. It streams rows into the staging database in one transaction and publishes the result atomically. Cancellation, malformed UTF-8, an incomplete final metadata record, a limit violation or a file without eligible links preserves the previous snapshot.
 - Membership of the bundled catalog, source refresh and provider availability are independent of personal imports. Local channels retain the source supplied in the file.
+
+## GEM identifiers
+
+In a trusted playlist, use the exact value in the second column as the tvg-id attribute. GEM Food and GEM Food 2 have separate identities. The viewer supplies the authorized stream URLs.
+
+| Channel | Guide ID |
+| --- | --- |
+| GEM Bollywood | `GEMBollywood.tr` |
+| GEM Classic | `GEMClassic.tr` |
+| GEM Comedy | `GEMComedy.tr` |
+| GEM Entertainment | `GEMEntertainment.tr` |
+| GEM Film | `GEMFilm.tr` |
+| GEM Fit | `GEMFit.tr` |
+| GEM Food | `GEMFood.tr` |
+| GEM Food 2 | `GEMFood2.tr` |
+| GEM Junior | `GEMJunior.tr` |
+| GEM Kids | `GEMKids.tr` |
+| GEM Life | `GEMLife.tr` |
+| GEM Nature | `GEMNature.tr` |
+| GEM Pixel | `GEMPixel.tr` |

@@ -37,13 +37,16 @@ class SatelliteGuideTest {
 
     @Test fun movieFeedRequiresMatchingPerShowTimestamps() {
         val start = Instant.parse("2026-12-27T11:30:00Z").toEpochMilli()
-        fun movie(second:Long) = SatelliteGuide.encode(listOf(day),now,{false}) { id,_ ->
-            require(id == "iFilm2.ir")
+        fun movie(second:Long, station:String="iFilm2.ir") = SatelliteGuide.encode(listOf(day),now,{false}) { id,_ ->
+            require(id == station)
             """[{"Time":"15:00","Date":"/Date($start)/","Title":"Show"},
                 {"Time":"16:00","Date":"/Date($second)/","Title":"Later"}]""".byteInputStream()
         }
         assertEquals(1,guide.replace(movie(start+HOUR_MS),now))
         assertEquals(Programme("Show",start,start+HOUR_MS),guide.schedule("iFilm2.ir",now).single())
+        assertEquals(1,guide.replace(movie(start+HOUR_MS,"iFilmPersian.ir"),now))
+        assertEquals(Programme("Show",start,start+HOUR_MS),guide.schedule("iFilmPersian.ir",now).single())
+        assertTrue(guide.schedule("iFilm2.ir",now).isEmpty())
         assertTrue(runCatching { guide.replace(movie(start),now) }.isFailure)
     }
 

@@ -132,8 +132,8 @@ internal class Guide(context: Context, private val region: String? = null) {
         }
         expired.removeAll(fresh)
         val backups = stations.count { c ->
-            links.sources(c.id,catalog.sources(c.id)).filter { it.lang == "fas" }
-                .groupBy { it.feed }.values.any { group -> group.distinctBy { it.url }.size > 1 }
+            links.sources(c.id,catalog.sources(c.id))
+                .groupBy { it.lang to it.feed }.values.any { group -> group.distinctBy { it.url }.size > 1 }
         }
         return "فارسی " + ids.size + "   ·   دارای جدول " + fresh.size + "   ·   منقضی " + expired.size +
             "   ·   پشتیبان عمومی " + backups

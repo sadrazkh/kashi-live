@@ -1,4 +1,8 @@
-# Kashi Live v0.10.0 integration notes
+# Kashi Live v0.11.0 integration notes
+
+Use version code 12 and set the host resource live_version to 0.11.0. Update the Live sources as a unit. The catalog assets, manifest and existing DNS callback contract are unchanged. No new library, permission, activity, service or host initialization is required. The published guide uses the existing data branch.
+
+## Earlier integration changes in v0.10.0
 
 Use version code 11 and live_version 0.10.0. Include the updated catalog.db, logos.tsv and backups.tsv. There are no new libraries, permissions, activities or services. The existing Names.elsewhere callback now also distinguishes route-specific playback outcomes. GitHub hosts a small Persian guide on the guide-v1 branch. See [delivery details](AUTO-GUIDE.md).
 

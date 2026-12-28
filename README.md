@@ -12,6 +12,13 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.11.0 preview
+
+- Settings reports local Persian coverage, expired listings and matching public alternatives. A listed URL can still be offline.
+- The compact guide includes [Nour and Mohabat](docs/EXTRA11.md) when available. The device can also fetch iFilm Persian independently of iFilm 2.
+- Add an optional [personal backup for GEM and other stations](docs/PLAYLIST.md#optional-catalog-alternatives) with an exact guide ID. This is off by default. The catalog still has 216 Persian stations and 82 with same-edition alternatives. A second public GEM provider and coverage above 80 remain open.
+- Recording prefers the selected compatible source and then recently verified sources for the same edition and network route. Manual source changes can save completed replay segments first.
+
 ## Version 0.10.0
 
 - The [catalog](docs/CHANNELS.md) includes 216 Persian-tagged stations. There are 15 more [backup links](docs/BACKUPS.md) and 82 stations with matching alternatives. The 13 GEM stations still have one source each.

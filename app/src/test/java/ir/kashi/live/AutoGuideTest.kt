@@ -36,9 +36,10 @@ class AutoGuideTest {
         assertEquals(listOf("Show 1","Show 2","Show 6"),ids.map { rows[it]?.single()?.title })
         Catalog(app).use { db ->
             val summary = Guide(app).coverage(db,Refresh(app),now)
-            assertTrue(summary,summary.contains("دارای جدول 3 "))
+            // HispanTV is Spanish and must not inflate Persian coverage.
+            assertTrue(summary,summary.contains("دارای جدول 2 "))
             assertTrue(summary,summary.contains("پشتیبان عمومی 82"))
-            assertTrue(Guide(app).coverage(db,Refresh(app),now+2*HOUR_MS).contains("منقضی 3 "))
+            assertTrue(Guide(app).coverage(db,Refresh(app),now+2*HOUR_MS).contains("منقضی 2 "))
         }
     }
 
