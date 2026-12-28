@@ -15,8 +15,8 @@ During playback, Up and Down change channels. Press OK or tap the picture to sho
 ## Version 0.11.0 preview
 
 - Settings reports local Persian coverage, expired listings and matching public alternatives. A listed URL can still be offline.
-- The compact guide includes [Nour and Mohabat](docs/EXTRA11.md) when available. The device can also fetch iFilm Persian independently of iFilm 2.
-- Add an optional [personal backup for GEM and other stations](docs/PLAYLIST.md#optional-catalog-alternatives) with an exact guide ID. This is off by default. The catalog still has 216 Persian stations and 82 with same-edition alternatives. A second public GEM provider and coverage above 80 remain open.
+- The compact guide includes [Nour and Mohabat](docs/EXTRA11.md), [Shabakeh 7](docs/FOREIGN11.md) and additional [broadcaster schedules](docs/AUTO-GUIDE.md) when available. The device can also fetch iFilm Persian independently of iFilm 2.
+- Add an optional [personal backup for GEM and other stations](docs/PLAYLIST.md#optional-catalog-alternatives) with an exact guide ID. This is off by default. The catalog includes 220 Persian stations and 84 with same-edition alternatives. The [local measurement](docs/guide-0.11.csv) found 23 stations with both current and later programmes. Coverage above 80 and a [second public GEM provider](docs/GEM11.md) remain open.
 - Recording prefers the selected compatible source and then recently verified sources for the same edition and network route. Manual source changes can save completed replay segments first.
 
 ## Version 0.10.0

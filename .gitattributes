@@ -12,3 +12,6 @@ docs/persian-coverage.csv text eol=lf
 docs/persian-coverage-0.8.csv text eol=lf
 tools/reviewed9.json text eol=lf
 tools/persian10.json text eol=lf
+tools/persian11.json text eol=lf
+tools/alternates11.json text eol=lf
+docs/guide-0.11.csv text eol=lf

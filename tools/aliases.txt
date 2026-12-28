@@ -267,3 +267,7 @@ MoallemTV.live|معلم تی وی
 NavidTV.live|نوید تی وی
 OmidDana.live|امید دانا
 SamadTV.live|صمد تی وی
+DidanihaTV.live|دیدنی‌ها
+KhaterehTV.de|خاطره
+OmidEJavedan.live|امید جاودان
+RadioShemroon.live|رادیو شمرون

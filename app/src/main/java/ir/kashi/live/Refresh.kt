@@ -20,6 +20,7 @@ import javax.net.ssl.HttpsURLConnection
 /** One instance per worker. A reader keeps its last snapshot until replaced by the owner. */
 internal class Refresh(context: Context) : Closeable {
     private val app = context.applicationContext
+    private var reviewed = ReviewedLinks(app)
     private val file = File(app.noBackupFilesDir, "live-sources-v1.json")
     private var overlay = runCatching {
         require(file.length() in 1..MAX_BYTES)
@@ -43,6 +44,8 @@ internal class Refresh(context: Context) : Closeable {
     fun reset() {
         checks.edit().putLong("next",System.currentTimeMillis()+24*HOUR_MS).apply()
         Files.deleteIfExists(file.toPath())
+        reviewed.reset()
+        reviewed = ReviewedLinks(app)
         overlay = JSONObject()
     }
 
@@ -70,7 +73,7 @@ internal class Refresh(context: Context) : Closeable {
     }
 
     fun sources(id: String, original: List<Source>): List<Source> {
-        val rows = overlay.optJSONObject("changes")?.optJSONArray(id) ?: return original
+        val rows = overlay.optJSONObject("changes")?.optJSONArray(id) ?: return reviewed.append(id,original)
         val matches = ArrayList<Source>()
         for (i in 0 until rows.length()) {
             val item = rows.optJSONArray(i) ?: continue
@@ -78,7 +81,7 @@ internal class Refresh(context: Context) : Closeable {
             val source = match(original, item.optString(0), item.optString(1)) ?: continue
             matches.add(source)
         }
-        return ordered(original, matches)
+        return reviewed.append(id,ordered(original, matches))
     }
 
     private fun ordered(original: List<Source>, matches: List<Source>): List<Source> {

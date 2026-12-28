@@ -16,7 +16,7 @@ class CatalogTests(unittest.TestCase):
         q = self.db.execute
         self.assertEqual(q("PRAGMA integrity_check").fetchone()[0], "ok")
         self.assertEqual(q("PRAGMA user_version").fetchone()[0], 1)
-        self.assertEqual(q("SELECT count(*) FROM provenance").fetchone()[0], 6)
+        self.assertEqual(q("SELECT count(*) FROM provenance").fetchone()[0], 7)
         self.assertGreater(q("SELECT count(*) FROM channel").fetchone()[0], 0)
         for table in ("term", "stream"):
             for left, right in ((table, "channel"), ("channel", table)):
@@ -67,6 +67,16 @@ class CatalogTests(unittest.TestCase):
             match = self.db.execute("SELECT fa,lang FROM channel JOIN stream USING(id) WHERE id=? AND url=?",
                                     (row["id"],row["url"])).fetchone()
             self.assertEqual((row["fa"],"fas"),match,row["id"])
+
+    def test_reviewed_persian_11(self):
+        raw = (TOOLS / "persian11.json").read_bytes()
+        digest = self.db.execute("SELECT sha256 FROM provenance WHERE source='persian11'").fetchone()
+        self.assertEqual(digest, (hashlib.sha256(raw).hexdigest(),))
+        for row in json.loads(raw):
+            fa,langs = self.db.execute("SELECT fa,langs FROM channel JOIN stream USING(id) WHERE id=? AND url=?",
+                                       (row["id"],row["url"])).fetchone()
+            self.assertEqual(row["fa"],fa)
+            self.assertIn("fas",langs.split(","))
 
     def test_indexes(self):
         for sql in ("SELECT id FROM term WHERE k>='bbc' AND k<'bbd' LIMIT 20",

@@ -1,10 +1,12 @@
 # Kashi Live preview verification
 
-## Version 0.11.0 checkpoint
+## Version 0.11.0 preview
 
-The signed standalone preview (code 12) passed alignment and signature checks at 1,831,267 bytes. The isolated Media3 1.4.1 compile and 27 Python tests passed. The full Android run passed 147 of 148 tests. The one incorrect expectation about deleting retained iFilm listings was corrected and the SatelliteGuideTest suite and assemblePreview passed on rerun. Repeat the full suite before tagging. No TV box or paired phone test was run.
+The signed standalone APK (version code 12) is 1,834,311 bytes. SHA-256 is 75b9bc316c74ad29d65dab6916187cb4d6c254cb534683b5c2c90cb06f799e0d. Signature continuity, APK alignment, the standalone build, all 150 Android tests, 35 Python tests and a separate Media3 1.4.1 compile passed. The host remained untouched. No TV box playback, paired phone, sustained recording or live failover test was run.
 
-At 2026-12-28 16:34:50 UTC the local generator returned 524 listings, 18 current and next stations, 8,202 compressed bytes. This excludes on-device sources. No public GEM backup was verified. The 81 guide, 230 catalog and 120 backup targets, separate backup updates and host-independent device verification remain open. Do not publish as complete. No host edits.
+At 2026-12-28 16:51:45 UTC the [local bundle audit](guide-0.11.csv) counted 665 unexpired listings across 23 stations with both current and upcoming programmes. The 9,911-byte compressed export used the previous local snapshot for valid gaps. Actual runner and device coverage varies with upstream reachability and time. No device counts were added. A sample of 120 readable Persian playlists supplied no useful programme titles. No guesses from stream clocks, OCR or expired archives were included.
+
+The directory includes 220 Persian stations, 84 with same-edition alternatives. All 13 public GEM playlists advanced during sampling. [No second public GEM link](GEM11.md) passed. The 81 guide, 230 catalog and 120 backup targets remain open. Personal links are opt-in and excluded from the count.
 
 ## Version 0.10.0
 

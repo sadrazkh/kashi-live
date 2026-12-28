@@ -35,6 +35,8 @@ jobs:
           python -B tools/test_domestic10.py
           python -B tools/test_satellite10.py
           python -B tools/test_extra11.py
+          python -B tools/test_foreign11.py
+          python -B tools/test_broadcast11.py
           python -B tools/test_persian_feed.py
           curl -fsS --max-time 15 --max-filesize 500000 https://raw.githubusercontent.com/sadrazkh/kashi-live/guide-v1/fa.xml.gz -o previous.gz || truncate -s 0 previous.gz
           python -B tools/persian_feed.py --previous previous.gz --out output/fa.xml.gz

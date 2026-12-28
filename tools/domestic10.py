@@ -50,7 +50,7 @@ def read(url):
     return data.decode("utf-8-sig")
 
 
-def film_day(page, day):
+def film_day(page, day, *, verify_gmt=True):
     items = json.loads(page)
     if not isinstance(items, list) or not 1 <= len(items) <= 96:
         raise ValueError("invalid schedule")
@@ -62,7 +62,7 @@ def film_day(page, day):
         start = int(stamp[1])
         local = datetime.fromtimestamp(start, TEHRAN)
         if (local.date() != day or local.strftime("%H:%M") != item["Time"]
-                or local.astimezone(timezone.utc).strftime("%H:%M") != item["GMT_Time"]
+                or (verify_gmt and local.astimezone(timezone.utc).strftime("%H:%M") != item["GMT_Time"])
                 or start in starts):
             raise ValueError("inconsistent iFilm day or time")
         starts[start] = item["Title"].strip()

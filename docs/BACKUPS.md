@@ -1,5 +1,11 @@
 # Persian channel backup sources
 
+## Reviewed additions in 0.11.0
+
+The [new list](../tools/alternates11.json) adds one address each for FX 1 and Iran International from [FATV](https://fatv.live/) and Mohabat TV US from [IPTV Iran](https://github.com/shayanline/iptv-iran). These addresses are distinct from existing hosts. Same-host renditions returned increasing sequence numbers in two HTTPS samples on December 28, 2026. This does not verify playback or programming identity. The 23,532-byte table has 162 rows. Iran International already had an alternative, bringing the total number of Persian stations with alternatives to 84.
+
+The [GEM review](GEM11.md) covers public link availability. [Personal M3U alternatives](PLAYLIST.md) remain user-controlled.
+
 ## Reviewed additions in 0.10.0
 
 The [reviewed list](../tools/alternates10.json) adds 15 HTTPS playlists to the backup table, bringing the total to 159. The count of Persian-tagged stations with multiple addresses for the same language and edition rises from 77 to 82.

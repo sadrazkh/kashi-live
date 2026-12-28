@@ -82,7 +82,8 @@ def build(db, lines):
 
 
 def reviewed():
-    return json.loads(pathlib.Path(__file__).with_name("alternates10.json").read_text(encoding="utf8"))
+    return [item for name in ("alternates10.json", "alternates11.json")
+            for item in json.loads(pathlib.Path(__file__).with_name(name).read_bytes())]
 
 
 def generate(playlist):

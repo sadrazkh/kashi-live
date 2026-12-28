@@ -1,5 +1,9 @@
 # Stream link refresh
 
+## Reviewed alternatives in 0.11.0
+
+The app also reads [alternates11.json](../tools/alternates11.json) on the main branch from raw.githubusercontent.com. The same browsing and manual controls apply. GitHub sees the request IP address. The client accepts at most 32 KiB and 160 rows, without redirects. Only approved HTTPS provider and playlist path patterns in ReviewedLinks.kt can supply additions. It ignores stations without an existing unambiguous Persian edition. It appends unique URLs up to five total without replacing packaged links. A failed or cancelled import preserves the prior snapshot. Reset deletes the snapshot. No background playback probes are scheduled.
+
 ## Persian channel supplement
 
 The standard build checks [reviewed9.json](https://raw.githubusercontent.com/sadrazkh/kashi-live/main/tools/reviewed9.json) independently of the public directory. The 24 initial entries also ship in SQLite. Automatic requests run while browsing on unmetered connections with automatic updates enabled. The daily cooldown and one-hour retry are separate from the public directory. A settings refresh bypasses cooldowns. Reset discards local additions and delays automatic checks for a day. A full static mirror disables this supplement.

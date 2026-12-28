@@ -250,6 +250,10 @@ class MainActivity : Activity() {
         val linkCheck = !force && remote == null && !getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered
         kotlin.concurrent.thread(name="live-data",isDaemon=true) {
             val auto = AutoGuide(app,remote)
+            val backupChanged = linkCheck && runCatching {
+                ReviewedLinks(app).update(false,stop::get)
+            }.getOrDefault(false)
+            if (backupChanged) main.post { if (!isDestroyed && !worker.isShutdown) reloadLinks() }
             val satelliteChanged = linkCheck && runCatching {
                 SatelliteList(app).update(false,stop::get)
             }.getOrDefault(false)
@@ -958,6 +962,9 @@ class MainActivity : Activity() {
         val app = applicationContext
         // Network work never blocks a search or a transition back to the channel list.
         kotlin.concurrent.thread(name = "catalog-update", isDaemon = true) {
+            val backup = if (!reset && mirror == null) runCatching {
+                ReviewedLinks(app).update(true,stop::get)
+            } else null
             val satellite = if (!reset && mirror == null) runCatching {
                 SatelliteList(app).update(true,stop::get)
             } else null
@@ -989,6 +996,8 @@ class MainActivity : Activity() {
                         }
                         val message = when {
                             result.isSuccess && reset -> "نسخهٔ اولیه بازگردانده شد"
+                            backup?.getOrNull() == true && (result.isFailure || satellite?.isFailure == true) -> "پشتیبان‌ها به‌روز شدند. بررسی سایر لینک‌ها کامل نشد."
+                            backup?.isFailure == true && result.isSuccess -> "بررسی پشتیبان‌ها کامل نشد. لینک‌های قبلی حفظ شدند."
                             satellite?.getOrNull() == true && result.isFailure -> "فهرست تکمیلی به‌روز شد. بررسی سایر لینک‌ها کامل نشد."
                             satellite?.isFailure == true && result.isSuccess -> "لینک‌ها بررسی شدند. دریافت فهرست تکمیلی کامل نشد."
                             satellite?.getOrNull() == true -> "فهرست تکمیلی به‌روز شد و لینک‌ها بررسی شدند."

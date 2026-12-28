@@ -37,7 +37,7 @@ class BackupsTest(unittest.TestCase):
                     self.assertEqual(PRIMARY.fullmatch(anchor)[1], EDGE.fullmatch(url)[1])
                     self.assertEqual(quality, EDGE.fullmatch(url)[2] + "p")
             self.assertFalse(supplement)
-            self.assertEqual(len(hosts),71)
+            self.assertEqual(len(hosts),74)
 
     def test_reject_mismatch_header_duplicate_and_unsuitable_endpoint(self):
         tag = '#EXTINF:-1 tvg-id="IRIB1.ir" tvg-language="fas",Station'

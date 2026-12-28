@@ -6,17 +6,17 @@ The app ships a compact SQLite database at `app/src/main/assets/catalog.db`. Sea
 
 | Measure | Value |
 | --- | ---: |
-| Channel IDs | 6,477 |
-| Distinct country codes | 176 |
-| Stream rows | 9,463 |
-| Indexed search terms, including suffixes | 19,081 |
-| Channels tagged with Persian audio | 216 |
-| Channels with a Persian display label | 268 |
+| Channel IDs | 6,481 |
+| Distinct country codes | 177 |
+| Stream rows | 9,467 |
+| Indexed search terms, including suffixes | 19,096 |
+| Channels tagged with Persian audio | 220 |
+| Channels with a Persian display label | 272 |
 | SQLite file size | 2,314,240 bytes |
 
 Every Persian-tagged channel in this snapshot has a Persian display name. Some international channels also have translated labels. These counts describe directory entries. Availability, region restrictions, language and playback support can vary.
 
-Version 0.9 also includes [24 reviewed Persian stations](CHANNELS.md). The supplemental JSON digest is recorded under `supplement`. The primary directory metadata comes from the [IPTV-org public API](https://github.com/iptv-org/api). The `provenance` table records the URL and SHA-256 of each raw JSON export. The directory contains no video. Version 0.8 includes [two reviewed additions](../tools/reviewed8.json) from a subsequent streams export. The builder applies them only when the base streams digest matches the bundled directory. Both Koza TV and Imam Hussein TV 1 returned HTTP 200 and an HLS header during the metadata check. Availability and continuous operation have not been verified. Source URLs in this development snapshot come from a community directory. Review stream distribution permissions and territory requirements before release. The inclusion filters do not establish those permissions.
+Version 0.11 adds [four reviewed Persian stations](../tools/persian11.json) with their own provenance digest. The count of country values includes the empty value for unknown origin. Version 0.9 also includes [24 reviewed Persian stations](CHANNELS.md). The supplemental JSON digest is recorded under `supplement`. The primary directory metadata comes from the [IPTV-org public API](https://github.com/iptv-org/api). The `provenance` table records the URL and SHA-256 of each raw JSON export. The directory contains no video. Version 0.8 includes [two reviewed additions](../tools/reviewed8.json) from a subsequent streams export. The builder applies them only when the base streams digest matches the bundled directory. Both Koza TV and Imam Hussein TV 1 returned HTTP 200 and an HLS header during the metadata check. Availability and continuous operation have not been verified. Source URLs in this development snapshot come from a community directory. Review stream distribution permissions and territory requirements before release. The inclusion filters do not establish those permissions.
 
 ## Build or verify a catalog
 

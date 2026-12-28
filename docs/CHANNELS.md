@@ -1,5 +1,9 @@
 # Channel collections
 
+## Persian additions in 0.11.0
+
+The [reviewed entries](../tools/persian11.json) add Didaniha, Khatereh, Omid e Javedan and Radio Shemroon. The [FATV directory](https://fatv.live/) supplied the URLs. Khatereh uses the existing directory ID. The others use local IDs. Two HTTPS samples on December 28, 2026 confirmed increasing sequence numbers in media playlists or same-host renditions. These checks did not retrieve media segments. All 13 GEM entries introduced in 0.9 remain in the catalog.
+
 ## Persian additions in 0.10.0
 
 The [19 new entries](../tools/persian10.json) raise the Persian count to 216. The first 13 come from [IPTV Iran](https://github.com/shayanline/iptv-iran) with the existing MIT attribution. Six come from the [FATV directory](https://fatv.live/) with locally assigned .live IDs and no inferred country. Each playlist or its same-host rendition advanced between two samples on December 28, 2026. No segments were downloaded. This is a metadata check, with no guarantee of playback or regional availability. The file digest is recorded as persian10 in the pinned catalog. The version 0.9 update file remains backward compatible.

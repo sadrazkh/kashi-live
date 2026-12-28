@@ -1,5 +1,11 @@
 # Automatic schedules
 
+## Version 0.11.0
+
+The existing export adds [Mohabat and Nour](EXTRA11.md), the official [weekly Shabakeh 7 schedule](FOREIGN11.md) and [independent broadcaster retrieval](../tools/broadcast11.py) for BBC Persian, SAT-7 Pars, VOA Persian, Iran International and iFilm 2. The same facts may arrive on the box through existing direct readers. The export uses dated UTC intervals for BBC and Iran International. SAT-7 requires the selected UTC day and a bounded next start. VOA requires the selected Tehran date and skips ambiguous midnight rows. For iFilm 2 the displayed GMT_Time field uses a different clock and is ignored. The epoch and Tehran date and time must agree. The original iFilm Persian checks remain strict.
+
+The [audit](guide-0.11.csv) counts only unexpired rows from one local compressed export. The host, runner and box can reach different providers. The current guide is never bundled into the APK.
+
 ## Version 0.10.0
 
 [Persian programme guide](../.github/workflows/persian-guide.yml) builds a UTC XMLTV file on the public `guide-v1` branch every six hours. It collects public [station timetables](DOMESTIC.md) and [satellite schedules](SATELLITE.md). It exports station IDs, times and titles, with no images or streams. Only Persian-tagged catalog IDs and events ending in the future and starting within 48 hours qualify. The tool takes the first valid non-overlapping slot in provider priority order. It fills remaining gaps with still-valid previous entries. A total failure leaves the last publication alone. Only the publishing job has write access. A scheduled GitHub runner is required, with no dedicated service on a box.

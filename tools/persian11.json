@@ -1,0 +1,34 @@
+[
+  {
+    "id": "DidanihaTV.live",
+    "name": "Didaniha TV",
+    "fa": "دیدنی‌ها",
+    "country": "",
+    "cats": "entertainment",
+    "url": "https://932y493eljv8-hls-live.5centscdn.com/did/a5a78758611d40a8beef13f803dd816b.sdp/playlist.m3u8"
+  },
+  {
+    "id": "KhaterehTV.de",
+    "name": "Khatereh TV",
+    "fa": "خاطره",
+    "country": "DE",
+    "cats": "entertainment",
+    "url": "https://stream.khatereh.online/LiveApp/streams/jWF37YKCgZ0FSYTR86368797449.m3u8"
+  },
+  {
+    "id": "OmidEJavedan.live",
+    "name": "Omid e Javedan",
+    "fa": "امید جاودان",
+    "country": "",
+    "cats": "religious",
+    "url": "https://livestream.5centscdn.com/pwocchurchweb1/cebac1e921182acff008ab1222f0c916.sdp/chunks.m3u8"
+  },
+  {
+    "id": "RadioShemroon.live",
+    "name": "Radio Shemroon",
+    "fa": "رادیو شمرون",
+    "country": "",
+    "cats": "entertainment",
+    "url": "https://rshemhls.wns.live/hls/stream.m3u8"
+  }
+]
