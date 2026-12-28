@@ -1,5 +1,13 @@
 # Automatic schedules
 
+## Version 0.14.0
+
+The public guide job is scheduled at minute 23 every four hours UTC. A read-only job checks dated feeds, [ICC Plus](https://t.me/iccplustv/4388) and the [image readers](CARDS14.md). The ICC Plus adapter uses only the current Tehran day with publication, station URL and calendar checks. The December 28 bulletin supplied six bounded daytime intervals, all expired by the evening test.
+
+Persiana and GEM automatic readers run after reviewed sources. The runner installs its OCR dependencies separately. If installation fails, the other adapters still run. If the prior snapshot cannot be fetched from Git, publishing stops. The [comparison](../tools/coverage14.py) evaluates both snapshots at the same instant, reports 24-hour and 72-hour station counts, and blocks publication if a previously covered station with unexpired programmes disappears. A separate job publishes only the bounded gzip file. The draft OCR report remains available by manual dispatch.
+
+The box checks the existing feed while browsing with automatic updates enabled. Successful imports are normally eligible after six hours. Failures retry after an hour. The app uses cached data during playback. No periodic Android service was added. The station detail sheet displays the last local receipt time. Older files without station timestamps leave that field blank. A partial update does not refresh an absent station's receipt. A receipt timestamp is not a broadcaster revision date.
+
 ## Version 0.12.0
 
 The [Iran-e Farda adapter](../tools/farda12.py) uses the Tehran column of the seven recurring charts on the [official weekly schedule](https://iranefardalive.com/schedule), transcribed on December 28, 2026. Only programme names and times are stored. The first repeat is shown 510 minutes later on each chart. The second repeat has its own times. Adjacent starts bound each slot. No end is guessed for the final item. Each export verifies the original image URL on the page and compares the file against the reviewed SHA-256 digest. A new or inaccessible chart yields no fresh entries for that day. The previous import may retain unexpired rows. Special broadcasts may depart from the weekly plan. No image or OCR engine ships in the app.

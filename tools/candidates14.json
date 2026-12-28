@@ -1,0 +1,18 @@
+[
+  {
+    "id": "NahadeAzadi.us",
+    "name": "Nahade Azadi",
+    "fa": "نهاد آزادی",
+    "country": "US",
+    "cats": "general",
+    "url": "https://livestream.5centscdn.com/nahadeazadi/14a66ff6dca989d3a2eb0dc8cdb50892.sdp/chunks.m3u8"
+  },
+  {
+    "id": "SunMusic.us",
+    "name": "Sun Music",
+    "fa": "سان موزیک",
+    "country": "US",
+    "cats": "music",
+    "url": "https://hls.sunmusic.live/hls/stream.m3u8"
+  }
+]

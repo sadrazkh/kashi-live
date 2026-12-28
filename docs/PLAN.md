@@ -88,3 +88,7 @@ Run offline catalog checks, JVM recovery tests, Android view and accessibility t
 ## Version 0.13.0 status
 
 Dated GEM and Persiana cards, a Baran bulletin reader, optional review-only OCR, personal fallback matching, playback language defaults and clock adjustment are implemented. The [verification snapshot](VERIFICATION.md) reached 44 stations with listings. To reach 81 at this snapshot would require at least 37 more distinct stations. Prioritize reliable provincial feeds and recurring publisher-authorized satellite schedules. Recheck after expiry and on the actual TV. The directory and public fallback totals have not grown. Keep independent public GEM mirrors, sustained playback and paired remote checks open.
+
+## Version 0.14.0 status
+
+The scheduled publisher now handles dated ICC Plus posts and validated image fallbacks for Persiana and three GEM services. It also checks unexpired coverage against the prior snapshot and reports possible new GEM hosts. The Android client adds current and evening views, title fallback, station receipt times, recent playback counts and retry refinements. The catalog has 222 Persian services. Reaching 81 stations with listings from the measured 43 requires 38 more distinct current or future schedules. The main constraint remains reliable broadcaster data for provincial and satellite services. Separate [domestic](REGIONS14.md) and [GEM](GEM14.md) findings describe the rejected leads. Recheck coverage after the weekly rollover and verify TV playback, recording and remote behavior on hardware.

@@ -15,6 +15,9 @@ import farda12
 import provinces13
 import gemguide13
 import persiana13
+import cards14
+import gemauto14
+import world14
 import broadcast11
 import satellite10
 from static_feed import ASSETS, combine, ensure, packed, stamp, utc
@@ -53,7 +56,10 @@ def build(providers, now, previous=None):
 
     def collect(provider):
         try:
-            return encode(provider.collect(now), allowed, now)
+            payload=encode(provider.collect(now), allowed, now)
+            rows=ET.fromstring(payload)
+            print(provider.__name__, len(rows), "listings on", len({s.get("channel") for s in rows}), "stations")
+            return payload
         except Exception as error:
             print(provider.__name__, type(error).__name__)
             return b"<tv/>"
@@ -83,7 +89,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     old = args.previous.read_bytes() if args.previous and args.previous.is_file() else None
     now = int(datetime.now(timezone.utc).timestamp())
-    content = build([domestic10, satellite10, extra11, foreign11, broadcast11, farda12, provinces13, gemguide13, persiana13], now, old)
+    content = build([domestic10, satellite10, extra11, foreign11, broadcast11, farda12, provinces13, gemguide13, persiana13, world14, cards14, gemauto14], now, old)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     temp = args.out.with_suffix(".tmp")
     temp.write_bytes(content)

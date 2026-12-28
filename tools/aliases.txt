@@ -271,3 +271,5 @@ DidanihaTV.live|دیدنی‌ها
 KhaterehTV.de|خاطره
 OmidEJavedan.live|امید جاودان
 RadioShemroon.live|رادیو شمرون
+NahadeAzadi.us|نهاد آزادی|نهاد آزادی ایران
+SunMusic.us|سان موزیک|سان میوزیک|Sun Music Persian

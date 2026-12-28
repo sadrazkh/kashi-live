@@ -12,6 +12,15 @@ class RecoveryTest {
     private val c = a.copy(url = "https://c.example/live.m3u8")
     private val hour = 3_600_000L
 
+    @Test fun preferKnownWorkingBackupOverRetryWithoutChangingEdition() {
+        val recovery=Recovery(listOf(a,b.copy(lang="eng"),c))
+        assertTrue(recovery.advance(100,true) { it==c })
+        assertEquals(c,recovery.current)
+        val unknown=Recovery(listOf(a,c))
+        assertTrue(unknown.advance(100,true) { false })
+        assertEquals(a,unknown.current)
+    }
+
     @Test fun classicAndAnamorphicBroadcastsKeepTheirDisplayRatio() {
         assertEquals(1440 to 1080, fitVideo(1920, 1080, 4.0 / 3))
         assertEquals(1920 to 1080, fitVideo(1920, 1080, 720.0 * (64.0 / 45) / 576))

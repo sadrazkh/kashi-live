@@ -10,7 +10,7 @@ The [Persiana daily cards](https://t.me/Persianatv/77718) and [additional listin
 
 ## Updating the cards
 
-The [read-only review job](../.github/workflows/gem-review.yml) checks Persiana daily and GEM on Fridays. Manual dispatch checks both. It runs Tesseract with English and Persian data on temporary runners. Reports contain post references, hashes and draft text for at most 24 images per provider. Download failures are recorded per card. Reports expire after seven days. The card parser was exercised on public HTML, including 16 GEM album images and 21 Persiana schedule image candidates. The hosted OCR job still needs a live run.
+As of 0.14 the [read-only draft job](../.github/workflows/gem-review.yml) runs on manual dispatch for both providers. Routine extraction runs in the guide publisher. It runs Tesseract with English and Persian data on temporary runners. Reports contain post references, hashes and draft text for at most 24 images per provider. Download failures are recorded per card. Reports expire after seven days. The card parser was exercised on public HTML, including 16 GEM album images and 21 Persiana schedule image candidates. The hosted OCR job still needs a live run.
 
 Compare the date, station, title, weekday rule, clock and any repeated starts against the original image. Update the two JSON files only after review. Run python -B -m unittest discover -s tools locally. Committing a data change triggers the normal publisher. Past dates cannot roll forward automatically. Neither OCR output nor personal links are accepted by the publisher as programme data.
 

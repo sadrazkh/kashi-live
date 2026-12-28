@@ -1,0 +1,38 @@
+import unittest
+from types import SimpleNamespace
+
+from coverage14 import audit
+from gemwatch14 import matches
+from persian_feed import build
+
+
+class Watch(unittest.TestCase):
+    def test_public_directory_hints_do_not_include_parameters_or_existing_hosts(self):
+        data = """#EXTM3U
+#EXTINF:-1,GEM Food HD
+https://second.example.org/live.m3u8
+#EXTINF:-1,GEM Food
+https://second.example.org/live.m3u8?token=demo
+#EXTINF:-1,GEM Food
+https://ib.abntv.live/hls/example.m3u8
+#EXTINF:-1,GEM Food 2
+https://third.example.org/another.m3u8"""
+        rows = [dict(id="GEMFood.tr",url="https://ib.abntv.live/hls/gemfood.m3u8")]
+        self.assertEqual(list(matches(data, rows)), [("GEMFood.tr", "second.example.org", 3)])
+
+    def test_distinct_stations_and_expiry(self):
+        now = 1798473600
+        feed = SimpleNamespace(__name__="sample", collect=lambda t:[
+            ("GEMFood.tr",t-100,t+60,"One"), ("GEMFood.tr",t+60,t+120,"Two"),
+            ("GEMFit.tr",t+90000,t+95000,"Three")])
+        blob = build([feed],now)
+        ids = {"GEMFood.tr","GEMFit.tr"}
+        counts, current, upcoming, day = audit(blob, now, ids)
+        self.assertEqual(sum(counts.values()), 3)
+        self.assertEqual(current & upcoming, {"GEMFood.tr"})
+        self.assertEqual(day, current)
+        self.assertEqual(set(audit(blob, now+120, ids)[0]), {"GEMFit.tr"})
+
+
+if __name__ == "__main__":
+    unittest.main()

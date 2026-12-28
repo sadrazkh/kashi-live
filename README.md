@@ -12,6 +12,13 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.14.0 preview
+
+- Browse current or evening programmes in the timeline. The home search tries programme titles when a channel search has no results. The player schedule shows the last local import for that station when available.
+- The [guide publisher](docs/AUTO-GUIDE.md) runs every four hours. It can read dated [Persiana and GEM cards](docs/CARDS14.md) and a daily ICC Plus bulletin. A matching card is required for GEM renewal. OCR runs on GitHub Actions only. The [local snapshot](docs/guide-0.14.csv) had 43 stations with listings, 28 current and 24 current plus upcoming. Coverage changes with the clock and remains below 81.
+- The offline directory adds Nahade Azadi and Sun Music, bringing the Persian total to 222. There are still 84 with matching alternatives. The [GEM watch](docs/GEM14.md) found no independent public backup. A successful alternative on this device can take priority over retrying an interrupted feed. The recorder skips sources that signal incompatibility before any output.
+- [Integration](docs/INTEGRATION.md) uses the existing Android dependencies and host contract. See [verification](docs/VERIFICATION.md) for the build and network checks.
+
 ## Version 0.13.0 preview
 
 - The [dated schedule review](docs/GEM13.md) adds five GEM stations, 13 Persiana stations and [Baran](docs/PROVINCES13.md). The [local snapshot](docs/guide-0.13.csv) has 44 Persian stations with unexpired listings, including 28 with both current and future shows. Picture schedules expire and need human review. The goal of 81 remains open.

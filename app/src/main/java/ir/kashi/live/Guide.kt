@@ -50,6 +50,20 @@ internal class Guide(context: Context, private val region: String? = null) {
     fun available() = installed() || autoFiles(app).isNotEmpty()
     fun updatedAt() = maxOf(file.lastModified(),autoFiles(app).firstOrNull()?.lastModified() ?: 0L)
 
+    /** Last local import that actually supplied this station. Retained rows keep their original stamp. */
+    fun receivedAt(id:String):Long {
+        var latest=0L
+        readAll { db ->
+            if (db.version>=1) {
+                db.rawQuery("SELECT received FROM arrivals WHERE id=?",arrayOf(id)).use { cursor ->
+                    if(cursor.moveToFirst()) latest=maxOf(latest,cursor.getLong(0))
+                }
+            }
+            false
+        }
+        return latest
+    }
+
     fun clear() {
         synchronized(writer) { Files.deleteIfExists(file.toPath()) }
     }
@@ -156,18 +170,20 @@ internal class Guide(context: Context, private val region: String? = null) {
 
     fun picks(mode:GuideMode, intent:ProgrammeQuery, now:Long, keys:Set<String>? = null):Map<String,List<Programme>> {
         val until = mode.until(now)
+        val after=if(mode==GuideMode.TONIGHT) mode.evening(now) else now
         val results = linkedMapOf<String,MutableList<Programme>>()
         val limit = if (mode == GuideMode.FILMS) now - 10*60_000 else now - 24*HOUR_MS
         readAll { db ->
             db.rawQuery("""SELECT id,title,start,stop FROM guide WHERE stop>? AND start>=? AND start<?
-                ORDER BY start,id LIMIT 8192""",arrayOf(now.toString(),limit.toString(),until.toString())).use { rows ->
+                ORDER BY start,id LIMIT 8192""",arrayOf(after.toString(),limit.toString(),until.toString())).use { rows ->
                 while (rows.moveToNext()) {
                     val id = rows.getString(0)
                     if (keys != null && id !in keys) continue
                     val existing = results[id]
                     if (existing == null && results.size >= 512) continue
                     val event = Programme(rows.getString(1),rows.getLong(2),rows.getLong(3))
-                    if (!mode.accept(event,now) || (intent.terms.isNotEmpty() || intent.liveOnly) && !intent.matches(event,now)) continue
+                    if ((mode!=GuideMode.TONIGHT && !mode.accept(event,now)) ||
+                        ((intent.terms.isNotEmpty() || intent.period!=null || intent.liveOnly) && !intent.matches(event,now))) continue
                     val entries = results.getOrPut(id) { mutableListOf() }
                     if (entries.none { event.start < it.end && event.end > it.start }) {
                         entries.add(event)
@@ -272,6 +288,9 @@ internal class Guide(context: Context, private val region: String? = null) {
                         }
                         val size = db.compileStatement("SELECT count(*) FROM guide").use { it.simpleQueryForLong().toInt() }
                         require(size > 0)
+                        db.execSQL("CREATE TABLE arrivals(id TEXT PRIMARY KEY,received INTEGER) WITHOUT ROWID")
+                        db.execSQL("INSERT INTO arrivals SELECT DISTINCT id,? FROM guide",arrayOf(now))
+                        db.version=1
                         // Preserve gaps in partial day feeds. No expired or conflicting row may return.
                         if (retain && size < 50_000) {
                             checkActive()
@@ -281,6 +300,9 @@ internal class Guide(context: Context, private val region: String? = null) {
                                     SELECT 1 FROM main.guide fresh WHERE fresh.id=old.id
                                     AND fresh.start < old.stop AND fresh.stop > old.start)
                                 ORDER BY old.start LIMIT ?""",arrayOf(now,horizon,50_000L-size))
+                            val stamped=db.rawQuery("PRAGMA previous.user_version",null).use { it.moveToFirst() && it.getInt(0)>=1 }
+                            if(stamped) db.execSQL("""INSERT OR IGNORE INTO main.arrivals
+                                SELECT id,received FROM previous.arrivals WHERE id IN (SELECT id FROM main.guide)""")
                         }
                         db.setTransactionSuccessful()
                         size

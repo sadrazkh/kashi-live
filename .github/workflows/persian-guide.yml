@@ -10,9 +10,11 @@ on:
       - 'tools/*12.py'
       - 'tools/*13.py'
       - 'tools/*13.json'
+      - 'tools/*14.py'
+      - 'tools/*14.json'
       - 'tools/persian_feed.py'
   schedule:
-    - cron: '23 */6 * * *'
+    - cron: '23 */4 * * *'
 
 permissions: {}
 concurrency:
@@ -31,11 +33,13 @@ jobs:
       - name: Report GEM manifest progress without fetching segments
         continue-on-error: true
         run: python3 -B tools/gem12.py --check-live
+      - name: Review possible new GEM origins without requesting streams
+        run: python3 -B tools/gemwatch14.py >> "$GITHUB_STEP_SUMMARY"
 
   collect:
     if: github.repository == 'sadrazkh/kashi-live' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     permissions:
       contents: read
     steps:
@@ -45,7 +49,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: Prepare optional publisher OCR
+        id: ocr
+        continue-on-error: true
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends tesseract-ocr-eng tesseract-ocr-fas
+          python -m pip install --only-binary=:all: tesserocr==2.13.0 Pillow
+          python -c "import tesserocr, PIL"
       - name: Check collectors and build the compact guide
+        env:
+          OMP_THREAD_LIMIT: '1'
+          KASHI_OCR: ${{ steps.ocr.outcome == 'success' && '1' || '0' }}
         run: |
           python -B tools/test_domestic10.py
           python -B tools/test_satellite10.py
@@ -56,8 +71,16 @@ jobs:
           python -B tools/test_gemguide13.py
           python -B tools/test_broadcast11.py
           python -B tools/test_persian_feed.py
-          curl -fsS --max-time 15 --max-filesize 500000 https://raw.githubusercontent.com/sadrazkh/kashi-live/guide-v1/fa.xml.gz -o previous.gz || truncate -s 0 previous.gz
+          python -B tools/test_cards14.py
+          python -B tools/test_world14.py
+          python -B tools/test_watch14.py
+          python -B tools/test_gemauto14.py
+          git fetch --depth=1 --no-tags origin refs/heads/guide-v1
+          git show FETCH_HEAD:fa.xml.gz > previous.gz
+          gzip -t previous.gz
+          test "$(stat -c %s previous.gz)" -le 500000
           python -B tools/persian_feed.py --previous previous.gz --out output/fa.xml.gz
+          python -B tools/coverage14.py output/fa.xml.gz --previous previous.gz >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: fa-guide

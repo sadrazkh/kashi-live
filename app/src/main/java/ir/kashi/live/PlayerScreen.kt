@@ -447,10 +447,11 @@ internal class PlayerScreen(
             java.time.Instant.ofEpochMilli(last).atZone(java.time.ZoneId.systemDefault())
                 .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm",Locale.ROOT))
         sourceActions.visibility = View.VISIBLE
+        val successful=sources.distinctBy { it.url }.count { health.recentSuccess(listOf(it)) }
         val tested=RecordProbe.verified(ui.activity,source.url)
         val other=sources.any { it!=source && it.feed==source.feed && it.lang==source.lang && RecordProbe.verified(ui.activity,it.url) }
         val evidence=when { tested -> "نمونهٔ ضبط موفق";other -> "نمونهٔ پشتیبان موفق";else -> clock }
-        sourceActions.put(ui.label("منبع ${index+1} از ${sources.size}   ·   $evidence".faDigits(),14,true,GREEN),0,FILL,1f)
+        sourceActions.put(ui.label("منبع ${index+1} از ${sources.size}   ·   $evidence   ·   موفق در روز اخیر  $successful".faDigits(),14,true,GREEN),0,FILL,1f)
         sourceActions.put(button("آزمایش منابع") {
             android.app.AlertDialog.Builder(ui.activity).setTitle("آزمایش پخش روی این دستگاه")
                 .setMessage("منابع یکی‌یکی پخش می‌شوند. برای هر منبع تا ۲۳ ثانیه زمان و اینترنت مصرف می‌شود.")

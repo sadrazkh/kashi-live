@@ -142,12 +142,15 @@ class RecordService:Service() {
                 }
             }.take(5)
             require(candidates.isNotEmpty())
+            val remaining=candidates.toMutableList()
+            var nextCandidate=0
             var attempts=0
             var empty=0
             var reachedEnd=false
             // A brief outage should not truncate an established recording after only two tries.
             while(!done() && attempts<16 && empty<maxOf(candidates.size*2,if(written>0) 5 else 2)) {
-                val option=candidates[attempts++ % candidates.size]
+                val option=remaining[nextCandidate++]
+                attempts++
                 val before=written
                 var mp4=false
                 var sink:OutputStream?=null
@@ -202,7 +205,10 @@ class RecordService:Service() {
                         outage=SystemClock.elapsedRealtime()
                     }
                     if(done()) { reachedEnd=true;break }
-                    if (e is IllegalArgumentException && candidates.size==1) break
+                    if (e is IllegalArgumentException && written==before) {
+                        remaining.removeAt(--nextCandidate)
+                        if(remaining.isEmpty()) break
+                    }
                 } finally {
                     try { sink?.close() } catch(e:Exception) { failedStorage=true;throw e }
                     if (path!=null && written==before) {
@@ -213,7 +219,8 @@ class RecordService:Service() {
                     book.put(row)
                 }
                 empty=if(written==before) empty+1 else 0
-                if (attempts % candidates.size==0 && !done()) {
+                if (nextCandidate>=remaining.size && !done()) {
+                    nextCandidate=0
                     val waitSteps=if(written==0L) 10 else 10 shl (empty/candidates.size).coerceAtMost(2)
                     repeat(waitSteps) { if(!done()) Thread.sleep(200) }
                 }

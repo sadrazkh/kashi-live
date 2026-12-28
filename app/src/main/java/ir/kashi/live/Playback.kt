@@ -134,11 +134,12 @@ internal class Recovery(input: List<Source>) {
         }
     }
 
-    fun advance(now: Long, transient: Boolean): Boolean {
+    fun advance(now: Long, transient: Boolean, proven:(Source)->Boolean={ false }): Boolean {
         val remaining = timeout(now)
         if (remaining < 500) return false
         // A slow origin must leave time for alternatives. Only retry early transient failures.
-        if (!repeated && transient && (options.size == 1 || (deadline!! - now) > 9_000)) {
+        val preferBackup=transient && hasNext && proven(options[(start+offset+1)%options.size])
+        if (!repeated && transient && !preferBackup && (options.size == 1 || (deadline!! - now) > 9_000)) {
             repeated = true
         } else if (hasNext) {
             offset++
@@ -638,7 +639,7 @@ internal class Playback(
         if (errorCode != null) {
             recovery.current?.let { health.failed(it, errorCode) }
         }
-        if (!recovery.advance(SystemClock.elapsedRealtime(), transient)) {
+        if (!recovery.advance(SystemClock.elapsedRealtime(), transient) { health.recentSuccess(listOf(it)) }) {
             stopWithError("پخش این شبکه ممکن نشد. دوباره تلاش کنید یا شبکه را عوض کنید.")
             return
         }

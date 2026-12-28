@@ -326,7 +326,7 @@ class MainActivity : Activity() {
                     checked[region] = SystemClock.elapsedRealtime() + 15 * 60_000L
                     if (result > 0 && started) {
                         if (panel == null && player == null && keyboard == null && !resultPending &&
-                            pageRows.isEmpty() && ProgrammeQuery.parse(home.input.text.toString()).liveOnly) request(0)
+                            pageRows.isEmpty() && home.input.text.isNotBlank()) request(0)
                         else fillCards()
                         (panel as? TimelinePanel)?.reload()
                     }
@@ -513,7 +513,14 @@ class MainActivity : Activity() {
         }
         if (ids == null && scope != "mine" && query.isNotBlank()) {
             val intent = ProgrammeQuery.parse(query)
-            if (intent.liveOnly || intent.period!=null) {
+            val titleOnly=!intent.liveOnly && intent.period==null &&
+                SearchKey.normalize(query).length>=3 && intent.terms.isNotEmpty()
+            if (titleOnly) {
+                // Never let a programme search displace channel matches or change a paged selection.
+                val stations=db.search(query,scope,PAGE+1,offset)
+                if(stations.isNotEmpty() || (offset>0 && liveKey!=(query to scope))) return stations
+            }
+            if (intent.liveOnly || intent.period!=null || titleOnly) {
                 val key = query to scope
                 if ((!replay && offset == 0) || key != liveKey) {
                     val time = System.currentTimeMillis()
@@ -527,7 +534,7 @@ class MainActivity : Activity() {
                         }.toList()
                     liveKey = key
                 }
-                if (!liveHits.isNullOrEmpty() || intent.period!=null || intent.category != null || intent.terms.isEmpty())
+                if (titleOnly || !liveHits.isNullOrEmpty() || intent.period!=null || intent.category != null || intent.terms.isEmpty())
                     return liveHits.orEmpty().drop(offset).take(PAGE+1)
                 // A station name followed by “live” can still be tuned without a guide.
             }
@@ -772,14 +779,13 @@ class MainActivity : Activity() {
     private fun loadSchedule(overlay: SchedulePanel, id: String) {
         if (sheet !== overlay || worker.isShutdown) return
         worker.execute {
-            val rows = runCatching {
-                val key = if (id.startsWith("m3u:")) playlist.guideId(id) else id
-                key?.let { guide.schedule(it) }.orEmpty()
-            }.getOrDefault(emptyList())
+            val key=runCatching { if(id.startsWith("m3u:")) playlist.guideId(id) else id }.getOrNull()
+            val rows=key?.let { guide.schedule(it) }.orEmpty()
+            val received=key?.let { guide.receivedAt(it) } ?: 0L
             val installed = guide.available()
             main.post {
                 if (sheet !== overlay || isDestroyed) return@post
-                overlay.render(rows, installed)
+                overlay.render(rows, installed, received=received)
                 val now = System.currentTimeMillis()
                 val first = rows.firstOrNull() ?: return@post
                 val deadline = if (first.start > now) first.start else first.end

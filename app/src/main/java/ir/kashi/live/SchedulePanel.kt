@@ -7,6 +7,7 @@ import android.widget.FrameLayout
 /** A side sheet above the existing video surface. It never owns a player. */
 internal class SchedulePanel(private val ui: TvUi, channel: Channel, close: () -> Unit) {
     private val exit = ui.action("بستن", 15, close)
+    private val receipt = ui.label("",13,color=MUTED).apply { visibility=View.GONE }
     private val message = ui.label("در حال خواندن جدول…", 16, color = MUTED).apply {
         setSingleLine(false)
         maxLines = 4
@@ -40,6 +41,7 @@ internal class SchedulePanel(private val ui: TvUi, channel: Channel, close: () -
                 put(exit,ui.d(88),FILL)
             },FILL,ui.d(44))
             put(ui.label(channel.fa.ifBlank { channel.name },19,true),FILL,ui.d(42))
+            put(receipt,FILL,ui.d(24))
             put(message,FILL,ui.d(110))
             for (cell in cells) put(cell,FILL,0,1f,ui.d(7))
             put(footer,FILL,ui.d(41),gap=ui.d(10))
@@ -48,7 +50,18 @@ internal class SchedulePanel(private val ui: TvUi, channel: Channel, close: () -
     }
     fun focus() { exit.requestFocus() }
 
-    fun render(entries: List<Programme>, installed: Boolean, now: Long = System.currentTimeMillis()) {
+    fun render(entries: List<Programme>, installed: Boolean, now: Long = System.currentTimeMillis(), received:Long=0) {
+        receipt.visibility=if(received>0) View.VISIBLE else View.GONE
+        if(received>0) {
+            val age=((now-received)/60_000).coerceAtLeast(0)
+            val elapsed=when {
+                age<1 -> "همین حالا"
+                age<60 -> age.toString()+" دقیقه پیش"
+                age<1440 -> (age/60).toString()+" ساعت پیش"
+                else -> (age/1440).toString()+" روز پیش"
+            }
+            receipt.text=("دریافت جدول این شبکه  ·  "+elapsed).faDigits()
+        }
         rows = entries
         message.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
         message.text = if (installed) "برای این شبکه برنامهٔ تازه‌ای پیدا نشد. جدول را از تنظیمات به‌روز کنید."

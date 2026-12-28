@@ -16,7 +16,7 @@ class CatalogTests(unittest.TestCase):
         q = self.db.execute
         self.assertEqual(q("PRAGMA integrity_check").fetchone()[0], "ok")
         self.assertEqual(q("PRAGMA user_version").fetchone()[0], 1)
-        self.assertEqual(q("SELECT count(*) FROM provenance").fetchone()[0], 7)
+        self.assertEqual(q("SELECT count(*) FROM provenance").fetchone()[0], 8)
         self.assertGreater(q("SELECT count(*) FROM channel").fetchone()[0], 0)
         for table in ("term", "stream"):
             for left, right in ((table, "channel"), ("channel", table)):
@@ -58,6 +58,15 @@ class CatalogTests(unittest.TestCase):
         self.addCleanup(db.close)
         populate(db, data, hashes, approved)
         self.assertEqual(db.execute("SELECT id FROM channel").fetchall(), [(rows[1]["id"],)])
+
+    def test_reviewed_channels_14(self):
+        raw = (TOOLS / "candidates14.json").read_bytes()
+        digest = self.db.execute("SELECT sha256 FROM provenance WHERE source='persian14'").fetchone()
+        self.assertEqual(digest, (hashlib.sha256(raw).hexdigest(),))
+        for item in json.loads(raw):
+            row = self.db.execute("SELECT fa,lang FROM channel JOIN stream USING(id) WHERE id=? AND url=?",
+                                  (item["id"], item["url"])).fetchone()
+            self.assertEqual(row, (item["fa"], "fas"))
 
     def test_persian_additions(self):
         raw = (TOOLS / "persian10.json").read_bytes()

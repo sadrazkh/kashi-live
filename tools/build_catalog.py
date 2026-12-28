@@ -160,7 +160,12 @@ def add_satellites(data, hashes, approved):
     if all(r["id"] not in excluded and (approved is None or (r["id"], r["url"]) in approved)
            for r in current):
         hashes["persian11"] = hashlib.sha256(latest).hexdigest()
-    for row in entries + additions + current:
+    candidates = (TOOLS / "candidates14.json").read_bytes()
+    reviewed = json.loads(candidates)
+    if all(r["id"] not in excluded and (approved is None or (r["id"], r["url"]) in approved)
+           for r in reviewed):
+        hashes["persian14"] = hashlib.sha256(candidates).hexdigest()
+    for row in entries + additions + current + reviewed:
         i = row["id"]
         if i in excluded:
             continue

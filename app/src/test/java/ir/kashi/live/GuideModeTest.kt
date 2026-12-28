@@ -33,6 +33,31 @@ class GuideModeTest {
         assertTrue(guide.updatedAt()>0)
     }
 
+    @Test fun partialImportsDoNotRefreshMissingStations() {
+        val bundle=Guide(app,"bundle")
+        val one=show("1","1100","1300","A")
+        val two=show("2","1200","1400","B")
+        bundle.replace("<tv>$one$two</tv>".byteInputStream(),now)
+        bundle.replace("<tv>$two</tv>".byteInputStream(),now+60000)
+        val guide=Guide(app)
+        assertEquals(now,guide.receivedAt("IRIB1.ir"))
+        assertEquals(now+60000,guide.receivedAt("IRIB2.ir"))
+        assertEquals(0L,guide.receivedAt("Unknown"))
+    }
+
+    @Test fun currentOnlyIncludesEventsSpanningNow() {
+        val db=Guide(app)
+        val one=show("1","1100","1300","A")+show("1","1300","1400","B")
+        val two=show("2","1330","1400","C")
+        db.replace("<tv>$one$two</tv>".byteInputStream(),now)
+        val result=db.picks(GuideMode.NOW,ProgrammeQuery.parse(""),now)
+        assertEquals(setOf("IRIB1.ir"),result.keys)
+        assertEquals("A",result.values.single().single().title)
+        assertEquals(Instant.parse("2026-12-27T14:30:00Z").toEpochMilli(),
+            GuideMode.TONIGHT.evening(now,ZoneId.of("Asia/Tehran")))
+        assertEquals(now,GuideMode.TONIGHT.evening(now,ZoneId.of("Asia/Tokyo")))
+    }
+
     @Test fun dayUsesLocalMidnightAndRespectsDst() {
         val start = Instant.parse("2026-03-29T00:00:00Z").toEpochMilli()
         val end = GuideMode.TODAY.until(start, ZoneId.of("Europe/London"))
