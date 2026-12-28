@@ -39,7 +39,7 @@ def grid(midnight):
 
 def collect(now):
     today = datetime.fromtimestamp(now, TEHRAN).replace(hour=0, minute=0, second=0, microsecond=0)
-    days = [today + timedelta(days=i) for i in range(-1, 3)]
+    days = [today + timedelta(days=i) for i in range(-1, 4)]
     with ThreadPoolExecutor(max_workers=2) as pool:
         slots = sorted(set(item for batch in pool.map(grid, days) for item in batch))
     # Exclude both sides of an ambiguous overlap, including overnight slots.
@@ -47,5 +47,5 @@ def collect(now):
     for i, (start, stop, title) in enumerate(slots):
         conflict = start < last_end or (i + 1 < len(slots) and stop > slots[i + 1][0])
         last_end = max(last_end, stop)
-        if not conflict and now < stop and start < now + 172800:
+        if not conflict and now < stop and start < now + 72 * 3600:
             yield "Shabakeh7.us", start, stop, title

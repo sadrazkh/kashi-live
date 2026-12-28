@@ -108,7 +108,7 @@ def collect(now):
     today = datetime.fromtimestamp(now, TEHRAN).date()
     utc = datetime.fromtimestamp(now, timezone.utc).date()
     jobs = [("intl", today), ("pars", utc)]
-    for offset in range(2):
+    for offset in range(4):
         local = today + timedelta(days=offset)
         jobs.extend([("voa", local), ("film", local), ("bbc", utc + timedelta(days=offset))])
 

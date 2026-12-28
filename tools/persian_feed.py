@@ -32,7 +32,7 @@ def encode(rows, allowed, now):
     for n, (channel, start, stop, title) in enumerate(rows):
         ensure(n < 20000, "Excessive schedule rows")
         if (channel not in allowed or type(start) is not int or type(stop) is not int or
-                not isinstance(title, str) or stop <= now or start >= now + 48 * 3600
+                not isinstance(title, str) or stop <= now or start >= now + 72 * 3600
                 or not 0 < stop - start <= 6 * 3600):
             continue
         title = " ".join(BAD.sub(" ", title).split())[:160]
@@ -57,9 +57,9 @@ def build(providers, now, previous=None):
     with ThreadPoolExecutor(max_workers=2) as pool:
         payloads = list(pool.map(collect, providers))
     # Do not refresh stale files by copying them forward after a complete outage.
-    fresh = combine(payloads, allowed, now)
+    fresh = combine(payloads, allowed, now, hours=72)
     if previous and len(previous) <= MAX_BYTES:
-        fresh = combine([fresh, previous], allowed, now)
+        fresh = combine([fresh, previous], allowed, now, hours=72)
     tree = ET.fromstring(fresh)
     current = set()
     upcoming = set()

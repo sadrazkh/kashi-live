@@ -86,12 +86,12 @@ def ava(day, kind, nonce):
 def collect(now):
     utc = datetime.fromtimestamp(now, UTC).date()
     local = datetime.fromtimestamp(now, TEHRAN).date()
-    jobs = [(mbc, utc)] + [(persiana, utc + timedelta(days=i)) for i in range(-1, 3)]
+    jobs = [(mbc, utc)] + [(persiana, utc + timedelta(days=i)) for i in range(-1, 4)]
     try:
         page = read("https://avatvnetwork.com/schedule/")
         nonce = re.search(r'var AVA_FE\s*=\s*(\{.*?\});', page)
         token = json.loads(nonce[1])["nonce"] if nonce else None
-        for i in range(-1, 3):
+        for i in range(-1, 4):
             day = local + timedelta(days=i)
             if token and f'data-date="{day}"' in page:
                 jobs.extend((ava, day, kind, token) for kind in ("movie", "series"))
@@ -109,7 +109,7 @@ def collect(now):
         for batch in pool.map(fetch, jobs):
             for channel, start, end, title in batch:
                 if (type(start) is int and type(end) is int and now < end
-                        and start < now + 48 * 3600 and 0 < end - start <= 86400
+                        and start < now + 72 * 3600 and 0 < end - start <= 86400
                         and isinstance(title, str) and any(c.isalnum() for c in title)
                         and "://" not in title and title.strip().lower() not in {"tba", "tbd", "n/a"}):
                     yield channel, start, end, " ".join(title.split())[:160]

@@ -222,6 +222,17 @@ class RecordingsActivity:Activity() {
         frame.addView(surface,FILL,FILL)
         val controls=ui.line().apply { setBackgroundColor(0xbb181023.toInt()) }
         val engine = ExoPlayer.Builder(this).build()
+        val tracks=TrackMenu(this,engine,false)
+        tracks.reset(item.channel)
+        val caption=ui.label("",20,true).apply {
+            gravity=Gravity.CENTER
+            setSingleLine(false)
+            maxLines=4
+            visibility=View.GONE
+        }
+        frame.addView(caption,FrameLayout.LayoutParams(FIT,FIT,Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+        CaptionOverlay(ui,caption,{true},{null}).style()
+        (caption.layoutParams as FrameLayout.LayoutParams).apply { bottomMargin=maxOf(bottomMargin,ui.d(66)) }
         player=engine
         playing=item
         RecordingStore.watching=item.id
@@ -231,12 +242,29 @@ class RecordingsActivity:Activity() {
         pause.setOnClickListener { if(engine.isPlaying) engine.pause() else engine.play() }
         controls.put(pause,ui.d(90),FILL,gap=ui.d(6))
         controls.put(ui.action("۳۰ ثانیه جلو"){engine.seekTo(engine.currentPosition+30000)},ui.d(142),FILL,gap=ui.d(6))
+        fun showTracks(text:Boolean) {
+            val options=tracks.options(text) { caption.visibility=View.GONE }
+            AlertDialog.Builder(this).setTitle(if(text) "زیرنویس ضبط" else "زبان صدا")
+                .setSingleChoiceItems(options.map { it.label }.toTypedArray(),options.indexOfFirst { it.active }) { dialog,i ->
+                    if(player===engine) options[i].select()
+                    dialog.dismiss()
+                }.show()
+        }
+        controls.put(ui.action("صدا"){showTracks(false)},ui.d(86),FILL,gap=ui.d(6))
+        controls.put(ui.action("زیرنویس"){showTracks(true)},ui.d(102),FILL,gap=ui.d(6))
         controls.put(ui.action("بازگشت"){closeMovie()},ui.d(98),FILL,gap=ui.d(6))
         frame.addView(controls,FrameLayout.LayoutParams(FILL,ui.d(50),Gravity.BOTTOM))
         setContentView(frame)
         pause.requestFocus()
         engine.setVideoSurfaceView(surface)
         engine.addListener(object: Player.Listener {
+            override fun onTracksChanged(value:androidx.media3.common.Tracks) {
+                if(player===engine) tracks.changed(value)
+            }
+            override fun onCues(cueGroup:androidx.media3.common.text.CueGroup) {
+                caption.text=cueGroup.cues.mapNotNull { it.text }.joinToString("\n")
+                caption.visibility=if(caption.text.isBlank()) View.GONE else View.VISIBLE
+            }
             override fun onIsPlayingChanged(isPlaying:Boolean) { pause.text=if(isPlaying) "مکث" else "پخش" }
             override fun onPlaybackStateChanged(state:Int) {
                 if (state==Player.STATE_ENDED && player===engine) { playing=null;book.put(item.copy(position=0,part=0));closeMovie() }

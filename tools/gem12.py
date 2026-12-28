@@ -1,0 +1,80 @@
+"""Audit reviewed GEM media playlists. Live sampling is opt-in."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import time
+from urllib.parse import urlsplit
+
+from build_catalog import accepted
+from check_alternates10 import sample
+
+
+# Only GEM station/address pairs determine the review digest.
+REVIEWED = "3ac726c73a426b9aba11a59534d85ebf914c2675763586694dc871fc7da65628"
+
+
+def select(primary, backups):
+    rows = []
+    ids = set()
+    addresses = set()
+    for group, role in [(primary, "primary"), (backups, "backup")]:
+        for row in group:
+            station = row["id"]
+            if not station.startswith("GEM"):
+                continue
+            url = row["url"]
+            if not accepted(row) or not url.endswith(".m3u8") or url in addresses:
+                raise ValueError("Ineligible or duplicate GEM endpoint")
+            if (role == "backup") != (station in ids):
+                raise ValueError("Duplicate primary or unmatched backup")
+            ids.add(station)
+            addresses.add(url)
+            rows.append(dict(id=station, url=url, role=role))
+    if len(ids) != 13 or len(rows) > 65:
+        raise ValueError("Unexpected GEM inventory")
+    return rows
+
+
+def inventory():
+    def load(name):
+        return json.loads(Path(__file__).with_name(name).read_bytes())
+
+    rows = select(load("reviewed9.json"), load("alternates11.json"))
+    pairs = sorted((row["id"], row["url"]) for row in rows)
+    digest = hashlib.sha256(json.dumps(pairs).encode()).hexdigest()
+    if digest != REVIEWED:
+        raise ValueError("Review all GEM address changes before approving digest " + digest)
+    return rows
+
+
+def audit(rows, fetch=sample, pause=time.sleep):
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        first = list(pool.map(fetch, rows))
+        pause(15)
+        second = list(pool.map(fetch, rows))
+    report = []
+    for row, before, after in zip(rows, first, second):
+        advanced = type(before) is int and type(after) is int and after > before
+        report.append(dict(id=row["id"], role=row["role"], host=urlsplit(row["url"]).hostname,
+                           first=before, second=after, advanced=advanced))
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check-live", action="store_true")
+    args = parser.parse_args()
+    rows = inventory()
+    if not args.check_live:
+        print(f"Reviewed {len(rows)} GEM playlist addresses offline")
+        return 0
+    results = audit(rows)
+    print(json.dumps(dict(checked=datetime.now(timezone.utc).isoformat(), results=results)))
+    return int(any(not result["advanced"] for result in results))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -53,7 +53,7 @@ def utc(ts):
     return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y%m%d%H%M%S +0000")
 
 
-def trim(xml, ids, now):
+def trim(xml, ids, now, hours=48):
     """Keep current and upcoming titles with exact station IDs. Discard all other XML data."""
     ensure(len(xml) <= XML_MAX, "Encoded XMLTV exceeds limit")
     if xml.startswith(b"\x1f\x8b"):
@@ -71,7 +71,7 @@ def trim(xml, ids, now):
         if channel not in ids:
             continue
         start, stop = stamp(show.get("start", "")), stamp(show.get("stop", ""))
-        if start is None or stop is None or not (now < stop and start < now + 48 * 3600
+        if start is None or stop is None or not (now < stop and start < now + hours * 3600
                                                 and 0 < stop - start <= 86400):
             continue
         titles = [t for t in show.iterfind("title") if (t.text or "").strip()]
@@ -85,14 +85,14 @@ def trim(xml, ids, now):
     return ET.tostring(out, encoding="utf-8", xml_declaration=True)
 
 
-def combine(payloads, ids, now):
+def combine(payloads, ids, now, hours=48):
     """Give earlier sources priority, with no overlapping events from lower ranked feeds."""
     import bisect
     merged = ET.Element("tv")
     intervals = {}
     for data in payloads:
         try:
-            tree = ET.fromstring(trim(data, ids, now))
+            tree = ET.fromstring(trim(data, ids, now, hours))
         except (ValueError, ET.ParseError, EOFError, OSError):
             continue
         for item in sorted(tree, key=lambda row: row.get("start")):

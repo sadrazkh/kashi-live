@@ -7,6 +7,7 @@ on:
       - '.github/workflows/persian-guide.yml'
       - 'tools/*10.py'
       - 'tools/*11.py'
+      - 'tools/*12.py'
       - 'tools/persian_feed.py'
   schedule:
     - cron: '23 */6 * * *'
@@ -17,6 +18,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  gem-health:
+    if: github.repository == 'sadrazkh/kashi-live' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Report GEM manifest progress without fetching segments
+        continue-on-error: true
+        run: python3 -B tools/gem12.py --check-live
+
   collect:
     if: github.repository == 'sadrazkh/kashi-live' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest

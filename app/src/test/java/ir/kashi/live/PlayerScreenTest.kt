@@ -198,6 +198,21 @@ class PlayerScreenTest {
         assertFalse(screen.back())
     }
 
+    @Test fun openSubtitleFileUsingAccessibilityAndReturnOnCancel() {
+        var opened=false
+        screen.pickCaption={ opened=true }
+        fake.firstFrame()
+        tap("نمایش کنترل پخش")
+        tap("تنظیمات")
+        tap("زیرنویس")
+        tap("فایل زیرنویس")
+        assertTrue(opened)
+        screen.finishPicker(null)
+        assertTrue(find(screen.view,"فایل زیرنویس")==null)
+        fake.emit("نمایش پس از لغو")
+        assertTrue(find(screen.view,"نمایش پس از لغو")!=null)
+    }
+
     @Test fun trackChoicesPageAndCaptionsNeverCoverControls() {
         fake.firstFrame()
         fake.emit("نمونهٔ زیرنویس")

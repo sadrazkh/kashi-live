@@ -49,8 +49,8 @@ class AdditionalGuideTest(unittest.TestCase):
 
         with patch.object(extra11, "read", fetch), self.assertLogs(level="WARNING"):
             rows = list(extra11.collect(NOW))
-        self.assertEqual(len(rows), 7)
-        self.assertTrue(all(row[1] < NOW + 48 * 3600 for row in rows))
+        self.assertEqual(len(rows), 10)
+        self.assertTrue(all(row[1] < NOW + 72 * 3600 for row in rows))
 
 
 if __name__ == "__main__":

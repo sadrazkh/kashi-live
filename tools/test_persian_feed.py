@@ -18,7 +18,7 @@ class PersianTest(unittest.TestCase):
                             ("GEMFood.tr",NOW+60,NOW+90,"Keep"))], NOW-10)
         feed = source(("GEMFit.tr",NOW,NOW+90,"New & verified"),
                       ("GEMFit.tr",NOW+90,NOW+100,"Next"),
-                      ("GEMFit.tr",NOW+48*3600,NOW+49*3600,"Outside window"),
+                      ("GEMFit.tr",NOW+72*3600,NOW+73*3600,"Outside window"),
                       ("GEMFit.tr",NOW+120,NOW+180,"GEM Fit"),
                       ("GEMFit.tr",NOW+120,NOW+180,"پخش زنده"),
                       ("unknown",NOW,NOW+100,"Unknown station"))
@@ -29,6 +29,11 @@ class PersianTest(unittest.TestCase):
         self.assertEqual(data,build([feed],NOW,old))
         with self.assertRaises(ValueError):
             build([broken],NOW,old)
+
+    def test_third_day(self):
+        item = ("IRIB1.ir", NOW+70*3600, NOW+71*3600, "Later")
+        rows = ET.fromstring(gzip.decompress(build([source(item)], NOW)))
+        self.assertEqual(rows[0].findtext("title"), "Later")
 
     def test_rollover_and_empty_data(self):
         for row in (("IRIB1.ir",NOW,NOW,"No duration"), ("IRIB1.ir",NOW-30,NOW,"Past"),

@@ -145,7 +145,8 @@ class RecordService:Service() {
             var attempts=0
             var empty=0
             var reachedEnd=false
-            while(!done() && attempts<16 && empty<candidates.size*2) {
+            // A brief outage should not truncate an established recording after only two tries.
+            while(!done() && attempts<16 && empty<maxOf(candidates.size*2,if(written>0) 5 else 2)) {
                 val option=candidates[attempts++ % candidates.size]
                 val before=written
                 var mp4=false
@@ -213,7 +214,8 @@ class RecordService:Service() {
                 }
                 empty=if(written==before) empty+1 else 0
                 if (attempts % candidates.size==0 && !done()) {
-                    repeat(10) { if(!done()) Thread.sleep(200) }
+                    val waitSteps=if(written==0L) 10 else 10 shl (empty/candidates.size).coerceAtMost(2)
+                    repeat(waitSteps) { if(!done()) Thread.sleep(200) }
                 }
             }
             completed=written>0 && !timedOut && reachedEnd && outage==0L && interruptions==0

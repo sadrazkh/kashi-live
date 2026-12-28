@@ -111,6 +111,10 @@ internal class PlayerScreen(
         setPadding(ui.d(12), ui.d(2), ui.d(12), ui.d(2))
         visibility = View.GONE
     }
+    var pickCaption:(()->Unit)?=null
+    private var resumeSource=0
+    private var picker=false
+    private val captions=CaptionOverlay(ui,caption,{ !closed && panel.visibility!=View.VISIBLE && !browsing },{engine})
     private val versions = ui.line().apply { visibility = View.GONE }
     private val play = button("مکث") { engine?.toggle() }
     private val choose = button("منبع پخش") { chooseSource() }
@@ -125,6 +129,7 @@ internal class PlayerScreen(
             leftMargin = ui.d(42)
             rightMargin = ui.d(42)
         })
+        captions.style()
         view.addView(picture, FILL, FILL)
         view.addView(status, FrameLayout.LayoutParams(FIT, FIT, Gravity.CENTER))
         view.addView(peek, FrameLayout.LayoutParams(FIT, ui.d(45), Gravity.TOP or Gravity.START).apply {
@@ -231,6 +236,7 @@ internal class PlayerScreen(
         refreshFormat("")
         broadcast.visibility = View.INVISIBLE
         currentProgramme = null
+        captions.reset()
         this.channel = channel
         this.sources = sources.distinctBy { it.url }
         title.text = channel.fa.ifBlank { channel.name }
@@ -263,11 +269,10 @@ internal class PlayerScreen(
                 }
             }
             live.quality(limit)
-            live.onCaption { text ->
-                caption.text = text
-                caption.visibility = if (text.isBlank() || panel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-            }
+            live.onCaption { text -> if (!closed && engine===live) captions.cue(text) }
         }
+        current.station(channel?.id.orEmpty())
+        captions.rebase()
         current.start(title.text.toString(), ordered)
     }
 
@@ -516,7 +521,7 @@ internal class PlayerScreen(
         actions.visibility = View.GONE
         versions.visibility = View.VISIBLE
         versions.removeAllViews()
-        help.text = info.ifEmpty { "انتخاب کیفیت ذخیره می‌شود. صدا و زیرنویس مخصوص همین پخش است." }
+        help.text = info.ifEmpty { "انتخاب صدا و زیرنویس برای هر شبکه ذخیره می‌شود." }
         help.visibility = View.VISIBLE
         versions.put(button("بازگشت") { back() }, ui.d(112), FILL)
         listOf(
@@ -531,7 +536,7 @@ internal class PlayerScreen(
     }
 
     private fun openOptions(item: Layer) {
-        val options = when (item) {
+        val available = when (item) {
             Layer.LIMIT -> VideoLimit.entries.map { value ->
                 StreamOption(value.label, value == limit) {
                     limit = value
@@ -541,6 +546,17 @@ internal class PlayerScreen(
             }
             else -> engine?.options(item == Layer.SUBTITLES).orEmpty()
         }
+        val options=if(item==Layer.SUBTITLES && pickCaption!=null) {
+            val builtIn=available.ifEmpty { listOf(StreamOption("خاموش",true) {}) }
+            val choices=builtIn.map { option ->
+                StreamOption(option.label,option.active && !captions.external) {
+                    captions.reset()
+                    option.select()
+                }
+            }
+            choices+listOf(StreamOption("فایل زیرنویس",captions.external) { selectFile() },
+                StreamOption("ظاهر و زمان",false) { captions.settings() })
+        } else available
         if (options.isEmpty()) {
             help.text = if (item == Layer.SUBTITLES) "برای این پخش زیرنویس متنی موجود نیست."
                 else "در حال حاضر صدای قابل انتخاب موجود نیست."
@@ -551,7 +567,8 @@ internal class PlayerScreen(
         help.text = when (item) {
             Layer.LIMIT -> "سقف کیفیت دلخواه را انتخاب کنید. پخش تک‌کیفیتی با کیفیت خود شبکه ادامه می‌یابد."
             Layer.AUDIO -> "صدای این پخش را انتخاب کنید."
-            else -> "زیرنویس متنی این پخش را انتخاب کنید."
+            else -> if(pickCaption!=null && available.size<=2) "مسیر متنی شناسایی نشد. می‌توانید فایل SRT یا VTT باز کنید."
+                else "زیرنویس متنی این پخش را انتخاب کنید."
         }
         val size = if (item == Layer.LIMIT) 5 else PAGE
         fun show(index: Int) {
@@ -563,7 +580,7 @@ internal class PlayerScreen(
                 val option = options[i]
                 val key = button(option.label) {
                     option.select()
-                    openSettings(item)
+                    if (!picker && panel.visibility==View.VISIBLE) openSettings(item)
                 }
                 ui.style(key, option.active)
                 versions.put(key, 0, FILL, 1f, ui.d(8))
@@ -574,6 +591,35 @@ internal class PlayerScreen(
             }, ui.d(76), FILL, gap = ui.d(8))
         }
         show(options.indexOfFirst { it.active }.coerceAtLeast(0))
+    }
+
+    private fun selectFile() {
+        if(closed || picker) return
+        if(engine?.shift!=null) {
+            ui.activity.note("ابتدا بازپخش موقت را متوقف کنید")
+            return
+        }
+        picker=true
+        resumeSource=sources.indexOf(engine?.activeSource).coerceAtLeast(0)
+        pickCaption?.invoke()
+    }
+
+    fun pausePicker() {
+        if(!picker || closed) return
+        engine?.close()
+        engine=null
+        captions.rebase()
+    }
+
+    fun finishPicker(file:LocalCaptions?) {
+        if(!picker || closed) return
+        picker=false
+        if(engine==null) tune(resumeSource)
+        if(file!=null) {
+            captions.reset(file)
+            ui.activity.note("شروع فایل از این لحظه")
+        }
+        hidePanel()
     }
 
     fun back(): Boolean {
@@ -648,6 +694,7 @@ internal class PlayerScreen(
         view.removeCallbacks(submit)
         view.removeCallbacks(dismissPeek)
         view.removeCallbacks(dismiss)
+        captions.reset()
         engine?.close()
         engine = null
     }

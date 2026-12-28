@@ -123,6 +123,29 @@ class MainActivity : Activity() {
     private var selected = 0
     private var keyboard: TvKeyboard? = null
     private var player: PlayerScreen? = null
+    private var captionTarget:PlayerScreen?=null
+    private var captionResult:LocalCaptions?=null
+    private var captionReady=false
+    private fun selectCaption(target:PlayerScreen) {
+        captionTarget=target
+        for (action in listOf(Intent.ACTION_OPEN_DOCUMENT,Intent.ACTION_GET_CONTENT)) {
+            try {
+                startActivityForResult(Intent(action).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),73)
+                return
+            } catch (_:RuntimeException) { }
+        }
+        note("انتخاب‌گر فایل در دسترس نیست")
+        deliverCaption(null)
+    }
+    private fun deliverCaption(file:LocalCaptions?) {
+        val target=captionTarget ?: return
+        if(!started) { captionReady=true;captionResult=file;return }
+        captionTarget=null
+        captionReady=false
+        captionResult=null
+        if(player===target) target.finishPicker(file)
+    }
+
     private val playlist by lazy { Playlist(applicationContext) }
     private val guide by lazy { Guide(applicationContext) }
     private var sheet: SchedulePanel? = null
@@ -471,6 +494,23 @@ class MainActivity : Activity() {
     private var liveHits: List<Channel>? = null
     private var liveKey: Pair<String,String>? = null
     private fun rows(db: Catalog, query: String, scope: String, ids: List<String>?, offset: Int, replay: Boolean = false): List<Channel> {
+        if (query.isNotBlank()) TrackQuery.parse(query)?.let { filter ->
+            val matches=filter.ids(applicationContext,ids)
+            val result=matches.chunked(96).asSequence().flatMap { chunk ->
+                val (mine,bundled)=chunk.partition { it.startsWith("m3u:") }
+                val local=if(scope=="mine" || ids!=null) playlist.personal(mine,filter.rest) else emptyList()
+                val regular=if(scope=="mine") emptyList() else db.personal(bundled,filter.rest,96,0).filter { c ->
+                    when {
+                        scope.isEmpty() || ids!=null -> true
+                        scope.startsWith("country:") -> c.country.equals(scope.substringAfter(':'),true)
+                        else -> ChannelGroups.matches(scope,c)
+                    }
+                }
+                val hits=(local+regular).associateBy { it.id }
+                chunk.asSequence().mapNotNull(hits::get)
+            }
+            return result.drop(offset).take(PAGE+1).toList()
+        }
         if (ids == null && scope != "mine" && query.isNotBlank()) {
             val intent = ProgrammeQuery.parse(query)
             if (intent.liveOnly || intent.period!=null) {
@@ -668,6 +708,8 @@ class MainActivity : Activity() {
                 library.watched(it)
             }).also {
             player = it
+            val target=it
+            it.pickCaption={ selectCaption(target) }
             it.jump = { number -> jumpTo(number-1) }
             it.recall = {
                 previousIndex?.let(::jumpTo)
@@ -681,6 +723,9 @@ class MainActivity : Activity() {
     }
 
     private fun leavePlayer() {
+        captionTarget=null
+        captionReady=false
+        captionResult=null
         previousIndex = null
         closeSchedule()
         closeQuickList()
@@ -1032,6 +1077,22 @@ class MainActivity : Activity() {
     @Deprecated("Standard activity result callback on TV")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode,resultCode,data)
+        if(requestCode==73) {
+            val target=captionTarget ?: return
+            val uri=data?.data
+            if(resultCode!=RESULT_OK || uri?.scheme!="content") { deliverCaption(null); return }
+            val resolver=applicationContext.contentResolver
+            kotlin.concurrent.thread(name="caption-file",isDaemon=true) {
+                val file=runCatching { resolver.openInputStream(uri)?.use { LocalCaptions.parse(it) } }.getOrNull()
+                main.post {
+                    if(!isDestroyed && captionTarget===target) {
+                        if(file==null) note("فایل خوانا نیست. زیرنویس UTF-8 با فرمت SRT یا VTT انتخاب کنید.")
+                        deliverCaption(file)
+                    }
+                }
+            }
+            return
+        }
         val kind = FileKind.entries.firstOrNull { it.code == requestCode }
         if (kind != null) {
             if (resultCode == RESULT_OK) data?.data?.let { importFile(kind,it) }
@@ -1136,6 +1197,7 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         started = true
+        if(captionReady) deliverCaption(captionResult)
         worker.execute { RecordBook(applicationContext).restore() }
         if (panel == null && keyboard == null) logos.resume()
         main.postDelayed(tick,1200)
@@ -1149,7 +1211,8 @@ class MainActivity : Activity() {
         logos.pause()
         importing?.set(true)
         updating?.set(true)
-        if (player != null || pendingPlay) leavePlayer()
+        if (captionTarget!=null && captionTarget===player) player?.pausePicker()
+        else if (player != null || pendingPlay) leavePlayer()
         super.onStop()
     }
 

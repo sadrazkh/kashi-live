@@ -19,7 +19,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
@@ -56,6 +56,9 @@ internal interface LiveEngine {
     fun close()
     fun quality(value: VideoLimit) {}
     fun options(captions: Boolean): List<StreamOption> = emptyList()
+    fun station(id:String) {}
+    val positionMs:Long get()=0
+    val moving:Boolean get()=false
     fun onCaption(receive: (String) -> Unit) {}
 }
 
@@ -303,44 +306,19 @@ internal class Playback(
             .build()
     }
 
-    override fun options(captions: Boolean): List<StreamOption> {
-        if (closed) return emptyList()
-        val type = if (captions) C.TRACK_TYPE_TEXT else C.TRACK_TYPE_AUDIO
-        val id = attempt
-        val params = player.trackSelectionParameters
-        val options = mutableListOf<StreamOption>()
-        fun select(override: TrackSelectionOverride?) {
-            if (closed || attempt != id) return
-            if (captions) caption("")
-            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-                .clearOverridesOfType(type)
-                .setTrackTypeDisabled(type, captions && override == null)
-                .apply { if (override != null) setOverrideForType(override) }
-                .build()
-        }
-        for (group in player.currentTracks.groups) {
-            if (group.type != type) continue
-            for (i in 0 until group.length) {
-                if (!group.isTrackSupported(i)) continue
-                val format = group.getTrackFormat(i)
-                val mime = format.sampleMimeType.orEmpty()
-                if (captions && mime in setOf("application/dvbsubs", "application/pgs", "application/vobsub")) continue
-                val language = format.language?.takeUnless { it == "und" }
-                    ?.let { java.util.Locale.forLanguageTag(it).getDisplayName(java.util.Locale("fa")) }
-                val name = format.label?.takeIf { it.isNotBlank() } ?: language.orEmpty()
-                val index = (options.size + 1).toString().faDigits()
-                val label = if (name.isBlank()) "مسیر $index" else "$index  ·  $name"
-                options += StreamOption(label, group.isTrackSelected(i)) {
-                    select(TrackSelectionOverride(group.mediaTrackGroup, i))
-                }
-            }
-        }
-        if (options.isEmpty()) return emptyList()
-        val automatic = if (captions) type in params.disabledTrackTypes
-            else params.overrides.values.none { it.type == type }
-        options.add(0, StreamOption(if (captions) "خاموش" else "خودکار", automatic) { select(null) })
-        return options
+    private val tracks=TrackMenu(app,player)
+    private var stationId=""
+    override fun station(id:String) { stationId=id }
+    override val moving get()=!closed && player.isPlaying
+    private val timeWindow=androidx.media3.common.Timeline.Window()
+    override val positionMs:Long get() {
+        if (closed || player.currentTimeline.isEmpty) return 0
+        val window=player.currentTimeline.getWindow(player.currentMediaItemIndex,timeWindow)
+        val origin=if (window.windowStartTimeMs!=C.TIME_UNSET) window.windowStartTimeMs else window.positionInFirstPeriodMs
+        return origin+player.currentPosition
     }
+    override fun options(captions:Boolean):List<StreamOption> =
+        if(closed || activeSource==null) emptyList() else tracks.options(captions) { caption("") }
 
     private fun fitSurface() {
         val box = container ?: return
@@ -455,13 +433,7 @@ internal class Playback(
         player.stop()
         player.clearMediaItems()
         caption("")
-        if (!closed) {
-            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-                .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
-                .clearOverridesOfType(C.TRACK_TYPE_TEXT)
-                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-                .build()
-        }
+        if (!closed) tracks.reset(stationId)
         pictureSize = ""
         if (!closed) report("")
         frames.reset()
@@ -507,6 +479,9 @@ internal class Playback(
         bufferingMs = 0L
         val id = attempt
         val events = object : Player.Listener {
+            override fun onTracksChanged(tracks:Tracks) {
+                if (attempt==id && !closed) this@Playback.tracks.changed(tracks)
+            }
             override fun onCues(cueGroup: CueGroup) {
                 if (attempt == id) caption(cueGroup.cues.mapNotNull { it.text }.joinToString("\n"))
             }

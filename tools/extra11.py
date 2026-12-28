@@ -81,6 +81,6 @@ def collect(now):
     with ThreadPoolExecutor(max_workers=2) as pool:
         for rows in pool.map(fetch, SOURCES):
             for station, start, end, title in rows:
-                if (now < end and start < now + 48 * 3600 and 0 < end - start <= 6 * 3600
+                if (now < end and start < now + 72 * 3600 and 0 < end - start <= 6 * 3600
                         and any(c.isalpha() for c in title) and "://" not in title):
                     yield station, start, end, " ".join(title.split())[:160]
