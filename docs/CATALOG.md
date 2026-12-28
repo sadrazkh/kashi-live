@@ -6,13 +6,13 @@ The app ships a compact SQLite database at `app/src/main/assets/catalog.db`. Sea
 
 | Measure | Value |
 | --- | ---: |
-| Channel IDs | 6,458 |
+| Channel IDs | 6,477 |
 | Distinct country codes | 176 |
-| Stream rows | 9,444 |
-| Indexed search terms, including suffixes | 19,005 |
-| Channels tagged with Persian audio | 197 |
-| Channels with a Persian display label | 249 |
-| SQLite file size | 2,301,952 bytes |
+| Stream rows | 9,463 |
+| Indexed search terms, including suffixes | 19,081 |
+| Channels tagged with Persian audio | 216 |
+| Channels with a Persian display label | 268 |
+| SQLite file size | 2,314,240 bytes |
 
 Every Persian-tagged channel in this snapshot has a Persian display name. Some international channels also have translated labels. These counts describe directory entries. Availability, region restrictions, language and playback support can vary.
 
@@ -28,13 +28,13 @@ Verify the committed asset, its indexes, URL filters and alias fixtures offline.
 python -B tools/test_catalog.py -v
 ```
 
-For an exact rebuild, retain the matching raw files `channels.json`, `feeds.json`, `streams.json` and `blocklist.json` outside Git in `build/metadata`. Use the same version of the generator and the matching `tools/aliases.txt`, `tools/reviewed8.json` and `tools/reviewed9.json`. This command rejects mismatched inputs and writes to a separate location.
+For an exact rebuild, retain the matching raw files `channels.json`, `feeds.json`, `streams.json` and `blocklist.json` outside Git in `build/metadata`. Use the same version of the generator and the matching `tools/aliases.txt`, `tools/reviewed8.json` and `tools/reviewed9.json`, plus `tools/persian10.json`. This command rejects mismatched inputs and writes to a separate location.
 
 ```sh
 python tools/build_catalog.py build/metadata --verify-inputs app/src/main/assets/catalog.db --out build/verified.db
 ```
 
-The current asset was reproduced byte-for-byte on Python 3.13.1 and SQLite 3.45.3. The SHA-256 is `3319b6ea88f17a1656c3adf5367109be4793a828f07f498d3a6f1921ad50dc18`. Other SQLite versions may serialize the same rows differently. Source digests identify the input files but cannot retrieve past versions if upstream has changed.
+The current asset was reproduced byte-for-byte on Python 3.13.1 and SQLite 3.45.3. The SHA-256 is `c6b18e77e802b62a8cb7a67ccd756efe3e47b0a6f019a6452ab17e08169b7c16`. Other SQLite versions may serialize the same rows differently. Source digests identify the input files but cannot retrieve past versions if upstream has changed.
 
 For a fresh candidate, fetch the four exports once into a new directory. Do not overwrite archived input sets.
 

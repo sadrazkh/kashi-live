@@ -143,6 +143,8 @@ def add_satellites(data, hashes, approved):
     """Add the reviewed Persian supplement to the pinned directory before filtering."""
     raw = (TOOLS / "reviewed9.json").read_bytes()
     entries = json.loads(raw)
+    extra = (TOOLS / "persian10.json").read_bytes()
+    additions = json.loads(extra)
     excluded = {row["channel"] for row in data["blocklist"]}
     excluded.update(c["id"] for c in data["channels"] if c["closed"] or c["is_nsfw"])
     if all(row["id"] not in excluded and (approved is None or (row["id"], row["url"]) in approved)
@@ -150,7 +152,10 @@ def add_satellites(data, hashes, approved):
         hashes["supplement"] = hashlib.sha256(raw).hexdigest()
     stations = {c["id"]: c for c in data["channels"]}
     main = {f["channel"]: f for f in data["feeds"] if f["is_main"]}
-    for row in entries:
+    if all(r["id"] not in excluded and (approved is None or (r["id"], r["url"]) in approved)
+           for r in additions):
+        hashes["persian10"] = hashlib.sha256(extra).hexdigest()
+    for row in entries + additions:
         i = row["id"]
         if i in excluded:
             continue

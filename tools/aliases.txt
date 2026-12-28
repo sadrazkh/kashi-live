@@ -248,3 +248,22 @@ RedBullTV.at|رد بول تی وی
 ArirangTV.kr|آریرانگ
 IMAMHUSSEINTV1.ir|امام حسین ۱|امام حسین یک|امام حسین فارسی
 KozaTV.tr|کوزا تی وی|کوزا ترکیه
+IranIndependent.us|ایران ایندیپندنت
+NetTV.us|نت
+RaviTV.us|راوی
+TapeshIran.us|تپش ایران
+AzadiTV.ir|آزادی
+CheshmehOghab.ir|چشم عقاب
+GordAfaridTV.us|گردآفرید
+IRNATV.ir|ایرنا
+MelliGTV.us|ملی‌گرا
+ProjectLeon.us|پروژه لئون
+PulseMedia.us|پالس مدیا
+RadioFardaTV.us|رادیو فردا
+ShoraiTV.us|تلویزیون دمکراسی شورایی
+IranRepublic.live|ایران ریپابلیک
+KhaneHonarmandan.live|خانه هنرمندان
+MoallemTV.live|معلم تی وی
+NavidTV.live|نوید تی وی
+OmidDana.live|امید دانا
+SamadTV.live|صمد تی وی

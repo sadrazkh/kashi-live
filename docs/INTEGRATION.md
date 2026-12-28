@@ -1,4 +1,8 @@
-# Kashi Live v0.9.0 integration notes
+# Kashi Live v0.10.0 integration notes
+
+Use version code 11 and live_version 0.10.0. Include the updated catalog.db, logos.tsv and backups.tsv. There are no new libraries, permissions, activities or services. The existing Names.elsewhere callback now also distinguishes route-specific playback outcomes. GitHub hosts a small Persian guide on the guide-v1 branch. See [delivery details](AUTO-GUIDE.md).
+
+## Earlier integration changes in v0.9.0
 
 Version code 10 uses `live_version` = `0.9.0`. Include the current `catalog.db`, `logos.tsv` and all Kotlin source files, including `SatelliteList.kt`. The existing resource contract, DNS hook, remote input and manifest requirements remain unchanged. There are no new dependencies, permissions, activities or services. No new host initialization is needed.
 

@@ -11,3 +11,4 @@ app/src/main/assets/MIT-IPTV-Iran.txt text eol=lf
 docs/persian-coverage.csv text eol=lf
 docs/persian-coverage-0.8.csv text eol=lf
 tools/reviewed9.json text eol=lf
+tools/persian10.json text eol=lf

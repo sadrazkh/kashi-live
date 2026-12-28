@@ -30,6 +30,8 @@ class SatelliteListTest {
             assertEquals("GEMFood.tr",db.search("GemFood","").first().id)
             assertEquals("GEMFood2.tr",db.search("جم فود ۲","").first().id)
             assertEquals("IranFilmTV.ir",db.search("ایران فیلم","iran_movies").first().id)
+            assertEquals("KhaneHonarmandan.live", db.search("خانه هنرمندان","iran_movies").first().id)
+            assertEquals("RaviTV.us", db.search("راوی","fas").first().id)
             assertFalse(install(file.readText()))
             assertTrue(db.sources("GEMFit.tr").single().url.endsWith("/gemfit.m3u8"))
         }

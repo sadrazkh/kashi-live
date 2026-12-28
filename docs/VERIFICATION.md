@@ -1,5 +1,11 @@
 # Kashi Live preview verification
 
+## Version 0.10.0
+
+The standalone preview is 1,828,919 bytes. SHA-256 is `1b30737d89dcd32d5c3e1ac7e629292d45fb603eb52f27a72014d62278157ffe`. The Android build, alignment, signature, 145 Android unit tests, 24 Python tests and isolated Media3 1.4.1 compile succeeded. The host was untouched.
+
+The [historical replay](persian-coverage.csv) on December 27 at noon UTC excludes the misdated IRIB archive and the new next-day bundle. It shows 19 stations with listings and 18 with both current and next. The previous 33 included unreliable archive data. On December 28 the separate local collection returned 486 programmes for 16 stations. The first GitHub run reached two stations with 97 programmes. These figures cannot be added. The 81-station goal remains open. There are 82 stations with matching alternatives. GEM still needs a second provider. No box playback or paired remote test was available.
+
 ## Version 0.9.0
 
 The standalone preview is 1,825,435 bytes, 7,984 bytes larger than 0.8.1. SHA-256 is `68ad912a8f97142c74a84cfecd3c33b746b636f4c34cd83d741f6720ecee3e0a`. The Android build tools verified package `ir.kashi.live`, version code 10, minimum API 26, target API 35, APK alignment and signing certificate continuity. The APK contains byte-identical copies of the catalog, logo index and backup table. No permissions, runtime dependencies, services or activities were added.
@@ -8,7 +14,7 @@ The offline Gradle run of `testDebugUnitTest assemblePreview` passed all 143 tes
 
 The [catalog](CATALOG.md) rebuild reproduced the packaged database. A comparison to 0.8.1 shows 24 new station IDs, 24 new manifest URLs and 165 new search keys across 6,458 stations. No old station IDs, URL pairs or search keys were lost. The logo table gained 13 references. Tests covered bilingual GEM queries, file merging and replacement, recovery after intermittent stalls, supplemental feed validation, rollback, independent readers, duplicate refresh and offline reset.
 
-The [same-clock report](persian-coverage.csv) at 2026-12-27 12:00 UTC contains 197 Persian-tagged stations. There are 33 stations with listings, 23 with a current programme, 22 with current and next, and 77 with a matching alternative URL. All 24 additions have one source each. The three new Persiana ID mappings have no corresponding programme rows in this fixture.
+The [same-clock report](persian-coverage-0.9.csv) at 2026-12-27 12:00 UTC contains 197 Persian-tagged stations. There are 33 stations with listings, 23 with a current programme, 22 with current and next, and 77 with a matching alternative URL. All 24 additions have one source each. The three new Persiana ID mappings have no corresponding programme rows in this fixture.
 
 Only HLS playlists were checked for the [new channels](CHANNELS.md). There was no TV device or emulator for end-to-end video, audio, remote control or sustained playback checks. The guide replay is a historical sample. Automatic updates depend on GitHub reachability and the viewer's settings. See the [integration notes](INTEGRATION.md).
 

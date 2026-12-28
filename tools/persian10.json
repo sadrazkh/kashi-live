@@ -1,0 +1,154 @@
+[
+  {
+    "id": "IranIndependent.us",
+    "name": "Iran Independent",
+    "fa": "ایران ایندیپندنت",
+    "country": "US",
+    "cats": "news",
+    "url": "https://mediamtx.elitelatrade.com/live/stream/main_stream.m3u8"
+  },
+  {
+    "id": "NetTV.us",
+    "name": "Net TV",
+    "fa": "نت",
+    "country": "US",
+    "cats": "entertainment",
+    "url": "https://nethls.wns.live/hls/stream.m3u8"
+  },
+  {
+    "id": "RaviTV.us",
+    "name": "Ravi TV",
+    "fa": "راوی",
+    "country": "US",
+    "cats": "entertainment",
+    "url": "https://hls.ravitv.com/hls/stream.m3u8"
+  },
+  {
+    "id": "TapeshIran.us",
+    "name": "Tapesh Iran",
+    "fa": "تپش ایران",
+    "country": "US",
+    "cats": "entertainment",
+    "url": "https://iptv.tapesh.tv/tapeshiran/playlist.m3u8"
+  },
+  {
+    "id": "AzadiTV.ir",
+    "name": "Azadi TV",
+    "fa": "آزادی",
+    "country": "IR",
+    "cats": "news",
+    "url": "https://wmtvhls.wns.live/hls/stream.m3u8"
+  },
+  {
+    "id": "CheshmehOghab.ir",
+    "name": "Cheshmeh Oghab",
+    "fa": "چشم عقاب",
+    "country": "IR",
+    "cats": "news",
+    "url": "https://choghls.wns.live/hls/stream.m3u8"
+  },
+  {
+    "id": "GordAfaridTV.us",
+    "name": "GordAfarid TV",
+    "fa": "گردآفرید",
+    "country": "US",
+    "cats": "news",
+    "url": "https://gatvhls.wns.live/hls/stream.m3u8"
+  },
+  {
+    "id": "IRNATV.ir",
+    "name": "IRNA TV",
+    "fa": "ایرنا",
+    "country": "IR",
+    "cats": "news",
+    "url": "https://tv.irna.ir/live/stream/index.m3u8"
+  },
+  {
+    "id": "MelliGTV.us",
+    "name": "MelliG TV",
+    "fa": "ملی‌گرا",
+    "country": "US",
+    "cats": "news",
+    "url": "https://mellihls.wns.live/hls/stream.m3u8"
+  },
+  {
+    "id": "ProjectLeon.us",
+    "name": "Project Leon",
+    "fa": "پروژه لئون",
+    "country": "US",
+    "cats": "news",
+    "url": "https://pleonhls.wns.live/hls/stream.m3u8"
+  },
+  {
+    "id": "PulseMedia.us",
+    "name": "Pulse Media",
+    "fa": "پالس مدیا",
+    "country": "US",
+    "cats": "news",
+    "url": "https://pulsehls.wns.live/hls/stream.m3u8"
+  },
+  {
+    "id": "RadioFardaTV.us",
+    "name": "Radio Farda TV",
+    "fa": "رادیو فردا",
+    "country": "US",
+    "cats": "news",
+    "url": "https://rferl-ingest.akamaized.net/hls/live/2121768/tvmc01/playlist.m3u8"
+  },
+  {
+    "id": "ShoraiTV.us",
+    "name": "Shorai TV",
+    "fa": "تلویزیون دمکراسی شورایی",
+    "country": "US",
+    "cats": "news",
+    "url": "https://hlspackager.akamaized.net/live/DB/ALTERNATIVE_SHORAI_TV/HLS/ALTERNATIVE_SHORAI_TV.m3u8"
+  },
+  {
+    "id": "IranRepublic.live",
+    "name": "Iran Republic TV",
+    "fa": "ایران ریپابلیک",
+    "country": "",
+    "cats": "news",
+    "url": "https://irrephls.wns.live/hls/stream.m3u8"
+  },
+  {
+    "id": "KhaneHonarmandan.live",
+    "name": "Khane Honarmandan",
+    "fa": "خانه هنرمندان",
+    "country": "",
+    "cats": "movies",
+    "url": "https://ib.abntv.live/hls/khh.m3u8"
+  },
+  {
+    "id": "MoallemTV.live",
+    "name": "Moallem TV",
+    "fa": "معلم تی وی",
+    "country": "",
+    "cats": "education",
+    "url": "https://moallemhls.wns.live/hls/stream.m3u8"
+  },
+  {
+    "id": "NavidTV.live",
+    "name": "Navid TV",
+    "fa": "نوید تی وی",
+    "country": "",
+    "cats": "religious",
+    "url": "https://hls.navidtv.live/hls/stream.m3u8"
+  },
+  {
+    "id": "OmidDana.live",
+    "name": "Omid Dana",
+    "fa": "امید دانا",
+    "country": "",
+    "cats": "news",
+    "url": "https://odhls.wns.live/hls/stream.m3u8"
+  },
+  {
+    "id": "SamadTV.live",
+    "name": "SAMAD TV",
+    "fa": "صمد تی وی",
+    "country": "",
+    "cats": "news",
+    "url": "https://samadhls.wns.live/hls/stream.m3u8"
+  }
+]

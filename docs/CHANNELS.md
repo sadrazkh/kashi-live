@@ -1,5 +1,9 @@
 # Channel collections
 
+## Persian additions in 0.10.0
+
+The [19 new entries](../tools/persian10.json) raise the Persian count to 216. The first 13 come from [IPTV Iran](https://github.com/shayanline/iptv-iran) with the existing MIT attribution. Six come from the [FATV directory](https://fatv.live/) with locally assigned .live IDs and no inferred country. Each playlist or its same-host rendition advanced between two samples on December 28, 2026. No segments were downloaded. This is a metadata check, with no guarantee of playback or regional availability. The file digest is recorded as persian10 in the pinned catalog. The version 0.9 update file remains backward compatible.
+
 ## Persian additions in 0.9.0
 
 The bundled catalog adds 24 channels for a total of 197 tagged with Persian audio. The 13 GEM channels are Fit, Food, Food 2, Film, Classic, Comedy, Bollywood, Entertainment, Life, Nature, Pixel, Kids and Junior. Try **جم فیت**, **GEM Fit**, **جم فود**, **GemFood** and **جم فود ۲**. The two cooking channels have separate IDs and search keys.

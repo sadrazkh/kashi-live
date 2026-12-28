@@ -12,6 +12,12 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.10.0
+
+- The [catalog](docs/CHANNELS.md) includes 216 Persian-tagged stations. There are 15 more [backup links](docs/BACKUPS.md) and 82 stations with matching alternatives. The 13 GEM stations still have one source each.
+- The [compact Persian guide](docs/AUTO-GUIDE.md) updates every six hours through GitHub Actions. Direct feeds remain available. The delayed IRIB archive is excluded. Programme availability varies by time and provider.
+- Source ranking separates direct and remote DNS routes. Interrupted recordings retain the playable parts and are marked partial. See [host notes](docs/INTEGRATION.md).
+
 ## Version 0.9.0
 
 - Find **جم** or **GEM** directly in the built-in catalog. The [24 new channels](docs/CHANNELS.md) include GEM Fit, GEM Food and GEM Food 2. Persian audio tags now cover 197 stations. The app can check a [small GitHub supplement](docs/REFRESH.md) alongside the public stream directory.
