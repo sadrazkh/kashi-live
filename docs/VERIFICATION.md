@@ -1,5 +1,15 @@
 # Kashi Live preview verification
 
+## Version 0.8.1
+
+The signed preview is 1,817,451 bytes. Its SHA-256 is `e82196d46525b06e05f6b7d7fef6bc26adcbf5679ecd1263ded3b5adc9cdac59`. The Android build tools verified matching signing certificates with 0.8.0, alignment, version code 9, the `live_version` value of `0.8.1` and the packaged window mode `0x23` (always hidden with pan adjustment).
+
+Gradle `testDebugUnitTest assemblePreview` passed 131 tests with zero skips. All 14 Python checks passed. Robolectric tests exercised the TV window and first-card focus at API 28, 30 and 34 on initial display, return from playback and activity restart. The [settings render](screenshots/settings.png) and panel test cover version placement. A stub URL handler verified whether the code reached the connection step, and a controlled resolver checked private and mixed addresses, proxy changes and literal IP rejection.
+
+The production Kotlin sources also passed `:app:compileDebugKotlin` in an isolated copy with the nine Media3 1.4.1 AARs on the compile classpath. This checks API compatibility only. The host application and its dependencies were not modified or built.
+
+No TV emulator or connected device was available for live system keyboard and SOCKS checks. See [host integration and acceptance steps](INTEGRATION.md). The automated tests do not inspect the operating system keyboard service or traffic through the host's VPN.
+
 ## Version 0.8.0
 
 The signed preview contains 1,817,275 bytes, an increase of 23,440 bytes over 0.7.0. SHA-256 is `041b58670dd5a84b45a73a0fa1d7a9ca121bab9acb32789e27f6f000262bee2c`. The package is `ir.kashi.live`, version code 8, API 26 to target 35. Signature continuity with 0.7.0, alignment, launcher entries, assets and the two fonts passed verification. There are no new dependencies or permissions. The build emitted a local Android metrics settings warning.

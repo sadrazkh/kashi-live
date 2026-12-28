@@ -175,6 +175,7 @@ internal class SettingsPanel(
         setPadding(ui.d(70),ui.d(20),ui.d(70),ui.d(20))
         put(ui.line().apply {
             put(ui.label("تنظیمات کاشی لایو",25,true),0,FILL,1f)
+            put(ui.label("نسخهٔ \u2066${ui.activity.getString(R.string.live_version)}\u2069",15,color=MUTED),ui.d(120),FILL)
             put(files,ui.d(195),FILL)
             put(ui.action("بازگشت",16,dismiss),ui.d(108),FILL,gap=ui.d(10))
         },FILL,ui.d(45))

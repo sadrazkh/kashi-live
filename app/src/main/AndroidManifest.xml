@@ -25,7 +25,7 @@
             </intent-filter>
         </receiver>
         <activity android:name=".MainActivity" android:exported="true"
-            android:screenOrientation="sensorLandscape" android:windowSoftInputMode="adjustPan"
+            android:screenOrientation="sensorLandscape" android:windowSoftInputMode="stateAlwaysHidden|adjustPan"
             android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

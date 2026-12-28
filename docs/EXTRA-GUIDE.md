@@ -4,7 +4,7 @@ Kashi Live 0.7.0 accepts up to three distinct direct public HTTPS links to XMLTV
 
 Use paths ending in `.xml`, `.xml.gz`, `.xmltv` or `.xmltv.gz`. The app normalizes host names and the standard port, removes duplicates and checks the whole list before replacing the previous configuration. It rejects IP literals, local host suffixes, credentials, nonstandard ports, redirects, query parameters, fragments, escaped paths and common secret-bearing path patterns. Avoid private links and tokenized URLs. Never place a password or subscription key in a path.
 
-The URL list resides in private app preferences. Each selected provider can see the box's public address, request time and requested path. The app sends no viewing history or channel search to these hosts. It checks for non-public address resolutions before opening the HTTPS connection. This check cannot guarantee that a hostname will never change address. Select only providers you trust.
+The URL list resides in private app preferences. Each selected provider can see the box's public address, request time and requested path. The app sends no viewing history or channel search to these hosts. By default it checks for non-public address resolutions before opening the HTTPS connection. With [proxy-side DNS](INTEGRATION.md), the proxy must perform that check. This check cannot guarantee that a hostname will never change address. Select only providers you trust.
 
 ## Updates and storage
 

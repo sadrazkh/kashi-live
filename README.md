@@ -12,6 +12,10 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.8.1
+
+The standalone launcher requests a hidden system keyboard when the window gains focus. The built-in TV keyboard and Kashi phone input remain available. **تنظیمات** displays the Live version from the `live_version` string. Hosts using the source as a submodule should read the [integration notes](docs/INTEGRATION.md) before enabling proxy-side DNS for recording and personal guides.
+
 ## Version 0.8.0
 
 - Choose **بازپخش** on a playing channel to enable [time shift](docs/TIMESHIFT.md) for 5, 15, 30 or 60 minutes. Reopen the control for 30-second jumps, live playback, saving or clearing the window. Temporary replay starts off.

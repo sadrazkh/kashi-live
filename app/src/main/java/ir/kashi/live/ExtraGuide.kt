@@ -3,26 +3,22 @@ package ir.kashi.live
 import android.content.Context
 import android.os.SystemClock
 import java.io.InputStream
-import java.net.InetAddress
 import java.net.URI
 import java.net.URL
 import java.util.Locale
-import javax.net.ssl.HttpsURLConnection
 
 /** User-selected public XMLTV supplements. All file and network work runs off main. */
 internal object ExtraGuide {
     private val lock = Any()
-    private val hostPattern = Regex("""(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}""")
     private val pathPattern = Regex("""/[a-zA-Z0-9_./~-]+\.(?:xml|xmltv)(?:\.gz)?""", RegexOption.IGNORE_CASE)
     private val sensitive = Regex("""token|password|secret|signature|auth|[a-z0-9]{64,}""", RegexOption.IGNORE_CASE)
-    private val blocked = setOf("localhost","local","internal","lan","home","onion","arpa","invalid","test")
     private fun prefs(context:Context) = context.getSharedPreferences("supplemental-guides",0)
     private fun canonical(link:String):String {
         require(link.length in 12..768)
         val uri = URI(link)
         val host = requireNotNull(uri.host).lowercase(Locale.ROOT)
-        require(uri.scheme.equals("https",true) && host.length <= 253 && hostPattern.matches(host))
-        require(host.substringAfterLast('.') !in blocked && uri.port in setOf(-1,443))
+        require(uri.scheme.equals("https",true) && Names.validHost(host))
+        require(uri.port in setOf(-1,443))
         require(uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null)
         val path = uri.rawPath
         require(pathPattern.matches(path) && !sensitive.containsMatchIn(path))
@@ -49,23 +45,9 @@ internal object ExtraGuide {
         edit.commit()
     }
 
-    private fun internet(ip:InetAddress):Boolean {
-        if (ip.isAnyLocalAddress || ip.isLoopbackAddress || ip.isLinkLocalAddress ||
-            ip.isSiteLocalAddress || ip.isMulticastAddress) return false
-        val a = ip.address
-        val first = a[0].toInt() and 255
-        val second = a[1].toInt() and 255
-        if (a.size == 16) return first in 32..63
-        return first in 1..223 && !(first == 100 && second in 64..127) &&
-            !(first == 198 && second in 18..19) && !(first == 192 && second == 0)
-    }
-
     fun update(context:Context,force:Boolean,cancelled:()->Boolean):Int =
         refresh(context,force,cancelled) { url,store ->
-            val endpoint = URL(url)
-            val addresses = InetAddress.getAllByName(endpoint.host)
-            require(addresses.isNotEmpty() && addresses.all(::internet))
-            val conn = endpoint.openConnection() as HttpsURLConnection
+            val conn = Names.open(URL(url))
             try {
                 conn.instanceFollowRedirects = false
                 conn.useCaches = false

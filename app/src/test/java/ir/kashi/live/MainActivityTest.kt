@@ -5,6 +5,7 @@ import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager.LayoutParams
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.EditText
 import android.widget.TextView
@@ -92,6 +93,38 @@ class MainActivityTest {
     @After fun teardown() {
         if (!stopped) controller.pause().stop()
         controller.destroy()
+    }
+
+    @Test fun settingsTitleShowsIsolatedLiveVersion() {
+        val settings = SettingsPanel(TvUi(activity),Library(activity),"",{}, {})
+        val version = activity.getString(R.string.live_version)
+        assertTrue(version.isNotBlank())
+        val labels = settings.view.walk().filterIsInstance<TextView>().map { it.text.toString() }.toList()
+        assertTrue("نسخهٔ \u2066$version\u2069" in labels)
+    }
+
+    @Config(sdk = [28,30,34], qualifiers = "w960dp-h540dp-large-land-television-xhdpi")
+    @Test fun tvWindowSuppressesAutomaticImeAndDownSelectsFirstStation() {
+        fun checkBrowse() {
+            val mode = activity.window.attributes.softInputMode
+            assertEquals(LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN,mode and LayoutParams.SOFT_INPUT_MASK_STATE)
+            assertEquals(LayoutParams.SOFT_INPUT_ADJUST_PAN,mode and LayoutParams.SOFT_INPUT_MASK_ADJUST)
+            assertFalse(editor().showSoftInputOnFocus)
+            // Page count is available before the worker has bound the first tile.
+            fun firstTile() = views().firstOrNull { it.contentDescription?.startsWith("ایران اینترنشنال") == true }
+            waitFor { firstTile()!=null }
+            assertTrue(editor().requestFocus())
+            key(KeyEvent.KEYCODE_DPAD_DOWN)
+            assertSame(firstTile(),activity.window.decorView.findFocus())
+        }
+        checkBrowse()
+        key(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitFor { started==1 }
+        key(KeyEvent.KEYCODE_BACK)
+        waitFor { closed==1 }
+        checkBrowse()
+        controller.pause().stop().restart().start().resume().visible()
+        checkBrowse()
     }
 
     @Test fun personalChannelSurvivesFavoritesAndOffersLiveScheduleWithoutRestart() {

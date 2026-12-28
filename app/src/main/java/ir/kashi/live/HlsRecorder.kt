@@ -6,7 +6,6 @@ import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
-import java.net.InetAddress
 import java.net.URI
 import javax.net.ssl.HttpsURLConnection
 
@@ -16,10 +15,8 @@ internal object HlsRecorder {
     private const val MAX_PLAYLIST = 256 * 1024
     private const val MAX_SEGMENT = 32 * 1024 * 1024
     private const val DEFAULT_RATE = 2_500_000
-    private val host = Regex("""(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}""")
     private val query = Regex("""(?:v|version|quality|resolution|lang|language|format|bitrate|bw|type|start|end|t|ts|_HLS_msn|_HLS_part|_HLS_skip)=[a-zA-Z0-9_.~-]{1,24}""")
     private val routing=Regex("""(?:city|isp)=[A-Za-z0-9_-]{1,24}""")
-    private val local = setOf("localhost","local","internal","lan","home","arpa","onion","invalid","test")
     private val providers = listOf("telewebion.ir","telewebion.com","wns.live","persiana.live",
         "avatv.live","bbci.co.uk","akamaized.net","edgenextcdn.net","b-cdn.net","cloudfront.net")
     private val bitrate = Regex("""(?:^|,)BANDWIDTH=(\d+)(?:,|$)""")
@@ -42,18 +39,6 @@ internal object HlsRecorder {
         capture(url,output,stop,progress,::request,{ Thread.sleep(it) },
             maxBitrate,onFormat,onGap,onSegment)
 
-    // Check the complete address set before every new connection, including redirections.
-    private fun publicAddress(ip:InetAddress):Boolean {
-        if (ip.isAnyLocalAddress || ip.isLoopbackAddress || ip.isLinkLocalAddress ||
-            ip.isSiteLocalAddress || ip.isMulticastAddress) return false
-        val a = ip.address
-        val first = a[0].toInt() and 255
-        val second = a[1].toInt() and 255
-        if (a.size == 16) return first in 32..63
-        return first in 1..223 && !(first == 100 && second in 64..127) &&
-            !(first == 198 && second in 18..19) && !(first == 192 && second == 0)
-    }
-
     private class Response(val source:URI, val conn:HttpsURLConnection, val length:Long) :
         FilterInputStream(conn.inputStream) {
         private var bytes = 0L
@@ -71,9 +56,7 @@ internal object HlsRecorder {
     private fun request(uri:URI):InputStream {
         var target = uri
         for (hop in 0..3) {
-            val addresses = InetAddress.getAllByName(target.host)
-            require(addresses.isNotEmpty() && addresses.all(::publicAddress))
-            val conn = target.toURL().openConnection() as HttpsURLConnection
+            val conn = Names.open(target.toURL())
             try {
                 conn.instanceFollowRedirects = false
                 conn.useCaches = false
@@ -105,8 +88,7 @@ internal object HlsRecorder {
         require(value.length in 1..2048)
         val uri = base.resolve(value)
         val target = requireNotNull(uri.host).lowercase()
-        require(uri.scheme == "https" && target.length<=253 && host.matches(target) &&
-            target.substringAfterLast('.') !in local && uri.port in listOf(-1,443) &&
+        require(uri.scheme == "https" && Names.validHost(target) && uri.port in listOf(-1,443) &&
             uri.rawUserInfo == null && uri.rawFragment == null && uri.rawPath.startsWith("/"))
         require(target.equals(base.host,true) || providers.any { target.endsWith(".$it") || target == it })
         uri.rawQuery?.let { args ->
