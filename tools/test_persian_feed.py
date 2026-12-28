@@ -30,6 +30,16 @@ class PersianTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             build([broken],NOW,old)
 
+    def test_persiana_reviewed_card_has_no_implicit_repeats(self):
+        from persiana13 import expand
+        page = dict(station="PersianaComedy.fr", day="2026-12-28", post=1,
+                    starts={"1930":"A", "2045":"B", "2300":None})
+        self.assertEqual([("PersianaComedy.fr",NOW,NOW+4500,"A"),
+                          ("PersianaComedy.fr",NOW+4500,NOW+12600,"B")], list(expand([page],NOW)))
+        self.assertFalse(list(expand([page], NOW+86400)))
+        with self.assertRaises(ValueError):
+            list(expand([page,page],NOW))
+
     def test_third_day(self):
         item = ("IRIB1.ir", NOW+70*3600, NOW+71*3600, "Later")
         rows = ET.fromstring(gzip.decompress(build([source(item)], NOW)))

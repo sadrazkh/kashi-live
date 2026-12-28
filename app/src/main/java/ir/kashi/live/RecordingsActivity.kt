@@ -221,7 +221,7 @@ class RecordingsActivity:Activity() {
         val frame=FrameLayout(this)
         frame.addView(surface,FILL,FILL)
         val controls=ui.line().apply { setBackgroundColor(0xbb181023.toInt()) }
-        val engine = ExoPlayer.Builder(this).build()
+        val engine = ExoPlayer.Builder(this,SyncRenderers(this)).build()
         val tracks=TrackMenu(this,engine,false)
         tracks.reset(item.channel)
         val caption=ui.label("",20,true).apply {

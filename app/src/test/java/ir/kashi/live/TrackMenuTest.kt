@@ -16,10 +16,10 @@ import org.robolectric.annotation.Config
 @Config(sdk=[35])
 class TrackMenuTest {
     private val app get()=RuntimeEnvironment.getApplication()
-    private fun group(id:String,lang:String,sub:Boolean=false):Tracks.Group {
+    private fun group(id:String,lang:String,sub:Boolean=false,selected:Boolean=false):Tracks.Group {
         val format=Format.Builder().setLanguage(lang).setId(id)
             .setSampleMimeType(if(sub) "text/vtt" else "audio/mp4a-latm").build()
-        return Tracks.Group(TrackGroup(id,format),false,intArrayOf(C.FORMAT_HANDLED),booleanArrayOf(false))
+        return Tracks.Group(TrackGroup(id,format),false,intArrayOf(C.FORMAT_HANDLED),booleanArrayOf(selected))
     }
 
     @Test fun rememberByStationAndRestoreAcrossDifferentManifests() {
@@ -49,6 +49,42 @@ class TrackMenuTest {
             menu.reset("News")
             assertTrue(C.TRACK_TYPE_TEXT in player.trackSelectionParameters.disabledTrackTypes)
         } finally { player.release() }
+    }
+
+    @Test fun applyPrioritiesAndFollowAudioUnlessSubtitlesWereDisabledForStation() {
+        app.getSharedPreferences("tracks-v1",0).edit()
+            .putString("priority","tr,en,fa,tr").putBoolean("autoFa",true).apply()
+        val player=ExoPlayer.Builder(app,SyncRenderers(app)).build()
+        try {
+            val menu=TrackMenu(app,player)
+            val caption=group("sub","fa",true)
+            val foreign=Tracks(listOf(group("en","en",selected=true),caption))
+            menu.reset("Film")
+            assertEquals(listOf("tr","en","fa"),player.trackSelectionParameters.preferredAudioLanguages.toList())
+            menu.changed(foreign)
+            assertTrue(menu.description().contains("انگلیسی"))
+            assertTrue(LanguageSettings.observed(app,"Film").contains("زیرنویس فارسی"))
+            assertTrue(caption.mediaTrackGroup in player.trackSelectionParameters.overrides)
+            menu.changed(Tracks(listOf(group("fa","fa",selected=true),caption)))
+            assertTrue(C.TRACK_TYPE_TEXT in player.trackSelectionParameters.disabledTrackTypes)
+            menu.changed(foreign)
+            menu.options(true){}.first().select()
+            menu.reset("Film")
+            menu.changed(foreign)
+            assertTrue(C.TRACK_TYPE_TEXT in player.trackSelectionParameters.disabledTrackTypes)
+            menu.reset("Other")
+            menu.changed(foreign)
+            assertFalse(C.TRACK_TYPE_TEXT in player.trackSelectionParameters.disabledTrackTypes)
+        } finally { player.release() }
+    }
+
+    @Test fun adjustClockWithinBoundsAndPreserveSentinels() {
+        assertEquals(Long.MIN_VALUE,shiftedClock(Long.MIN_VALUE,50))
+        assertEquals(C.TIME_UNSET,shiftedClock(C.TIME_UNSET,-50))
+        assertEquals(0L,shiftedClock(5000,-25))
+        assertEquals(750000L,shiftedClock(1000000,-999))
+        assertEquals(1025000L,shiftedClock(1000000,25))
+        assertEquals(1000000L,shiftedClock(1000000,0))
     }
 
     @Test fun distinguishSpokenAndTextLanguage() {

@@ -52,3 +52,9 @@ In a trusted playlist, use the exact value in the second column as the tvg-id at
 | GEM Life | `GEMLife.tr` |
 | GEM Nature | `GEMNature.tr` |
 | GEM Pixel | `GEMPixel.tr` |
+
+## Reviewing personal matches
+
+Open the import screen after loading a trusted M3U. Select تطبیق نام‌ها to compare normalized Persian and English station names locally, including simple quality and TV suffixes. The dialog displays at most 200 suggestions with the destination station, ID and source hostname. Verify the edition and host before selecting a row. A playlist item can belong to one selected station. Saving a selection also enables the existing exact-ID fallback feature. Disable personal alternatives to stop using both kinds of links. Replacing or clearing the playlist clears name approvals.
+
+The existing public HTTPS HLS URL checks, five-source limit, single-edition requirement and playback health checks remain in force. A name match alone cannot verify a stream. Local approvals never modify the public list.

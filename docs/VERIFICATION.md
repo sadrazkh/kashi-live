@@ -1,5 +1,11 @@
 # Kashi Live preview verification
 
+## Version 0.13.0 preview
+
+The standalone APK (code 14) is 1,852,455 bytes, up 6,204 bytes. SHA-256 is 751da2286cf6649339a024fa47491f338defb268f324932095bc337fc7642ce7. Alignment, signature continuity, 162 Android tests, 51 Python tests, the preview build and a separate Media3 1.4.1 compilation passed. No physical TV, paired phone, decoder synchronization measurement, sustained recording or playback failover was tested. The main Kashi app was untouched.
+
+At 2026-12-28 19:24:34 UTC the [local 72-hour export](guide-0.13.csv) contained 1,059 unexpired programmes on 44 Persian stations, with 31 current and 28 current plus later. The 12,765-byte gzip included 225 GEM entries, 64 Persiana entries and two Baran entries. Prior valid listings were retained. The initial public merge contained 1,060 programmes in 13,350 bytes. Reading it back at 19:27:35 UTC showed 44 stations, 33 current and 30 with current and later listings. The difference from the local export comes from the valid prior public snapshot and the later measurement time. The time of the next refresh, network availability and shorter device windows affect coverage. A snapshot does not establish sustained coverage. All 13 primary GEM playlists progressed during sampling. No second public GEM source qualified. Catalog totals stayed at 220 Persian stations, 84 with alternatives.
+
 ## Version 0.12.0 preview
 
 The standalone APK is 1,846,251 bytes (version code 13). Its SHA-256 is eb5156b09578de7d2cdb2e6441472668cf0444bc69f3dc82a3e2ee13774359ae. Alignment, package version, previous signing certificate, 43 Python tests, all 159 Android tests and a separate Media3 1.4.1 compile passed. No TV box, paired phone or sustained recording test was available. The host was untouched.

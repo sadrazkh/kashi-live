@@ -61,6 +61,38 @@ class PlaylistTest {
         assertEquals(original, store.alternatives("GEMFit.tr", original))
     }
 
+    @Test fun personalNameMatchNeedsApprovalAndExpiresOnReplacement() {
+        val store=playlist
+        val fit=Channel("GEMFit.tr","GEM Fit TV","جم فیت","","","")
+        val other=Channel("GEMFood.tr","GEM Food","جم فود","","","")
+        val original=listOf(Source(a,"Main","fa",""))
+        val url="https://second.example.org/fit.m3u8"
+        val data="""
+            #EXTINF:-1,GemFit HD
+            $url
+            #EXTINF:-1,جم‌فیت
+            https://third.example.org/fit.m3u8
+            #EXTINF:-1,GEM Fit 2
+            https://third.example.org/fit2.m3u8
+            #EXTINF:-1 tvg-id="GEMFood.tr",GEM Fit
+            https://third.example.org/food.m3u8
+        """.trimIndent()
+        store.replace(data.byteInputStream())
+        store.alternativesEnabled=true
+        val catalog=Catalog(RuntimeEnvironment.getApplication()).use { it.search("","fas",2048) }
+        assertTrue(catalog.any { it.id==other.id })
+        val rows=store.suggestions(catalog)
+        assertTrue(rows.all { it.channel.id==fit.id })
+        assertEquals(listOf("second.example.org","third.example.org"),rows.map { it.host })
+        assertEquals(original,store.alternatives(fit.id,original))
+        store.approve(rows.take(1))
+        assertEquals(listOf(a,url),store.alternatives(fit.id,original).map { it.url })
+        store.alternativesEnabled=false
+        assertEquals(original,store.alternatives(fit.id,original))
+        store.replace(data.byteInputStream())
+        assertTrue(store.approved().isEmpty())
+    }
+
     @Test fun alternativesRespectRecoveryLimitAndReadLatestSnapshot() {
         val store = playlist
         val original = listOf(Source(a, "Main", "", ""))

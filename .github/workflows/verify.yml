@@ -28,6 +28,8 @@ jobs:
           python3 -B tools/test_extra11.py -v
           python3 -B tools/test_foreign11.py -v
           python3 -B tools/test_farda12.py -v
+          python3 -B tools/test_provinces13.py -v
+          python3 -B tools/test_gemguide13.py -v
           python3 -B tools/test_broadcast11.py -v
           python3 -B tools/test_persian_feed.py -v
       - name: Check behavior and shrink the preview

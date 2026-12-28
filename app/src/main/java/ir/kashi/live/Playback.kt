@@ -43,6 +43,8 @@ internal class StreamOption(val label: String, val active: Boolean, val select: 
 
 /** The view can be exercised with a deterministic source instead of buffering a real feed. */
 internal interface LiveEngine {
+    fun timing(ms:Int) {}
+    val selectedLanguages:String get()=""
     val activeSource: Source?
     val resolution: String get() = ""
     fun onVerified(receive: (Source,Long,Int,Boolean) -> Unit) {}
@@ -187,7 +189,10 @@ internal class Playback(
     private var verified: ((Source,Long,Int,Boolean)->Unit)? = null
     override fun onVerified(receive:(Source,Long,Int,Boolean)->Unit) { verified=receive }
     private val network = context.getSystemService(ConnectivityManager::class.java)
-    private val player = ExoPlayer.Builder(context)
+    private val sync=SyncRenderers(context)
+    override fun timing(ms:Int) { sync.delayMs=ms }
+    override val selectedLanguages get()=tracks.description()
+    private val player = ExoPlayer.Builder(context,sync)
         .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultHttpDataSource.Factory()
             .setConnectTimeoutMs(4_000).setReadTimeoutMs(6_000)))
         .setLoadControl(DefaultLoadControl.Builder()

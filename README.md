@@ -12,6 +12,13 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.13.0 preview
+
+- The [dated schedule review](docs/GEM13.md) adds five GEM stations, 13 Persiana stations and [Baran](docs/PROVINCES13.md). The [local snapshot](docs/guide-0.13.csv) has 44 Persian stations with unexpired listings, including 28 with both current and future shows. Picture schedules expire and need human review. The goal of 81 remains open.
+- The directory still has 220 Persian stations and 84 with same-edition alternatives. All 13 GEM stations share a single public origin. Viewers can now review [personal backup matches](docs/PLAYLIST.md#reviewing-personal-matches) by Persian and English name.
+- Choose three audio priorities, opt into Persian subtitles for non-Persian audio, or adjust synchronization in 25 ms steps. Cards show previously observed languages. Playback controls show active language information and progress for the current scheduled programme.
+- The [standalone build and integration notes](docs/INTEGRATION.md) cover the existing host contract. No new Android permission, service or runtime dependency is required.
+
 ## Version 0.12.0 preview
 
 - Player settings remember the audio and subtitle selection for each channel. Automatic audio prefers Persian. Enable automatic Persian subtitles or select a supported text track. Load local UTF-8 SRT or WebVTT captions and adjust their appearance and timing. See [captions](docs/CAPTIONS.md).

@@ -517,7 +517,6 @@ internal class BrowseScreen(
             info.text = listOfNotNull(language, country, categories[c.cats.substringBefore(',')])
                 .filter { it.isNotBlank() }.joinToString("  ·  ")
             if (c.id.startsWith("m3u:")) info.text = c.cats.ifBlank { "فهرست من" }
-            metadata = info.text.toString()
             val words = c.name.split(' ').filter { it.isNotBlank() }
             val initials = if (words.size > 1) words.take(3).joinToString("") { it.take(1) } else c.name.take(2)
             badge.text = when {
@@ -527,6 +526,9 @@ internal class BrowseScreen(
             }
             badge.background = ui.shape(tints[Math.floorMod(c.id.hashCode(), tints.size)], 13)
             logos?.bind(c.id, image, badge)
+            val seen=LanguageSettings.observed(tile.context,c.id)
+            if(seen.isNotEmpty()) info.text=seen
+            metadata = info.text.toString()
             mark.visibility = if (favorite) View.VISIBLE else View.GONE
             tile.contentDescription = listOfNotNull(title.text, info.text, if (favorite) "علاقه‌مندی" else null)
                 .joinToString("، ")

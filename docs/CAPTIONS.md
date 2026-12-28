@@ -15,3 +15,9 @@ Select Subtitles, then the file option to open the Android document picker. A lo
 The recording player selects existing embedded tracks. Recording preserves the supported muxed stream. Separately delivered audio or subtitle renditions and sidecar files are not merged. A recording may have fewer tracks than live playback.
 
 Search filters use supported audio and subtitle languages from the last observed track set for up to 256 channel IDs. The index stays on the device. No scanning or playback is triggered by search.
+
+## Playback defaults in 0.13
+
+Select up to three ordered audio preferences under Settings. Per-station choices take priority. Automatic Persian text for non-Persian audio is optional, requires a supported Persian track, and stays off for unidentified speech. Explicit subtitle choices including Off take precedence. Observed languages are historical hints from the existing 256-entry cache. Tracks may differ on another source.
+
+A global synchronization adjustment advances or retards the presentation clock relative to audio by up to 250 ms in 25 ms steps. It applies to live and recording playback and leaves recorded bytes unchanged. Check lip synchronization and seeking on target hardware before relying on a nonzero offset.

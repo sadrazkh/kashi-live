@@ -26,7 +26,10 @@ internal class Playlist(context: Context) {
 
     fun installed() = file.isFile
     fun clear() {
-        synchronized(writer) { Files.deleteIfExists(file.toPath()) }
+        synchronized(writer) {
+            Files.deleteIfExists(file.toPath())
+            prefs.edit().remove("approved").apply()
+        }
     }
 
     private fun <T> read(block: (SQLiteDatabase) -> T): T? {
@@ -99,6 +102,54 @@ internal class Playlist(context: Context) {
         listOf(Source(it, "Main", "", ""))
     }.orEmpty()
 
+    data class Suggestion(val item:String,val title:String,val host:String,val channel:Channel) {
+        val key get() = channel.id+" "+item
+    }
+
+    fun approved():Set<String> = prefs.getStringSet("approved",emptySet()).orEmpty().toSet()
+
+    fun suggestions(channels:List<Channel>):List<Suggestion> {
+        val names=linkedMapOf<String,MutableSet<Channel>>()
+        for (c in channels) {
+            for (label in listOf(c.name,c.fa)) {
+                val key=matchKey(label)
+                if (key.length>=3) names.getOrPut(key) { linkedSetOf() }.add(c)
+            }
+        }
+        val result=ArrayList<Suggestion>()
+        val known=channels.mapTo(hashSetOf()) { it.id }
+        read { db ->
+            db.rawQuery("SELECT id,name,url,guide FROM item WHERE url LIKE '%.m3u8' ORDER BY rowid",null).use { rows ->
+                while(rows.moveToNext() && result.size<200) {
+                    val name=rows.getString(1)
+                    if(rows.getString(3) in known) continue
+                    val hits=names[matchKey(name)] ?: continue
+                    val host=publicHost(rows.getString(2)) ?: continue
+                    for(c in hits) {
+                        if(result.size>=200) break
+                        result.add(Suggestion(rows.getString(0),name,host,c))
+                    }
+                }
+            }
+        }
+        return result
+    }
+
+    fun approve(choices:Collection<Suggestion>) {
+        require(choices.size<=200 && choices.distinctBy { it.item }.size==choices.size)
+        prefs.edit().putStringSet("approved",choices.mapTo(hashSetOf()) { it.key }).apply()
+    }
+
+    private fun matchKey(label:String):String {
+        var key=SearchKey.normalize(label)
+        for (i in 0..2) {
+            val suffix=listOf("1080p","720p","2160p","fullhd","fhd","uhd","hd","sd","4k","tv","تیوی")
+                .firstOrNull { key.endsWith(it) && key.length>it.length+2 } ?: break
+            key=key.dropLast(suffix.length)
+        }
+        return key
+    }
+
     /** Resolve against the current snapshot only, after catalog refresh. */
     fun alternatives(channel: String, original: List<Source>): List<Source> {
         if (!alternativesEnabled || channel.isBlank() || channel.startsWith("m3u:") ||
@@ -116,6 +167,21 @@ internal class Playlist(context: Context) {
                         if (result.none { it.url == url } && publicHost(url) != null) {
                             result.add(Source(url, edition.feed, edition.lang, ""))
                         }
+                    }
+                }
+                if (result.size < MAX_SOURCES) {
+                    val prefix="$channel "
+                    for (pair in approved()) {
+                        if (!pair.startsWith(prefix)) continue
+                        val id=pair.removePrefix(prefix)
+                        db.rawQuery("SELECT url FROM item WHERE id=?",arrayOf(id)).use { row ->
+                            if(row.moveToFirst()) {
+                                val url=row.getString(0)
+                                if(url.endsWith(".m3u8",true) && result.none { it.url==url } && publicHost(url)!=null)
+                                    result.add(Source(url,edition.feed,edition.lang,""))
+                            }
+                        }
+                        if(result.size==MAX_SOURCES) break
                     }
                 }
                 result
@@ -185,6 +251,7 @@ internal class Playlist(context: Context) {
             checkActive()
             if (count > 0) {
                 Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+                if(!merge) prefs.edit().remove("approved").apply()
             }
             count
         } finally {

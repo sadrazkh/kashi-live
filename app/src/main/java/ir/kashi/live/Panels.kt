@@ -181,7 +181,10 @@ internal class SettingsPanel(
             put(files,ui.d(195),FILL)
             put(ui.action("بازگشت",16,dismiss),ui.d(108),FILL,gap=ui.d(10))
         },FILL,ui.d(45))
-        put(ui.label("منابع پخش",19,true,GOLD),FILL,ui.d(42),gap=ui.d(8))
+        put(ui.line().apply {
+            put(ui.label("منابع پخش",19,true,GOLD),0,FILL,1f)
+            put(ui.action("زبان‌ها و هماهنگی صدا",15) { LanguageSettings.show(ui.activity) },ui.d(235),FILL)
+        },FILL,ui.d(42),gap=ui.d(8))
         put(coverage,FILL,ui.d(32))
         put(ui.line().apply {
             put(update,ui.d(196),FILL)

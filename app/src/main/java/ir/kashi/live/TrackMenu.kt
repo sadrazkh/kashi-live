@@ -32,12 +32,22 @@ internal fun trackCode(value:String?):String {
 
 /** Persist language and provider label, never track indices across manifests. */
 internal class TrackMenu(context:Context, private val player:Player, private val learn:Boolean=true) {
+    private val app=context.applicationContext
     private val prefs=context.getSharedPreferences("tracks-v1",0)
     private var key=""
     private var generation=0
     private var audio=""
     private var text=""
     private var choices=emptyList<Choice>()
+    private var priority=emptyList<String>()
+    private var adaptive=false
+    private fun languages()=(listOf(audio.substringBefore('|'))+priority).filter { it.isNotBlank() }.distinct().toTypedArray()
+    fun description():String {
+        fun language(type:Int)=choices.firstOrNull { it.type==type && it.active }?.language
+            ?.takeIf { it.isNotEmpty() }?.let(LanguageSettings::name)
+        return listOfNotNull(language(C.TRACK_TYPE_AUDIO)?.let { "صدا $it" },
+            language(C.TRACK_TYPE_TEXT)?.let { "زیرنویس $it" }).joinToString("  ·  ")
+    }
     private data class Choice(val type:Int,val language:String,val label:String,val role:Int,
                               val track:TrackSelectionOverride,val active:Boolean) {
         val token get() = "$language|$role|$label"
@@ -59,11 +69,13 @@ internal class TrackMenu(context:Context, private val player:Player, private val
         generation++
         key=station
         choices=emptyList()
+        priority=LanguageSettings.order(app)
+        adaptive=prefs.getBoolean("autoFa",false) && !prefs.contains("t:$key")
         audio=prefs.getString("a:$key","").orEmpty()
         text=prefs.getString("t:$key","").orEmpty()
         player.trackSelectionParameters=player.trackSelectionParameters.buildUpon()
             .clearOverridesOfType(C.TRACK_TYPE_AUDIO).clearOverridesOfType(C.TRACK_TYPE_TEXT)
-            .setPreferredAudioLanguage(audio.substringBefore('|').ifEmpty { "fa" })
+            .setPreferredAudioLanguages(*languages())
             .setPreferredTextLanguage(text.substringBefore('|').ifEmpty { "fa" })
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT,text.isEmpty()).build()
     }
@@ -98,7 +110,14 @@ internal class TrackMenu(context:Context, private val player:Player, private val
                 edit.putString("s:$key",info).apply()
             }
         }
-        for ((type,token) in listOf(C.TRACK_TYPE_AUDIO to audio,C.TRACK_TYPE_TEXT to text)) {
+        val playing=list.firstOrNull { it.type==C.TRACK_TYPE_AUDIO && it.active }?.language.orEmpty()
+        val desired=if(adaptive && playing.isNotEmpty() && playing!="fa") "fa" else text
+        for ((type,token) in listOf(C.TRACK_TYPE_AUDIO to audio,C.TRACK_TYPE_TEXT to desired)) {
+            if (type==C.TRACK_TYPE_TEXT && adaptive && desired.isEmpty() &&
+                type !in player.trackSelectionParameters.disabledTrackTypes) {
+                player.trackSelectionParameters=player.trackSelectionParameters.buildUpon()
+                    .clearOverridesOfType(type).setTrackTypeDisabled(type,true).build()
+            }
             if (token.isBlank()) continue
             val language=token.substringBefore('|')
             val candidates=list.filter { it.type==type }
@@ -124,23 +143,35 @@ internal class TrackMenu(context:Context, private val player:Player, private val
         val stored=if(subtitles) text else audio
         fun pick(token:String,choice:Choice?=null) {
             if (generation!=version || (choice!=null && choices.none { it.track==choice.track })) return
-            if (subtitles) { text=token; clear() } else audio=token
+            if (subtitles) { adaptive=false; text=token; clear() } else audio=token
             if (key.isNotEmpty()) prefs.edit().putString((if(subtitles) "t:" else "a:")+key,token).apply()
             val lang=token.substringBefore('|').ifEmpty { "fa" }
             player.trackSelectionParameters=player.trackSelectionParameters.buildUpon()
                 .clearOverridesOfType(type)
                 .setTrackTypeDisabled(type,subtitles && token.isEmpty())
                 .apply {
-                    if(subtitles) setPreferredTextLanguage(lang) else setPreferredAudioLanguage(lang)
+                    if(subtitles) setPreferredTextLanguage(lang) else setPreferredAudioLanguages(*languages())
                     if(choice!=null) setOverrideForType(choice.track)
                 }.build()
             if (token=="fa") changed(player.currentTracks)
         }
-        val options=mutableListOf(StreamOption(if(subtitles)"خاموش" else "خودکار · اولویت فارسی",stored.isEmpty()){ pick("") })
+        val first=priority.firstOrNull()?.let { "خودکار · "+LanguageSettings.name(it) } ?: "خودکار"
+        val options=mutableListOf(StreamOption(if(subtitles)"خاموش" else first,stored.isEmpty() && !(subtitles && adaptive)){ pick("") })
         if(subtitles) options.add(StreamOption("فارسی خودکار",stored=="fa"){ pick("fa") })
         for ((i,item) in items.withIndex()) {
             options.add(StreamOption(item.title(i+1),item.active && stored.isNotEmpty() && stored!="fa") {
                 pick(item.token,item)
+            })
+        }
+        if(subtitles && prefs.getBoolean("autoFa",false)) {
+            options.add(StreamOption("طبق تنظیمات زبان",adaptive) {
+                if(generation==version) {
+                    prefs.edit().remove("t:$key").apply()
+                    adaptive=true
+                    text=""
+                    clear()
+                    changed(player.currentTracks)
+                }
             })
         }
         return options

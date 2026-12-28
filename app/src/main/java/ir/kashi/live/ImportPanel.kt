@@ -37,6 +37,46 @@ internal class ImportPanel(
             showAlternatives()
         }
     }
+    private val match = ui.action("تطبیق نام‌ها",15) { if(!busy) review() }
+    private fun review() {
+        val activity=ui.activity
+        enable(match,false)
+        status.text="در حال تطبیق نام شبکه‌ها…"
+        kotlin.concurrent.thread(name="match-stations",isDaemon=true) {
+            val rows=runCatching {
+                Catalog(activity.applicationContext).use { personal.suggestions(it.search("","fas",2048)) }
+            }.getOrNull()
+            activity.runOnUiThread {
+                if(activity.isDestroyed || activity.isFinishing || !view.isAttachedToWindow) return@runOnUiThread
+                enable(match,!busy)
+                if(busy) return@runOnUiThread
+                if(rows.isNullOrEmpty()) {
+                    status.text=if(rows==null) "خواندن فهرست ممکن نشد" else "نام مشابه تازه‌ای در فهرست پیدا نشد."
+                    return@runOnUiThread
+                }
+                status.text="هر لینک را فقط به یک شبکه وصل کنید."
+                val existing=personal.approved()
+                val selected=BooleanArray(rows.size) { rows[it].key in existing }
+                val labels=rows.map { it.title+"  ←  "+it.channel.fa.ifBlank { it.channel.name }+"  ("+it.channel.id+")\n"+it.host }
+                android.app.AlertDialog.Builder(activity)
+                    .setTitle("تأیید لینک‌های پشتیبان شخصی")
+                    .setMultiChoiceItems(labels.toTypedArray(),selected) { dialog,i,checked ->
+                        selected[i]=checked
+                        if(checked) rows.indices.filter { it!=i && rows[it].item==rows[i].item }.forEach {
+                            selected[it]=false
+                            (dialog as android.app.AlertDialog).listView.setItemChecked(it,false)
+                        }
+                    }.setNegativeButton("لغو",null)
+                    .setPositiveButton("ذخیره") { _,_ ->
+                        val links=rows.filterIndexed { i,_ -> selected[i] }
+                        personal.approve(links)
+                        if(links.isNotEmpty()) personal.alternativesEnabled=true
+                        showAlternatives()
+                        status.text=(links.size.toString()+" تطبیق ذخیره شد. منابع هم‌زبان و هم‌نسخه قابل استفاده‌اند.").faDigits()
+                    }.show()
+            }
+        }
+    }
     private val erase = rows.associateWith { kind ->
         ui.action("حذف",15) {
             if (busy) return@action
@@ -69,7 +109,8 @@ internal class ImportPanel(
             },FILL,ui.d(54),gap=ui.d(9))
             if (kind == FileKind.PLAYLIST) put(ui.line().apply {
                 put(alternatives,ui.d(260),FILL)
-                put(ui.label("فقط برای شبکه‌هایی که شناسهٔ برنامه و tvg-id یکسان دارند.",15,color=MUTED),
+                put(match,ui.d(138),FILL,gap=ui.d(10))
+                put(ui.label("شناسهٔ یکسان یا تطبیق تأییدشده",14,color=MUTED),
                     0,FILL,1f,ui.d(16))
             },FILL,ui.d(48),gap=ui.d(10))
         }
@@ -100,6 +141,7 @@ internal class ImportPanel(
         enable(replace, playlist && !loading)
         showAlternatives()
         enable(alternatives, !loading)
+        enable(match, playlist && !loading)
         for (kind in rows) {
             val installed = if (kind == FileKind.GUIDE) guide else playlist
             state.getValue(kind).text = if (installed) "روی دستگاه ذخیره شده" else "فایلی وارد نشده"

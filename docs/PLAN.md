@@ -84,3 +84,7 @@ Resource targets are 2.5 MB for the preview APK, 1 MiB decoded artwork cache, 12
 ## Acceptance evidence
 
 Run offline catalog checks, JVM recovery tests, Android view and accessibility tests, and a signed APK verification at each handoff. The host tests cover logic and rendering. A physical box is still required to validate live picture and audio, key forwarding, TV overscan, memory use and network behavior. Continuous four-hour playback is optional.
+
+## Version 0.13.0 status
+
+Dated GEM and Persiana cards, a Baran bulletin reader, optional review-only OCR, personal fallback matching, playback language defaults and clock adjustment are implemented. The [verification snapshot](VERIFICATION.md) reached 44 stations with listings. To reach 81 at this snapshot would require at least 37 more distinct stations. Prioritize reliable provincial feeds and recurring publisher-authorized satellite schedules. Recheck after expiry and on the actual TV. The directory and public fallback totals have not grown. Keep independent public GEM mirrors, sustained playback and paired remote checks open.

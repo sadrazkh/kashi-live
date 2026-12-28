@@ -84,6 +84,20 @@ internal class PlayerScreen(
         visibility = View.GONE
     }
     private val title = ui.label("", 25, true)
+    private val progress=android.widget.ProgressBar(ui.activity,null,android.R.attr.progressBarStyleHorizontal).apply {
+        max=1000
+        progressTintList=android.content.res.ColorStateList.valueOf(GREEN)
+        visibility=View.GONE
+    }
+    private val streamLine=ui.label("",14,color=MUTED)
+    private fun refreshDetails() {
+        val now=System.currentTimeMillis()
+        val event=currentProgramme?.takeIf { now in it.start until it.end }
+        progress.visibility=if(event==null) View.GONE else View.VISIBLE
+        if(event!=null) progress.progress=((now-event.start)*1000L/(event.end-event.start)).toInt()
+        streamLine.text=engine?.selectedLanguages.orEmpty()
+        streamLine.visibility=if(streamLine.text.isBlank()) View.GONE else View.VISIBLE
+    }
     private val detail = ui.label("", 15, false, MUTED).apply {
         gravity = Gravity.END or Gravity.CENTER_VERTICAL
     }
@@ -151,6 +165,8 @@ internal class PlayerScreen(
             put(broadcast,0,FILL,1f,ui.d(8))
             put(button("آخرین شبکه") { recall?.invoke() },ui.d(136),FILL,gap=ui.d(10))
         },FILL,ui.d(36))
+        panel.put(progress,FILL,ui.d(6))
+        panel.put(streamLine,FILL,ui.d(24))
         panel.put(help, FILL, ui.d(34))
         panel.put(actions, FILL, ui.d(50), gap = ui.d(10))
         panel.put(sourceActions,FILL,ui.d(40),gap=ui.d(8))
@@ -217,6 +233,7 @@ internal class PlayerScreen(
         val now = System.currentTimeMillis()
         val live = events.firstOrNull { now in it.start until it.end }
         currentProgramme = live
+        refreshDetails()
         val next = events.firstOrNull { it.start > now }
         broadcast.text = listOfNotNull(live?.let { "${it.title}  ·  ${(it.end-now+59999)/60000} دقیقه مانده" },
             next?.let { "بعدی  ·  ${it.title}" }).joinToString("       ").faDigits()
@@ -236,6 +253,7 @@ internal class PlayerScreen(
         refreshFormat("")
         broadcast.visibility = View.INVISIBLE
         currentProgramme = null
+        progress.visibility=View.GONE
         captions.reset()
         this.channel = channel
         this.sources = sources.distinctBy { it.url }
@@ -280,6 +298,7 @@ internal class PlayerScreen(
     private fun onStatus(message: String) {
         if (closed) return
         hasPicture = message.isEmpty()
+        refreshDetails()
         refreshFormat(engine?.resolution.orEmpty())
         status.text = message
         status.visibility = if (hasPicture) View.GONE else View.VISIBLE
@@ -321,6 +340,7 @@ internal class PlayerScreen(
         caption.visibility = View.GONE
         peek.visibility = View.GONE
         picture.isFocusable = false
+        refreshDetails()
         panel.visibility = View.VISIBLE
         versions.visibility = View.GONE
         actions.visibility = View.VISIBLE
@@ -534,6 +554,9 @@ internal class PlayerScreen(
             versions.put(tab, 0, FILL, 1f, ui.d(12))
             if (focus == item) tab.requestFocus()
         }
+        versions.put(button("هماهنگی صدا") {
+            LanguageSettings.timing(ui.activity) { engine?.timing(it) }
+        },0,FILL,1f,ui.d(8))
     }
 
     private fun openOptions(item: Layer) {

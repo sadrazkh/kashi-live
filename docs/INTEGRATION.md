@@ -1,4 +1,8 @@
-# Kashi Live v0.12.0 integration notes
+# Kashi Live v0.13.0 integration notes
+
+Use version code 14 and set live_version to 0.13.0. Include LanguageSettings.kt and SyncRenderers.kt alongside the remaining Live Kotlin files. No new Android library, permission, activity, service, resource file or host callback is needed. An isolated Media3 1.4.1 build compiled. The host was untouched. Programme delivery still uses the existing guide-v1 data branch. Optional OCR runs on temporary publishing infrastructure only.
+
+## Earlier integration changes in v0.12.0
 
 Use version code 13 and live_version 0.12.0. Include all Live Kotlin files including CaptionOverlay, LocalCaptions, TrackMenu and TrackQuery. The Live activity handles document picker result 73. No new activity, service, dependency or permission is required. The unchanged assets include 220 Persian stations.
 
