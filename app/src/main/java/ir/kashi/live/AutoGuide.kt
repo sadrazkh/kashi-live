@@ -9,6 +9,12 @@ import javax.net.ssl.HttpsURLConnection
 
 internal const val HOUR_MS = 3_600_000L
 
+internal fun guideInterval(total:Int,endingSoon:Int):Long = when {
+    total <= 0 || endingSoon*4 >= total -> HOUR_MS
+    endingSoon > 0 -> 2*HOUR_MS
+    else -> 4*HOUR_MS
+}
+
 internal fun autoFiles(context: Context): List<File> =
     context.noBackupFilesDir.listFiles()?.filter {
         it.name.startsWith("auto-guide-") && it.extension == "db" && it.isFile
@@ -93,7 +99,8 @@ internal class AutoGuide(
                 }
             }.getOrNull()
             if (count != null) {
-                val edit = prefs.edit().putLong(code,now+6*HOUR_MS)
+                val delay = if (conditional) db.bundleInterval(now) else 6*HOUR_MS
+                val edit = prefs.edit().putLong(code,now+delay)
                 if (code == "bundle") edit.putString("bundle-etag",tag)
                 edit.apply()
                 return count

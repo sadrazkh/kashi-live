@@ -50,7 +50,7 @@ internal class TimelinePanel(
     private val modes: List<TextView> = GuideMode.entries.map { option ->
         ui.action(option.label,13) { select(option) }
     }
-    private fun select(option:GuideMode) {
+    fun select(option:GuideMode) {
         mode = option
         modes.forEachIndexed { i,key -> ui.style(key,i == mode.ordinal) }
         if (mode == GuideMode.SAVED) { onlyFavorites = true; styleSaved() }
@@ -164,7 +164,7 @@ internal class TimelinePanel(
             modes.forEachIndexed { i,key ->
                 ui.style(key,i == mode.ordinal)
                 val width=when(GuideMode.entries[i]) {
-                    GuideMode.NOW -> 105
+                    GuideMode.NOW,GuideMode.LIVE_SPORTS -> 95
                     GuideMode.FILMS,GuideMode.SPORTS,GuideMode.SAVED -> 116
                     else -> 65
                 }
@@ -241,6 +241,7 @@ internal class TimelinePanel(
         val at = stamp.format(Instant.ofEpochMilli(if(mode==GuideMode.TONIGHT) mode.evening(t) else start())).faDigits()
         status.text = when {
             rows.isEmpty() && onlyFavorites -> "برنامه‌ای در علاقه‌ها پیدا نشد"
+            rows.isEmpty() && mode == GuideMode.LIVE_SPORTS -> "در جدول فعلی مسابقه‌ای پیدا نشد"
             rows.isEmpty() -> if (search.length() == 0) "جدول خالی است. تازه‌سازی یا ورود فایل از تنظیمات" else "برنامه‌ای با این نام پیدا نشد"
             mode != GuideMode.ALL -> mode.label + "   ·   " + at
             hour == 0 -> "از اکنون   ·   $at"

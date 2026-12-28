@@ -35,6 +35,9 @@ internal class BrowseScreen(
 ) {
     private fun d(n: Int) = ui.d(n)
     private val context = ui.activity
+    var openSports: () -> Unit = {}
+    private val sports = ui.action("ورزش",15) { openSports() }
+    fun focusSports() { sports.requestFocus() }
     var recordings: (() -> Unit)? = null
     private val libraryButton = ui.action("ضبط‌های من",14) { recordings?.invoke() }
     fun focusRecordings() { libraryButton.requestFocus() }
@@ -142,7 +145,9 @@ internal class BrowseScreen(
                 }
                 KeyEvent.KEYCODE_DPAD_DOWN -> {
                     if (e.action == KeyEvent.ACTION_DOWN) {
-                        if (hasResults()) focusCard(0) else if (groupButton.isShown) groupButton.requestFocus()
+                        if (hasResults()) focusCard(0)
+                        else if (nextFocusDownId == sports.id) sports.requestFocus()
+                        else if (groupButton.isShown) groupButton.requestFocus()
                         else tabs[""]?.requestFocus()
                     }
                     true
@@ -280,6 +285,7 @@ internal class BrowseScreen(
             put(countries, d(105), FILL)
             put(settings, d(105), FILL, gap = d(9))
             put(timeline,d(164),FILL,gap=d(8))
+            put(sports,d(100),FILL,gap=d(8))
             pageName.gravity = Gravity.CENTER
             put(pageName, 0, FILL, 1f)
             put(previous, d(106), FILL)
@@ -301,7 +307,7 @@ internal class BrowseScreen(
         val searching = input.text.isNotBlank()
         suggestions.forEach { it.visibility = if (!searching && filter.isEmpty()) View.VISIBLE else View.GONE }
         val country = filter.startsWith("country:")
-        val title = if (country) countryName(filter.substringAfter(':')) else tabs[filter]?.text ?: "همهٔ شبکه‌ها"
+        val title = if (country) countryName(filter.substringAfter(':')) else tabs[filter]?.text ?: ChannelGroups.sportLabels[filter] ?: "همهٔ شبکه‌ها"
         ui.style(countries, country)
         normalTitle = when {
             !searching -> title
@@ -329,7 +335,12 @@ internal class BrowseScreen(
         }
         val empty = channels.isEmpty()
         message.visibility = if (empty) View.VISIBLE else View.GONE
+        val sky = empty && filter != "mine" && QueryParser.skyQuery(input.text.toString())
+        sports.text = if(sky) "اسکای اسپورت" else "ورزش"
         if (empty) message.text = when {
+            sky -> "برای دسترسی به اسکای اسپورت با اشتراک یا فهرست شخصی، پایین را بزنید."
+            filter == "mine" && QueryParser.skyQuery(input.text.toString()) ->
+                "در فهرست شما پیدا نشد. فهرست مجاز خود را از تنظیمات وارد کنید."
             searching && ProgrammeQuery.parse(input.text.toString()).liveOnly ->
                 "در جدول‌های موجود برنامهٔ زندهٔ مطابقی پیدا نشد. جدول پخش را تازه‌سازی کنید."
             searching && filter.isNotEmpty() -> "در این بخش چیزی پیدا نشد. «همهٔ شبکه‌ها» را انتخاب کنید."
@@ -345,9 +356,10 @@ internal class BrowseScreen(
         enablePager(next, more)
         val first = cards.first().tile
         val fallback = tabs[filter]?.takeIf { it.visibility == View.VISIBLE } ?: tabs.values.first()
-        val firstId = if (empty) fallback.id else first.id
+        val firstId = if (sky) sports.id else if (empty) fallback.id else first.id
         input.nextFocusRightId = fallback.id
         input.nextFocusDownId = if (saved && empty) groupButton.id else firstId
+        sports.nextFocusUpId = if(empty) input.id else cards.lastOrNull { it.tile.visibility==View.VISIBLE }?.tile?.id ?: input.id
         clear.nextFocusDownId = if (channels.size >= 2) cards[1].tile.id else firstId
         keyboard.nextFocusDownId = clear.nextFocusDownId
         cards.forEachIndexed { i, card ->
@@ -361,6 +373,7 @@ internal class BrowseScreen(
                 i + 2 < minOf(8, channels.size) -> cards[i + 2].tile.id
                 i % 2 == 1 && i + 1 < minOf(8, channels.size) -> cards[i + 1].tile.id
                 i % 2 == 0 -> countries.id
+                !more && page == 0 -> sports.id
                 more -> next.id
                 page > 0 -> previous.id
                 else -> settings.id
@@ -400,6 +413,7 @@ internal class BrowseScreen(
         val card = cards.getOrNull(index)?.tile
         if (card != null && card.visibility == View.VISIBLE) card.requestFocus()
         else if (hasResults()) cards.first().tile.requestFocus()
+        else if (input.nextFocusDownId == sports.id) sports.requestFocus()
         else input.requestFocus()
     }
 

@@ -2,12 +2,14 @@
 import re
 from urllib.parse import urlsplit
 
-from build_catalog import accepted
+from build_catalog import accepted, labels, normalize
 from domestic10 import read
 from gem12 import inventory
 
 
 DIRECTORIES = {
+    "IPTV-org Iran": "https://iptv-org.github.io/iptv/countries/ir.m3u",
+    "Vidarco Persian": "https://raw.githubusercontent.com/Vidarco/IPTV/main/output/iran-persian.m3u",
     "IPTV-org TR": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/tr_gem.m3u",
     "IPTV-org Farsi": "https://iptv-org.github.io/iptv/languages/fas.m3u",
     "Shayanline": "https://raw.githubusercontent.com/shayanline/iptv-iran/main/playlists/iran-all-streams.m3u",
@@ -17,22 +19,30 @@ DIRECTORIES = {
 
 
 def key(title):
-    return re.sub(r"[^a-z0-9]", "", re.sub(
-        r"\s*(?:\(\d{3,4}p\)|\b(?:HD|FHD|SD|TV))\s*$", "", title, flags=re.I).lower())
+    for _ in range(3):
+        title = re.sub(r"\s*(?:\(\d{3,4}p\)|\b(?:HD|FHD|UHD|SD|TV|4K|1080p|720p))\s*$",
+                       "", title, flags=re.I)
+    return normalize(title)
 
 
 def matches(body, reviewed):
     known = {urlsplit(r["url"]).hostname for r in reviewed}
     stations = {key(r["id"].split(".")[0]): r["id"] for r in reviewed}
+    aliases = labels()
+    for station in list(stations.values()):
+        for title in aliases.get(station, []):
+            canonical = key(title)
+            if canonical and stations.setdefault(canonical, station) != station:
+                stations[canonical] = None
     hint = None
     for line_no, raw in enumerate(body.splitlines(), 1):
         line = raw.strip()
         if line.startswith("#EXTINF:"):
             ident = re.search(r'\btvg-id="([^"]+)"', line)
-            title = line.partition(",")[2]
+            title = re.sub(r'"[^"]*"', '', line).partition(",")[2]
             hint = stations.get(key(title))
             if ident and ident[1] in stations.values():
-                hint = ident[1]
+                hint = ident[1] if hint in (None, ident[1]) else None
             continue
         if not line or line.startswith("#"):
             continue

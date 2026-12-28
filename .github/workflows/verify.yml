@@ -33,6 +33,8 @@ jobs:
           python3 -B tools/test_cards14.py -v
           python3 -B tools/test_world14.py -v
           python3 -B tools/test_watch14.py -v
+          python3 -B tools/test_regional16.py
+          python3 -B tools/test_satellite16.py
           python3 -B tools/test_history15.py -v
           python3 -B tools/test_gemauto14.py -v
           python3 -B tools/test_broadcast11.py -v

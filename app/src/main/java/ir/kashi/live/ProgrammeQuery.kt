@@ -58,6 +58,21 @@ internal class ProgrammeQuery private constructor(
             add("استقلال|esteghlal|esteqlal")
             add("پرسپولیس|persepolis|perspolis")
             add("والیبال|volleyball")
+            add("بسکتبال|basketball|nba","انبیای")
+            add("تنیس|tennis")
+            add("فرمول یک|فرمول ۱|فرمول 1|formula 1|formula one|f1","افیک")
+            add("بوکس|boxing")
+            add("رزمی|mma|ufc|kickboxing")
+            add("رئال مادرید|real madrid","رئال|realmadrid")
+            add("بارسلونا|barcelona","بارسا|barca")
+            add("لیگ قهرمانان|champions league","ucl")
+            add("لیگ برتر انگلیس|premier league","epl|پریمیرلیگ")
+            add("لالیگا|la liga|laliga")
+            add("لیورپول|liverpool")
+            add("منچستر سیتی|manchester city|man city")
+            add("منچستر یونایتد|manchester united|man utd")
+            add("آرسنال|arsenal")
+            add("بایرن مونیخ|bayern munich|bayern münchen")
             add("دوبله|دوبلۀ|dubbed","doble|dobleh")
         }
         fun parse(text: String): ProgrammeQuery {
@@ -68,14 +83,26 @@ internal class ProgrammeQuery private constructor(
             val liveOnly = words.any { it in live }
             val period=words.firstNotNullOfOrNull(times::get)
             val keywords = words.filterNot { it in times || it in live || it == "پخش" || it in QueryParser.languages }
-            val content = keywords.map { topics[it] ?: listOf(it) }.distinct()
+            val content = buildList {
+                var index = 0
+                while (index < keywords.size) {
+                    val count = (minOf(3,keywords.size-index) downTo 1).firstOrNull { length ->
+                        keywords.subList(index,index+length).joinToString("") in topics
+                    } ?: 1
+                    val term = keywords.subList(index,index+count).joinToString("")
+                    add(topics[term] ?: listOf(term))
+                    index += count
+                }
+            }.distinct()
             val seeds = content.firstOrNull().orEmpty().let { values ->
                 val single = values.singleOrNull()
                 if (single?.startsWith('ا') == true) values + ("آ"+single.drop(1)) else values
             }
             val groups = content.map { alternatives ->
                 val extra = if (!liveOnly) emptyList() else when (alternatives.first()) {
-                    "ورزش" -> listOf("فوتبال","والیبال","بسکتبال","کشتی آزاد","تنیس","فوتسال","football","soccer","tennis","volleyball","basketball")
+                    "ورزش" -> listOf("فوتبال","والیبال","بسکتبال","کشتی آزاد","تنیس","فوتسال","football","soccer","tennis","volleyball","basketball",
+                        "فرمول یک","فرمول ۱","formula 1","formula one","grand prix","بوکس","boxing","kickboxing",
+                        "ufc","nba","لیگ برتر","لیگ قهرمانان","champions league","premier league","لالیگا","la liga")
                     "فیلم" -> listOf("سینمایی","سریال","series","cinema")
                     else -> emptyList()
                 }

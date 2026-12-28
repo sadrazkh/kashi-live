@@ -12,6 +12,14 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.16.0 preview
+
+Select **ورزش** on the home screen to open six channel groups and two programme views. Find live sports and upcoming fixtures by title in the guide, including English and Persian team names. Select a future entry to set a reminder, or use recording mode for compatible streams. The catalog has 6,487 entries including 218 sports services. The [sports review](docs/SPORTS16.md) explains the four new entries.
+
+Search for **اسکای اسپورت** and press Down to open the sports menu when there is no direct match. Select a personal playlist, launch NOW if available, or open an official Sky page externally. These links require compatible devices, supported regions and applicable subscriptions. There is no built-in Sky stream. External services cannot be recorded in Live.
+
+The [regional fallback](docs/REGIONAL16.md) and [satellite bulletins](docs/GEM16.md) added 14 stations to an overnight check. Automatic coverage reached 43 in the next 24 hours. The sustained 81-station goal and independent public GEM backup remain open. See the [guide audit](docs/VERIFICATION.md) and [integration notes](docs/INTEGRATION.md).
+
 ## Version 0.15.0 preview
 
 Open **دسته‌های بیشتر** to browse 13 GEM and 23 Persiana services. The source menu distinguishes past successes, failures and untested sources. Guide settings show current and current-plus-later coverage. Automatic quality recovery waits longer after repeated stalls. An established recording can wait up to 60 seconds in total for a lost network before spending its retry budget. Missing segments may still leave gaps.

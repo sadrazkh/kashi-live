@@ -1,5 +1,11 @@
 # Automatic schedules
 
+## Version 0.16.0
+
+The publisher now also checks at 21:12 and 02:12 UTC (00:42 and 05:42 Tehran). It reads the [regional export](REGIONAL16.md) and [four satellite layouts](GEM16.md) after existing providers. The same four-hour history slots still apply. Duplicate samples retain the lowest observed automatic station total.
+
+After a successful default bundle request the foreground client schedules the next eligible conditional check in four hours. If any station runs out within four hours the delay drops to two hours, or one hour when at least a quarter are at risk. This uses one grouped query on the local bundle. Manual checks remain available. Other feeds retain their own timers. No periodic service or guide-history download runs on the box.
+
 ## Version 0.15.0
 
 The existing four-hour GitHub Actions schedule now produces a [coverage history](https://github.com/sadrazkh/kashi-live/blob/guide-v1/coverage.json) alongside the gzip guide. Android downloads only the guide. The [history job](../tools/history15.py) measures the same responses twice. Automatic excludes the previous file and manually dated GEM and Persiana entries. It can use reviewed templates when current publication checks pass. Delivered also includes unexpired fallback listings.

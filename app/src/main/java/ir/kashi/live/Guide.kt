@@ -47,6 +47,18 @@ internal class Guide(context: Context, private val region: String? = null) {
     private val file get() = File(app.noBackupFilesDir, if (region == null) "guide-v1.db" else "auto-guide-$region.db")
 
     fun installed(): Boolean = file.isFile
+
+    /** One grouped query after a successful bundle check, never on a UI tick. */
+    fun bundleInterval(now:Long):Long = runCatching {
+        SQLiteDatabase.openDatabase(file.path,null,SQLiteDatabase.OPEN_READONLY).use { db ->
+            db.rawQuery("""SELECT count(*),sum(CASE WHEN last<=? THEN 1 ELSE 0 END)
+                FROM (SELECT max(stop) AS last FROM guide GROUP BY id)""",
+                arrayOf((now+4*HOUR_MS).toString())).use { row ->
+                check(row.moveToFirst())
+                guideInterval(row.getInt(0),row.getInt(1))
+            }
+        }
+    }.getOrDefault(4*HOUR_MS)
     fun available() = installed() || autoFiles(app).isNotEmpty()
     fun updatedAt() = maxOf(file.lastModified(),autoFiles(app).firstOrNull()?.lastModified() ?: 0L)
 

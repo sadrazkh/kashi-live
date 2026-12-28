@@ -186,6 +186,7 @@ class MainActivity : Activity() {
                 }
             }, logos = logos, onCountries = ::openCountries, onSettings = ::openSettings,
             onSpeak = if (speechIntent().resolveActivity(packageManager) != null) ::speak else null)
+        home.openSports = ::openSports
         home.recordings = { startActivity(Intent(this,RecordingsActivity::class.java)) }
         root.addView(home.view, FILL, FILL)
         setContentView(root)
@@ -408,7 +409,23 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun openTimeline() {
+    private fun openSports() {
+        openPanel(SportsPanel(ui,home.input.text.toString(),{ scope, text ->
+            closePanel()
+            home.doneEditing()
+            group = 0
+            filter = scope
+            home.input.setText(text)
+            home.input.setSelection(text.length)
+            request(0,focus=0)
+        },{ mode ->
+            closePanel()
+            openTimeline(mode)
+        },::closePanel))
+    }
+
+    private fun openTimeline() = openTimeline(GuideMode.ALL)
+    private fun openTimeline(mode:GuideMode) {
         val timeline = TimelinePanel(ui,::loadTimeline,{ channel ->
             val index = guidePage.indexOfFirst { it.id == channel.id }
             if (index >= 0) {
@@ -427,7 +444,8 @@ class MainActivity : Activity() {
         timeline.keyboard = ::openKeyboard
         timeline.refresh = { syncData(force=true) }
         val typed=home.input.text.toString()
-        if (ProgrammeQuery.parse(typed).period!=null) timeline.initialQuery(typed)
+        if (mode==GuideMode.ALL && ProgrammeQuery.parse(typed).period!=null) timeline.initialQuery(typed)
+        if (mode!=GuideMode.ALL) timeline.select(mode)
         openPanel(timeline)
         syncData()
     }
@@ -947,7 +965,7 @@ class MainActivity : Activity() {
         if (old is FavoritePanel) {
             home.focusCard(selected)
             request(page,focus=selected)
-        } else if (old is TimelinePanel) home.focusTimeline() else home.focusFooter(old is CountryPanel)
+        } else if (old is SportsPanel) home.focusSports() else if (old is TimelinePanel) home.focusTimeline() else home.focusFooter(old is CountryPanel)
         if (old is SettingsPanel) {
             logos.enabled = library.logos
             checked.clear()

@@ -7,7 +7,15 @@ internal object ChannelGroups {
         "FIFAPlus.uk","FIFAPlusWomen.uk","RealMadridTV.es","RealMadridTVEnglish.es",
         "InterTV.it","LazioStyleChannel.it","SportitaliaSolocalcio.it","TUDN.us"
     )
+    val sportLabels = linkedMapOf("sports" to "همهٔ ورزشی‌ها", "football" to "فوتبال",
+        "motors" to "موتوری و فرمول یک", "basket" to "بسکتبال", "combat" to "رزمی", "tennis" to "تنیس")
     private val groups = mapOf(
+        "motors" to setOf("SpeedSport1.us","F1Channel.ie","FloRacing.us","NHRATV.us","RallyTV.us","SportitaliaMotori.it",
+            "ACISportTV.it","RacerNetwork.us","RacerSelect.us","RACERInternational.pl","TVSTurbo.us"),
+        "basket" to setOf("NBATV.us","NBAAntenaPlay.ro"),
+        "combat" to setOf("PersianaFight.fr","FightBox.nl","FightNetwork.ca","GloryKickboxing.us",
+            "MMATVcom.ru","PFLMMA.us","SwerveCombat.us","TVSBoxing.us"),
+        "tennis" to setOf("SuperTennis.it","TennisChannel.us","TennisChannel2.us"),
         "persiana" to setOf(
             "PersianaChina.fr","PersianaCinema.fr","PersianaComedy.fr","PersianaDocs.fr",
             "PersianaFamily.fr","PersianaFight.fr","PersianaFolk.fr","PersianaIranian.fr",

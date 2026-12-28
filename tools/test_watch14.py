@@ -20,6 +20,18 @@ https://third.example.org/another.m3u8"""
         rows = [dict(id="GEMFood.tr",url="https://ib.abntv.live/hls/gemfood.m3u8")]
         self.assertEqual(list(matches(data, rows)), [("GEMFood.tr", "second.example.org", 3)])
 
+    def test_persian_labels_and_conflicts(self):
+        rows = [dict(id=station, url="https://ib.abntv.live/one.m3u8")
+                for station in ("GEMFood.tr","GEMFood2.tr","GEMFit.tr")]
+        body = """#EXTINF:-1 group-title="Food, Iran",جم آشپزی ۲ (720p)
+https://example.org/b.m3u8
+#EXTINF:-1,جم فیتنس HD
+https://example.net/c.m3u8
+#EXTINF:-1 tvg-id="GEMFood.tr",GEM Food 2
+https://example.com/mismatch.m3u8"""
+        self.assertEqual(list(matches(body,rows)),[
+            ("GEMFood2.tr","example.org",2),("GEMFit.tr","example.net",4)])
+
     def test_distinct_stations_and_expiry(self):
         now = 1798473600
         feed = SimpleNamespace(__name__="sample", collect=lambda t:[

@@ -41,9 +41,12 @@ internal class Playlist(context: Context) {
         require(limit >= 0 && offset >= 0)
         val key = SearchKey.normalize(query)
         if (limit == 0 || (key.isEmpty() && query.isNotBlank())) return emptyList()
+        val skyNames = if (key=="skysport")
+            " OR instr(n,'اسکایاسپورت')>0 OR instr(n,'اسکایاسپرت')>0 OR instr(n,'اسکایسپورت')>0 OR instr(n,'اسکایسپرت')>0"
+            else ""
         return read { db ->
             db.rawQuery("SELECT id,name,category FROM item WHERE instr(n,?)>0 OR instr(g,?)>0 " +
-                "ORDER BY rowid LIMIT ? OFFSET ?", arrayOf(key,key,limit.toString(),offset.toString())).use { rows ->
+                skyNames + " ORDER BY rowid LIMIT ? OFFSET ?", arrayOf(key,key,limit.toString(),offset.toString())).use { rows ->
                 buildList {
                     while (rows.moveToNext()) add(Channel(rows.getString(0), rows.getString(1),
                         "", "", "", rows.getString(2)))
@@ -147,7 +150,13 @@ internal class Playlist(context: Context) {
                 .firstOrNull { key.endsWith(it) && key.length>it.length+2 } ?: break
             key=key.dropLast(suffix.length)
         }
-        return key
+        // These forms can only suggest a match. Name-based routing still requires approval.
+        return when(key) {
+            "جمفیتنس","جمورزشوسلامت","jemfit","gemfitness","gemفیت","جمfit" -> "gemfit"
+            "جمآشپزی","جماشپزی","جمغذا","jemfood","gemفود","جمfood","جمفود1","gemfood1" -> "gemfood"
+            "جمفوددو","جماشپزی2","gemfoodtwo","jemfood2","gemفود2","جمfood2" -> "gemfood2"
+            else -> key
+        }
     }
 
     /** Resolve against the current snapshot only, after catalog refresh. */

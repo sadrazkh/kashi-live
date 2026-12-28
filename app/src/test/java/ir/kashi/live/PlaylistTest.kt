@@ -61,6 +61,24 @@ class PlaylistTest {
         assertEquals(original, store.alternatives("GEMFit.tr", original))
     }
 
+    @Test fun gemAliasSuggestionsKeepTheEditionAndRequireApproval() {
+        val store=playlist
+        store.replace("""
+            #EXTINF:-1,GEM Fitness HD
+            https://tv.example.org/fit.m3u8
+            #EXTINF:-1,جم آشپزی
+            https://tv.example.org/food.m3u8
+            #EXTINF:-1,جم فود دو
+            https://tv.example.org/food2.m3u8
+            #EXTINF:-1,GEM Food 3
+            https://tv.example.org/wrong.m3u8
+        """.trimIndent().byteInputStream())
+        val channels=Catalog(RuntimeEnvironment.getApplication()).use { it.search("","gem",32) }
+        val matches=store.suggestions(channels)
+        assertEquals(listOf("GEMFit.tr","GEMFood.tr","GEMFood2.tr"), matches.map { it.channel.id })
+        assertTrue(store.approved().isEmpty())
+    }
+
     @Test fun personalNameMatchNeedsApprovalAndExpiresOnReplacement() {
         val store=playlist
         val fit=Channel("GEMFit.tr","GEM Fit TV","جم فیت","","","")

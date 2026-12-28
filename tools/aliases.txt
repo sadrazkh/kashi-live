@@ -273,3 +273,7 @@ OmidEJavedan.live|امید جاودان
 RadioShemroon.live|رادیو شمرون
 NahadeAzadi.us|نهاد آزادی|نهاد آزادی ایران
 SunMusic.us|سان موزیک|سان میوزیک|Sun Music Persian
+RyzSportsNetwork.us|رایز اسپورت
+SpeedSport1.us|اسپید اسپورت ۱
+MSGSportsZone.us|ام اس جی اسپورت زون
+LeaderboardSportsNews.au|لیدربورد اخبار ورزشی

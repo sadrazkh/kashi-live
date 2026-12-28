@@ -1,0 +1,38 @@
+[
+  {
+    "id": "RyzSportsNetwork.us",
+    "name": "Ryz Sports Network",
+    "fa": "رایز اسپورت",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://amg27125-amg27125c1-amgplt0022.playout.now3.amagi.tv/playlist/amg27125-amg27125c1-amgplt0022/playlist.m3u8"
+  },
+  {
+    "id": "SpeedSport1.us",
+    "name": "Speed Sport 1",
+    "fa": "اسپید اسپورت ۱",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://linear-599.frequency.stream/dist/stirr/599/hls/master/playlist.m3u8"
+  },
+  {
+    "id": "MSGSportsZone.us",
+    "name": "MSG SportsZone",
+    "fa": "ام اس جی اسپورت زون",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://d2a31kzot4f8t3.cloudfront.net/v1/amc_msgsportszone_1/samsungheadend_us/latest/main/hls/playlist.m3u8"
+  },
+  {
+    "id": "LeaderboardSportsNews.au",
+    "name": "Leaderboard Sports News",
+    "fa": "لیدربورد اخبار ورزشی",
+    "country": "AU",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://amg02703-amg02703c20-samsung-au-9093.playouts.now.amagi.tv/playlist.m3u8"
+  }
+]

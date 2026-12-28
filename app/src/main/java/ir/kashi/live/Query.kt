@@ -29,6 +29,7 @@ internal class QueryParser(codes: List<String>) {
 
     fun parse(input: String): Query {
         val raw = SearchKey.normalize(input)
+        if (QueryParser.skyQuery(input)) return Query("skysports")
         StationAliases.resolve(raw)?.let { return Query(it) }
         val tokens = separators.split(input).map(SearchKey::normalize).filter { it.isNotEmpty() }
         val words = if (tokens.size > 1) tokens.filterNot { it in wrappers } else tokens
@@ -50,6 +51,10 @@ internal class QueryParser(codes: List<String>) {
     }
 
     companion object {
+        fun skyQuery(text:String):Boolean {
+            val key = SearchKey.normalize(text).removePrefix("شبکه")
+            return listOf("skysport","اسکایاسپورت","اسکایاسپرت","اسکایسپورت","اسکایسپرت").any(key::startsWith)
+        }
         internal val separators = Regex("[\\s،,;/]+")
         internal val wrappers = setOf("شبکه","شبکههای","شبکهها","کانال","کانالهای","کانالها",
             "channel","channels","shabake","shabakeh","پخش","زنده","الان","اکنون","live","now")
@@ -103,6 +108,12 @@ internal object StationAliases {
         mapTo("trtspor","تی آر تی ورزش","trt varzesh")
         mapTo("trtbelgesel","مستند ترکیه","تی آر تی مستند")
         mapTo("now","ناو ترکیه","ناو تی وی","now turkey","now tr")
+        mapTo("eurosport","یورو اسپورت","یوروسپرت","یورو اسپرت")
+        mapTo("eurosport1","یورو اسپورت ۱","یورو اسپرت ۱")
+        mapTo("eurosport2","یورو اسپورت ۲","یورو اسپرت ۲")
+        mapTo("nbatv","ان بی ای","ان بی ای تی وی")
+        mapTo("f1channel","فرمول یک","فرمول ۱","formula 1","formula one","اف یک")
+        mapTo("beinsportsxtra","بین اسپورت اکسترا","بی ان اسپورت اکسترا")
         mapTo("fifa+","فیفا پلاس","fifa plus")
         mapTo("realmadridtv","رئال مادرید","رئال مادرید تی وی")
         mapTo("realmadridtvenglish","رئال مادرید انگلیسی")

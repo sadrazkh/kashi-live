@@ -165,7 +165,12 @@ def add_satellites(data, hashes, approved):
     if all(r["id"] not in excluded and (approved is None or (r["id"], r["url"]) in approved)
            for r in reviewed):
         hashes["persian14"] = hashlib.sha256(candidates).hexdigest()
-    for row in entries + additions + current + reviewed:
+    sport_data = (TOOLS / "sports16.json").read_bytes()
+    sports = json.loads(sport_data)
+    if all(r["id"] not in excluded and (approved is None or (r["id"], r["url"]) in approved)
+           for r in sports):
+        hashes["sports16"] = hashlib.sha256(sport_data).hexdigest()
+    for row in entries + additions + current + reviewed + sports:
         i = row["id"]
         if i in excluded:
             continue
@@ -175,7 +180,7 @@ def add_satellites(data, hashes, approved):
             data["channels"].append(dict(id=i, name=row["name"], country=row["country"],
                                          categories=row["cats"].split(","), alt_names=[],
                                          is_nsfw=False, closed=None))
-            data["feeds"].append(dict(channel=i, id="Main", is_main=True, languages=["fas"]))
+            data["feeds"].append(dict(channel=i, id="Main", is_main=True, languages=[row.get("lang", "fas")]))
         else:
             # The directory uses the legacy Persian code for Persiana China.
             feed = main[i]

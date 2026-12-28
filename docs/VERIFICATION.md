@@ -1,5 +1,13 @@
 # Kashi Live preview verification
 
+## Version 0.16.0 preview
+
+Standalone version 17 is 1,863,039 bytes, up 7,356 bytes. SHA-256 is a7c7f33983aaf9cfb2380478f36cd6e06b4fd0587dcf3349b0fd407f8c5ba97c. Alignment, certificate continuity, 172 Android tests, 75 Python checks and the isolated Media3 1.4.1 compilation passed. The previous catalog is a subset of this asset across all three channel, stream and search tables. The new totals are 6,487 channels, 9,473 links and 218 sports-tagged entries. The 222 Persian channels are unchanged.
+
+At 21:48:40 UTC on December 28, 2026, the [local comparison](guide-0.16.csv) found 1,589 automatic and 1,622 delivered listings in 72 hours. Both paths reached 43 stations in 24 hours, 22 with current plus later. The compressed file was 26,831 bytes. At that clock the prior published file covered 29 stations. The gain includes five previously observed national stations, five additional regional stations and four additional satellite stations. This test used the publisher network path on a development machine. The cloud runner and later snapshots may differ.
+
+No independent public GEM fallback or general free Sky Sports UK stream was confirmed. The [sports samples](SPORTS16.md) establish playlist progression only. Physical remote control, device playback, provider handoff, sustained coverage and recording behavior require separate verification.
+
 ## Version 0.15.0 preview
 
 The signed standalone APK is 1,855,683 bytes, up 1,432 bytes. SHA-256 is 530fff611cc5633616296b763d25d4b1dc85a75ce2533ae346b3f1b0f2538543. Alignment, certificate continuity, 167 Android unit tests, 67 Python checks and an isolated Media3 1.4.1 compile passed. A physical box, paired remote, playback, network recovery and recording continuity remain unverified.

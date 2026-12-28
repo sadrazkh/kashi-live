@@ -96,3 +96,7 @@ The scheduled publisher now handles dated ICC Plus posts and validated image fal
 ## Version 0.15.0 status
 
 The new publisher compares automatic and delivered counts over seven days. At the local overnight check both paths covered 29 IDs, leaving 52 to reach 81. Recheck domestic availability in the morning and at the weekly card rollover. Prioritize current, permitted regional data with a station identifier, timezone and bounded times. Track any new GEM origin separately until independent playback and failover are confirmed. The [release checks](VERIFICATION.md) describe device work still outstanding.
+
+## Version 0.16.0 status
+
+Two new adapters brought automatic overnight coverage from 29 to 43 in a same-clock comparison. Thirty-eight more unique stations are needed at that sample. Recheck around the next calendar change. Seek a permitted bulk feed with stable station IDs. The regional export has ambiguous empty IDs and clock-only rows. Keep these excluded until linked to real titles and editions. Verify new sports feeds and the external NOW handoff on the target hardware. The [GEM review](GEM16.md) documents the remaining need for a separate origin.

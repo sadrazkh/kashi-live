@@ -1,4 +1,10 @@
-# Kashi Live v0.15.0 integration notes
+# Kashi Live v0.16.0 integration notes
+
+Use Live version 0.16.0 (standalone code 17). Include SportsPanel.kt with the updated Kotlin files and replace the bundled catalog.db. Keep the live_version string from the Live tag. SportsPanel is an in-activity view. There is no new activity, service, Android library, host callback, resource file or permission. No changes to Kashi were made.
+
+External destinations open only after a user action. The NOW action tries the UK Android package with TV and standard launcher intents. Official Sky page buttons use HTTPS with ACTION_VIEW. These paths may be unavailable on generic TV boxes. The app handles an unavailable target locally. No login or entitlement passes through Live. Test installed-app handoff, Back, phone focus and the new home footer on the target box.
+
+## Earlier integration changes in v0.15.0
 
 Standalone version code 16, live_version 0.15.0. Include the updated Live Kotlin files with the existing catalog and use the Live tag for the version string. No new Android dependency, activity, permission, service, resource file or host callback. Keep the existing network state permission. The Media3 1.4.1 compatibility build compiled separately. No Kashi files changed. The guide URL is unchanged. Only the publisher uses OCR and the new coverage history.
 

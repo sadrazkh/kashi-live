@@ -5,10 +5,10 @@ import java.time.ZoneId
 
 internal enum class GuideMode(val label:String) {
     ALL("همه"), NOW("در حال پخش"), TODAY("امروز"), TONIGHT("امشب"), TOMORROW("فردا"), FILMS("شروع فیلم‌ها"),
-    SPORTS("مسابقات امروز"), SAVED("بعدیِ علاقه‌ها");
+    SPORTS("مسابقات امروز"), LIVE_SPORTS("ورزش اکنون"), SAVED("بعدیِ علاقه‌ها");
 
     fun until(now:Long,zone:ZoneId=ZoneId.systemDefault()):Long = when (this) {
-        NOW -> now+1
+        NOW, LIVE_SPORTS -> now+1
         FILMS -> now + 30*60_000
         SAVED, ALL -> now + 24*HOUR_MS
         else -> Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
@@ -20,7 +20,8 @@ internal enum class GuideMode(val label:String) {
         TONIGHT -> p.end > evening(now)
         TODAY, TOMORROW, ALL -> true
         SAVED -> p.start > now
-        SPORTS -> sport.matches(p.title)
+        LIVE_SPORTS -> now in p.start until p.end && isSport(p.title)
+        SPORTS -> isSport(p.title)
         FILMS -> (movie.matches(p.title) || "سینمایی" in p.title) && p.start >= now-10*60_000
     }
 
@@ -28,7 +29,10 @@ internal enum class GuideMode(val label:String) {
         maxOf(now,Instant.ofEpochMilli(now).atZone(zone).toLocalDate().atTime(18,0).atZone(zone).toInstant().toEpochMilli())
 
     private companion object {
-        val sport = ProgrammeQuery.parse("ورزش الان")
+        private val sport = ProgrammeQuery.parse("ورزش الان")
+        private val abbreviation = Regex("""(?i)\b(?:f1|mma|atp|wta|nfl|uefa|fifa)\b""")
+        private fun isSport(title:String) = sport.matches(title.replace("مسابقه","")) ||
+            abbreviation.containsMatchIn(title)
         val movie = ProgrammeQuery.parse("فیلم")
     }
 }
