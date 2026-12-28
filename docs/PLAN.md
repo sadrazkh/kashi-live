@@ -1,5 +1,10 @@
 # Kashi Live delivery plan
 
+## Version 0.12.0 delivery and acceptance
+
+Keep the Android preview below 2 MB with no additional runtime dependencies. Confirm per-station track recovery, local caption timing across picker cancellation and channel changes, bounded search history and independent GEM playlist monitoring. Check compatibility against Media3 1.4.1 separately. Report fresh XMLTV coverage at one instant. Accept only identified, public second sources that pass live checks. Document missing data and device tests in [verification](VERIFICATION.md).
+
+
 ## Version 0.9.0 delivery and acceptance
 
 Keep the 24 reviewed additions available on first launch with no network. Check bilingual GEM search, daily incremental updates, invalid feed rollback, same-language recovery and multi-file import using the existing TV controls. Verify size and signature continuity on the standalone preview and compile against the host Media3 version in isolation. Reserve device playback, regional access, guide availability and sustained buffering measurements for box checks. See [verification](VERIFICATION.md).

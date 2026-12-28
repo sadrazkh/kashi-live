@@ -2,9 +2,9 @@
 
 ## Version 0.12.0 preview
 
-The standalone APK is 1,846,147 bytes (version code 13). Its SHA-256 is 3656f60464e1b3f6cbbff2ac2934a38771b47cdcbad3e8472445ff2a9a71e7b7. Alignment, package version, previous signing certificate, 39 Python tests, the 16 focused Android tests and a separate Media3 1.4.1 compile passed. No TV box, paired phone or sustained recording test was available. The host was untouched.
+The standalone APK is 1,846,251 bytes (version code 13). Its SHA-256 is eb5156b09578de7d2cdb2e6441472668cf0444bc69f3dc82a3e2ee13774359ae. Alignment, package version, previous signing certificate, 43 Python tests, all 159 Android tests and a separate Media3 1.4.1 compile passed. No TV box, paired phone or sustained recording test was available. The host was untouched.
 
-At 2026-12-28 17:31:45 UTC the [local collection](guide-0.12.csv) contained 782 unexpired listings for 24 Persian stations, including 23 with both current and later programmes. The 10,414-byte compressed file used valid previous intervals. Published totals can differ. Several provincial pages contained only a generic live block, and the Persiana feed provided no current rows during inspection. No OCR-derived times were included. All 13 [GEM playlists](GEM12.md) advanced in the manifest check. No new public GEM source passed. Coverage above 80, 240 Persian channels and 120 backup stations remain open.
+At 2026-12-28 17:46:12 UTC the [local collection](guide-0.12.csv) contained 913 unexpired listings across 25 Persian stations with both current and later programmes. The 11,964-byte compressed file used valid previous intervals. Published totals can differ. Several provincial pages contained only a generic live block, and the Persiana feed provided no current rows during inspection. The Iran-e Farda weekly transcription is checked against the station’s published images before collection. No OCR engine is required. All 13 [GEM playlists](GEM12.md) advanced in the manifest check. No new public GEM source passed. Coverage above 80, 240 Persian channels and 120 backup stations remain open.
 
 ## Version 0.11.0 preview
 

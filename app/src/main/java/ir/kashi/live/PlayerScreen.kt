@@ -269,6 +269,7 @@ internal class PlayerScreen(
                 }
             }
             live.quality(limit)
+            live.onDiscontinuity { if(!closed && engine===live) captions.rebase() }
             live.onCaption { text -> if (!closed && engine===live) captions.cue(text) }
         }
         current.station(channel?.id.orEmpty())

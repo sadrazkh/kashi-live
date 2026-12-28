@@ -30,6 +30,8 @@ class PlayerScreenTest {
         val playing: (Boolean) -> Unit
     ) : LiveEngine {
         override var activeSource: Source? = null
+        override var positionMs = 0L
+        override val moving get() = true
         var starts = 0
         var toggles = 0
         var retries = 0
@@ -196,6 +198,35 @@ class PlayerScreenTest {
         assertTrue(find(screen.view, "تنظیمات")?.hasFocus() == true)
         assertTrue(screen.back())
         assertFalse(screen.back())
+    }
+
+    @Test fun localCaptionClockSurvivesCancelledReplacementAndStopsOnChannelChange() {
+        screen.pickCaption={}
+        fun pick() {
+            tap("نمایش کنترل پخش")
+            tap("تنظیمات")
+            tap("زیرنویس")
+            tap("فایل زیرنویس")
+        }
+        fun advance() = shadowOf(Looper.getMainLooper()).idleFor(200, TimeUnit.MILLISECONDS)
+        fake.firstFrame()
+        pick()
+        screen.finishPicker(LocalCaptions.parse(("1\n00:00:00,000 --> 00:00:01,000\nFirst text\n\n"+
+            "2\n00:00:01,000 --> 00:00:05,000\nNext text\n").byteInputStream()))
+        advance()
+        assertTrue(find(screen.view,"First text")!=null)
+        pick()
+        screen.pausePicker()
+        advance()
+        screen.finishPicker(null)
+        fake.firstFrame()
+        advance()
+        fake.positionMs=1600
+        advance()
+        assertTrue(find(screen.view,"Next text")!=null)
+        screen.show(channel.copy(id="Other.tv"),feeds)
+        advance()
+        assertTrue(find(screen.view,"Next text")==null)
     }
 
     @Test fun openSubtitleFileUsingAccessibilityAndReturnOnCancel() {

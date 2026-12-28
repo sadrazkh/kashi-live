@@ -68,9 +68,12 @@ internal class CaptionOverlay(
         if(file!=null) label.post(tick)
     }
     fun rebase() {
+        label.removeCallbacks(tick)
         queue.clear()
         base=null
-        if (local==null) show("")
+        embedded=""
+        show("")
+        if (local!=null && engine()!=null) label.post(tick)
     }
     fun style() {
         label.setTextSize(TypedValue.COMPLEX_UNIT_PX,ui.d(sizes[prefs.getInt("size",1)]).toFloat())

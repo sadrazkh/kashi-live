@@ -17,7 +17,7 @@ During playback, Up and Down change channels. Press OK or tap the picture to sho
 - Player settings remember the audio and subtitle selection for each channel. Automatic audio prefers Persian. Enable automatic Persian subtitles or select a supported text track. Load local UTF-8 SRT or WebVTT captions and adjust their appearance and timing. See [captions](docs/CAPTIONS.md).
 - Search for **فیلم دوبله فارسی** or **شبکه ترکی با زیرنویس فارسی** after viewing channels. These filters use supported tracks seen during playback. An audio language does not establish whether the soundtrack is dubbed.
 - The recording player can select tracks already present in the recording. Established transfers allow additional bounded reconnect attempts. External HLS renditions and local subtitle files are not remuxed into recordings.
-- The Persian feed accepts up to 72 hours of confirmed programmes. A separate [GEM check](docs/GEM12.md) runs on the publisher. All 13 GEM stations still have one public origin. There are 220 Persian-tagged channels and 84 with matching alternatives.
+- The Persian feed accepts up to 72 hours of published programmes, including the [Iran-e Farda weekly grid](docs/AUTO-GUIDE.md). The [December 28 audit](docs/guide-0.12.csv) found current and upcoming listings for 25 Persian stations. The 81-station target remains open. A separate [GEM check](docs/GEM12.md) runs on the publisher. All 13 GEM stations still have one public origin. There are 220 Persian-tagged channels and 84 with matching alternatives.
 
 ## Version 0.11.0 preview
 

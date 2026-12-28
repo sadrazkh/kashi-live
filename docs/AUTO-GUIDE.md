@@ -2,6 +2,8 @@
 
 ## Version 0.12.0
 
+The [Iran-e Farda adapter](../tools/farda12.py) uses the Tehran column of the seven recurring charts on the [official weekly schedule](https://iranefardalive.com/schedule), transcribed on December 28, 2026. Only programme names and times are stored. The first repeat is shown 510 minutes later on each chart. The second repeat has its own times. Adjacent starts bound each slot. No end is guessed for the final item. Each export verifies the original image URL on the page and compares the file against the reviewed SHA-256 digest. A new or inaccessible chart yields no fresh entries for that day. The previous import may retain unexpired rows. Special broadcasts may depart from the weekly plan. No image or OCR engine ships in the app.
+
 The compact Persian guide accepts starts within 72 hours. The existing low, normal and high memory profiles still retain at most 24, 48 and 72 hours respectively. The static mirror default remains 48 hours. Only published intervals are retained. The independent GEM monitoring job cannot block guide publication.
 
 ## Version 0.11.0

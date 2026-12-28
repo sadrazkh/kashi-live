@@ -57,6 +57,7 @@ internal interface LiveEngine {
     fun quality(value: VideoLimit) {}
     fun options(captions: Boolean): List<StreamOption> = emptyList()
     fun station(id:String) {}
+    fun onDiscontinuity(receive:()->Unit) {}
     val positionMs:Long get()=0
     val moving:Boolean get()=false
     fun onCaption(receive: (String) -> Unit) {}
@@ -308,6 +309,8 @@ internal class Playback(
 
     private val tracks=TrackMenu(app,player)
     private var stationId=""
+    private var discontinuity:()->Unit={}
+    override fun onDiscontinuity(receive:()->Unit) { discontinuity=receive }
     override fun station(id:String) { stationId=id }
     override val moving get()=!closed && player.isPlaying
     private val timeWindow=androidx.media3.common.Timeline.Window()
@@ -433,7 +436,7 @@ internal class Playback(
         player.stop()
         player.clearMediaItems()
         caption("")
-        if (!closed) tracks.reset(stationId)
+        if (!closed) { discontinuity(); tracks.reset(stationId) }
         pictureSize = ""
         if (!closed) report("")
         frames.reset()
