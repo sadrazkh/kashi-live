@@ -1,5 +1,15 @@
 # Persian channel backup sources
 
+## Reviewed additions in 0.10.0
+
+The [reviewed list](../tools/alternates10.json) adds 15 HTTPS playlists to the backup table, bringing the total to 159. The count of Persian-tagged stations with multiple addresses for the same language and edition rises from 77 to 82.
+
+The [FATV directory](https://fatv.live/fa/watch/gem-food-hvxgi0) identified Persiana [Reality](https://fatv.live/fa/watch/persiana-reality-30fig2) and [Teen](https://fatv.live/fa/watch/persiana-teen-1vauhmy), Arvan TV, Datis TV, Iran Nama, Iran-e Farda, IRIB 1, 2 and 4, Amouzesh, Mostanad, IRINN, Nasim, Ofogh and Tehran TV. The [Persiana channel directory](https://persianagroup.tv/api/v1/channels) also confirmed Reality. No distinct eligible GEM source was verified. Persiana+ was excluded because the broadcaster flags it for subscription access.
+
+On December 28, 2026, all 15 media playlists returned HTTP 200 and increasing media sequence numbers in two HTTPS requests at least 12 seconds apart. No segments were fetched. Existing addresses for Arvan, Datis, Iran Nama and Reality failed certificate validation on this network, and the old Teen address timed out. Station matching uses directory labels and catalog IDs. The checks cannot establish identical programming, independent providers, distribution rights or reliable playback. To repeat the check, run `python -B tools/check_alternates10.py --check-live` from the project root. Omitting the flag checks the reviewed file offline.
+
+## Original selection in 0.6.0
+
 Kashi Live 0.6.0 includes 144 alternate HTTPS manifest URLs across 65 existing station IDs. Two of these stations already had another address. Among the 172 Persian-tagged channels, the number with at least two URLs for a common language and feed rose from 14 to 77. The catalog includes multilingual stations. For example, Habib TV retains its Arabic audio label. A Persian tag does not guarantee a Persian audio track.
 
 ## Provenance

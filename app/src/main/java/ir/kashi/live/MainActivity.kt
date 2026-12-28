@@ -274,8 +274,8 @@ class MainActivity : Activity() {
                     }
                     return count
                 }
-                fun national() = fetch { RadioTelevision.update(app,force,stop::get) } +
-                    fetch { DomesticGuide.update(app,force,stop::get) }
+                fun national() = fetch { DomesticGuide.update(app,force,stop::get) }
+                val regional = fetch { auto.refresh("fa",force,stop::get) }
                 fun international() = fetch { PersianaGuide.update(app,force,stop::get) } +
                     fetch { BroadcasterGuide.update(app,force,stop::get) } +
                     fetch { SatelliteGuide.update(app,force,stop::get) }
@@ -287,10 +287,9 @@ class MainActivity : Activity() {
                     national() + extra.get()
                 } else {
                     // Keep the first, compact updates visible while the longer daily checks run.
-                    fetch { RadioTelevision.update(app,force,stop::get) } + international() +
-                        fetch { DomesticGuide.update(app,force,stop::get) }
+                    international() + national()
                 }
-                direct + fetch { ExtraGuide.update(app,force,stop::get) } + fetch { auto.refresh("fa",force,stop::get) } +
+                regional + direct + fetch { ExtraGuide.update(app,force,stop::get) } +
                     if (region !in listOf("fa","ir")) fetch { auto.refresh(region,force,stop::get) } else 0
             }.getOrDefault(-1)
             main.post {

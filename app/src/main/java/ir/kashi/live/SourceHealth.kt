@@ -15,7 +15,7 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
 
     private fun key(source: Source): String {
         val identity = source.lang + "\u0000" + source.feed + "\u0000" + source.url
-        return digest(identity)
+        return digest(if (Names.elsewhere()) "remote\u0000" + identity else identity)
     }
 
     private fun digest(identity:String):String {

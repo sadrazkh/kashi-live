@@ -36,10 +36,10 @@ class BackupSourcesTest {
                     assertTrue(hosts.add(URI(s.url).host))
                 }
             }
-            assertEquals(65,changed)
-            assertEquals(144,added)
-            assertEquals(77,withAlternate)
-            assertEquals(3,db.sources("IRIB1.ir").size)
+            assertEquals(71,changed)
+            assertEquals(159,added)
+            assertEquals(82,withAlternate)
+            assertEquals(4,db.sources("IRIB1.ir").size)
             assertTrue(db.sources("HabibTV.ir").all { it.lang == "ara" })
             assertEquals(db.primarySources("MohabatTV.us"),db.sources("MohabatTV.us"))
         }

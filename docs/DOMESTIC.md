@@ -1,5 +1,19 @@
 # Official domestic schedules
 
+## Scheduled export in 0.10.0
+
+The standard-library [collector](../tools/domestic10.py) requests 15 fixed station keys from the [national timetable](https://iribtv.ir/conductor) and two dates from [Persian iFilm](https://www.ifilmtv.ir/Schedule). The export runner makes these requests. It sends no viewer data. Each page is limited to 768 KiB before and after decompression. Redirects are rejected. A missing or malformed response leaves other stations available.
+
+The portal sometimes returns Channel One for an unknown key. The collector checks both the station heading and the Gregorian date in Tehran. It combines published minute starts with explicit durations, keeps the longest programme at a duplicate start and clips overlaps. Persian iFilm uses a different edition from iFilm 2. Each iFilm epoch must agree with the requested day, the Tehran clock and the GMT clock. The next published start supplies the end, up to a three-hour interval. The last entry is omitted until another confirmed start is available.
+
+At 2026-12-28 15:59:15 UTC a live run returned 337 unexpired entries on 13 distinct stations, each with both current and later listings. This count overlaps the on-device guide. The next-day iFilm request returned the current day and was rejected. The current-day response supplied four usable remaining intervals. The portal had no remaining Channel Three entries and no usable Pooya or Omid entries. Run `python -B tools/test_domestic10.py` for the offline checks.
+
+### Provincial coverage
+
+The [community export](https://github.com/kgkaku/IRIB-Live-Channels-Playlist/blob/main/epg.xml) collected at 15:56 UTC on December 28 contained 399 entries. The [official Channel One table](https://iribtv.ir/conductor?ch=tv1) placed کتاب یک at 17:34 in Tehran. The export labelled it 17:34:48 UTC. Twenty-seven news titles gave times matching the supposed UTC clock to within a minute. For example, the 17:00 Khuzestan bulletin started at 16:59:49 +0000. The latest end was 19:02:49, earlier than the 19:26 Tehran collection time when interpreted as local time. The scheduled export excludes this source. HTTPS handshakes for the Fars, Isfahan and Tabriz regional portals timed out. None of these checks established future provincial schedules.
+
+## On-device sources
+
 Version 0.8.0 also checks the national portal for [Namayesh](https://iribtv.ir/conductor?ch=namayeshtv) and [Tamasha](https://iribtv.ir/conductor?ch=tamashatv). A valid response must carry the requested station in its page title and the correct Tehran calendar date. The December 27 snapshot supplied Namayesh listings. Tamasha had a dated heading and an empty timetable. To replay these extra responses, add files named `guide8-namayeshtv` and `guide8-tamashatv` under `KASHI_DOMESTIC_DIR`.
 
 The [Telewebion archive client](https://github.com/sepehr071/telewebion-mcp) describes an episode log with a delay. Reusing previous broadcasts as future programmes would introduce incorrect recording times. The [community IRIB export](https://github.com/kgkaku/IRIB-Live-Channels-Playlist) included 27 distinct station keys on December 27, including past entries. The Sepehr community export contained no programmes. Reachability checks for provincial broadcaster pages timed out from the development network. Only successfully parsed, unexpired titles contribute to coverage.

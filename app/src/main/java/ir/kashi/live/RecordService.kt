@@ -206,7 +206,7 @@ class RecordService:Service() {
                     repeat(10) { if(!done()) Thread.sleep(200) }
                 }
             }
-            completed=written>0 && !timedOut && reachedEnd && outage==0L
+            completed=written>0 && !timedOut && reachedEnd && outage==0L && interruptions==0
             if (completed) reason=""
         } catch (_:Exception) {
             // Preserve earlier files after an I/O or system failure.

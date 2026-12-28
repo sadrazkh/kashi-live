@@ -43,7 +43,7 @@ internal data class Programme(val title: String, val start: Long, val end: Long)
 /** All file access belongs on a worker. An import never holds the catalog open during parsing. */
 internal class Guide(context: Context, private val region: String? = null) {
     private val app = context.applicationContext
-    init { require(region == null || region in setOf("persiana","domestic","satellite","extra0","extra1","extra2") || Regex("[a-z]{2}").matches(region)) }
+    init { require(region == null || region in setOf("persiana","domestic","satellite","bundle","regional","extra0","extra1","extra2") || Regex("[a-z]{2}").matches(region)) }
     private val file get() = File(app.noBackupFilesDir, if (region == null) "guide-v1.db" else "auto-guide-$region.db")
 
     fun installed(): Boolean = file.isFile
@@ -55,10 +55,13 @@ internal class Guide(context: Context, private val region: String? = null) {
     }
 
     private fun readAll(read: (SQLiteDatabase) -> Boolean) {
-        val extra = autoFiles(app).sortedBy { when (it.name) {
+        // Old automatic IRIB exports contain delayed archive rows with unreliable offsets.
+        val extra = autoFiles(app).filterNot { it.name == "auto-guide-rb.db" }.sortedBy { when (it.name) {
             "auto-guide-ii.db","auto-guide-persiana.db","auto-guide-domestic.db" -> 0
-            "auto-guide-satellite.db","auto-guide-rb.db" -> 1
-            else -> 2
+            "auto-guide-satellite.db" -> 1
+            "auto-guide-bundle.db" -> 2
+            "auto-guide-fa.db" -> 3
+            else -> 4
         } }
         for (source in (listOf(file) + extra).distinct()) {
             if (!source.isFile) continue
@@ -220,7 +223,7 @@ internal class Guide(context: Context, private val region: String? = null) {
                 SQLiteDatabase.openOrCreateDatabase(tmp, null).use { db ->
                     db.disableWriteAheadLogging()
                     db.execSQL("CREATE TABLE guide(id TEXT, start INTEGER, stop INTEGER, title TEXT, PRIMARY KEY(id,start)) WITHOUT ROWID")
-                    val retain = region in setOf("rb","domestic","satellite","persiana") && file.isFile
+                    val retain = region in setOf("rb","domestic","satellite","persiana","fa","bundle","regional") && file.isFile
                     if (retain) db.execSQL("ATTACH DATABASE ? AS previous",arrayOf(file.absolutePath))
                     db.beginTransaction()
                     try {
@@ -267,7 +270,7 @@ internal class Guide(context: Context, private val region: String? = null) {
                 require(tmp.length() <= budget)
                 var bytes = tmp.length()
                 var files = 1
-                val keep = autoFiles(app).filter { it != file }.sortedByDescending { it.name in setOf("auto-guide-fa.db","auto-guide-ii.db","auto-guide-persiana.db","auto-guide-rb.db","auto-guide-domestic.db","auto-guide-satellite.db","auto-guide-extra0.db","auto-guide-extra1.db","auto-guide-extra2.db") }
+                val keep = autoFiles(app).filter { it != file }.sortedByDescending { it.name in setOf("auto-guide-bundle.db","auto-guide-regional.db","auto-guide-fa.db","auto-guide-ii.db","auto-guide-persiana.db","auto-guide-rb.db","auto-guide-domestic.db","auto-guide-satellite.db","auto-guide-extra0.db","auto-guide-extra1.db","auto-guide-extra2.db") }
                 for (other in keep) {
                     if (files >= 12 || bytes + other.length() > budget || now - other.lastModified() > 96*HOUR_MS)
                         expired.add(other)
@@ -298,8 +301,8 @@ internal class Guide(context: Context, private val region: String? = null) {
     }
 }
 
-private class LimitedInput(input: InputStream, val checkActive: () -> Unit, mib: Int = 16) : FilterInputStream(input) {
-    private var remaining = mib * 1024 * 1024
+internal class LimitedInput(input: InputStream, val checkActive: () -> Unit, mib: Int = 16, bytes: Int = mib * 1024 * 1024) : FilterInputStream(input) {
+    private var remaining = bytes
 
     override fun read(): Int {
         checkActive()
@@ -325,7 +328,7 @@ private class GuideChannels(context: Context, checkActive: () -> Unit, private v
 
     init {
         Playlist(context).collectGuideIds(ids)
-        if (region in setOf("domestic","satellite","persiana","ii")) {
+        if (region in setOf("domestic","satellite","persiana","ii","bundle","regional")) {
             Catalog(context).use { catalog -> ids.addAll(catalog.guideKeys()) }
         } else if (region == "rb") {
             mapped.putAll(RadioTelevision.ids(context))

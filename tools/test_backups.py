@@ -7,7 +7,7 @@ import unittest
 from urllib.parse import urlsplit
 import sys
 
-from build_backups import ASSET, DATABASE, EXACT, PRIMARY, EDGE, build, generate
+from build_backups import ASSET, DATABASE, EXACT, PRIMARY, EDGE, build, generate, reviewed
 from build_catalog import accepted
 
 
@@ -17,7 +17,8 @@ class BackupsTest(unittest.TestCase):
             hosts = defaultdict(set)
             entries = ASSET.read_text(encoding="utf-8").splitlines()
             self.assertLess(ASSET.stat().st_size, 65536)
-            self.assertEqual(len(entries), 144)
+            supplement = {(row["id"],row["url"]) for row in reviewed()}
+            self.assertEqual(len(entries), 144 + len(supplement))
             for line in entries:
                 key, anchor, feed, lang, quality, url = line.split("\t")
                 original = db.execute("SELECT url,feed,lang FROM stream WHERE id=?", (key,)).fetchall()
@@ -27,12 +28,16 @@ class BackupsTest(unittest.TestCase):
                 self.assertNotIn(host, hosts[key] | {urlsplit(row[0]).hostname for row in original})
                 hosts[key].add(host)
                 self.assertLessEqual(len(hosts[key]) + len(original), 5)
-                if key in EXACT:
+                if (key,url) in supplement:
+                    supplement.remove((key,url))
+                    self.assertEqual(lang,"fas")
+                elif key in EXACT:
                     self.assertEqual(url, EXACT[key])
                 else:
                     self.assertEqual(PRIMARY.fullmatch(anchor)[1], EDGE.fullmatch(url)[1])
                     self.assertEqual(quality, EDGE.fullmatch(url)[2] + "p")
-            self.assertEqual(len(hosts),65)
+            self.assertFalse(supplement)
+            self.assertEqual(len(hosts),71)
 
     def test_reject_mismatch_header_duplicate_and_unsuitable_endpoint(self):
         tag = '#EXTINF:-1 tvg-id="IRIB1.ir" tvg-language="fas",Station'

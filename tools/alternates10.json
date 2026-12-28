@@ -1,0 +1,17 @@
+[
+  {"id": "AmouzeshTV.ir", "url": "https://ib.abntv.live/hls/amouzesh.m3u8"},
+  {"id": "ArvanTV.ir", "url": "https://seenhls.wns.live/hls/stream.m3u8"},
+  {"id": "DatisTV.ir", "url": "https://dathls.wns.live/hls/stream.m3u8"},
+  {"id": "IRIB1.ir", "url": "https://ib.abntv.live/hls/irtv1.m3u8"},
+  {"id": "IRIB2.ir", "url": "https://ib.abntv.live/hls/ibtv2.m3u8"},
+  {"id": "IRIB4.ir", "url": "https://ib.abntv.live/hls/ibtv4.m3u8"},
+  {"id": "IRIBMostanad.ir", "url": "https://ib.abntv.live/hls/ibmostanad.m3u8"},
+  {"id": "IRINN.ir", "url": "https://ib.abntv.live/hls/irinn.m3u8"},
+  {"id": "IranNama.fr", "url": "https://irnamahls.wns.live/hls/stream.m3u8"},
+  {"id": "IraneFardaTV.uk", "url": "https://hls.iranfarda.live/hls/stream.m3u8"},
+  {"id": "Nasim.ir", "url": "https://ib.abntv.live/hls/nasim.m3u8"},
+  {"id": "OfoghTV.ir", "url": "https://ib.abntv.live/hls/ofogh.m3u8"},
+  {"id": "PersianaReality.fr", "url": "https://realhls.persiana.live/hls/stream.m3u8"},
+  {"id": "PersianaTeen.fr", "url": "https://teenhls.persiana.live/hls/stream.m3u8"},
+  {"id": "TehranTV.ir", "url": "https://ib.abntv.live/hls/ibtehran.m3u8"}
+]

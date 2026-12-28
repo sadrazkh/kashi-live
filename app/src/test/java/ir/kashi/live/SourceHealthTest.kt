@@ -29,6 +29,20 @@ class SourceHealthTest {
         app.getSharedPreferences("library", Context.MODE_PRIVATE).edit().putBoolean("remember", true).apply()
     }
 
+    @Test fun directAndRemoteRoutesLearnSeparately() {
+        val previous = Names.elsewhere
+        try {
+            Names.elsewhere = { true }
+            health.stable(second)
+            assertEquals(second,health.order(base).first())
+            Names.elsewhere = { false }
+            assertEquals(first,health.order(base).first())
+            health.clear()
+            Names.elsewhere = { true }
+            assertFalse(health.recentSuccess(base))
+        } finally { Names.elsewhere = previous }
+    }
+
     @Test fun stableStartSurvivesReopeningAndRespectsLanguageEditionAndManualOverride() {
         val english = second.copy(lang = "eng")
         val local = second.copy(feed = "local")

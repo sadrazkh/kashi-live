@@ -2,6 +2,7 @@
 import argparse
 import collections
 import hashlib
+import json
 import pathlib
 import re
 import sqlite3
@@ -80,12 +81,24 @@ def build(db, lines):
     return result
 
 
+def reviewed():
+    return json.loads(pathlib.Path(__file__).with_name("alternates10.json").read_text(encoding="utf8"))
+
+
 def generate(playlist):
     data = playlist.read_bytes()
     if hashlib.sha256(data).hexdigest() != SNAPSHOT:
         raise ValueError("Review the new source and license before updating SNAPSHOT")
     with sqlite3.connect(DATABASE.as_uri() + "?mode=ro", uri=True) as db:
         rows = build(db, data.decode("utf-8-sig").splitlines())
+        for item in reviewed():
+            key, url = item["id"], item["url"]
+            streams = db.execute("SELECT url,feed,lang FROM stream WHERE id=? ORDER BY rank", (key,)).fetchall()
+            if not streams or not accepted(item) or {s[2] for s in streams} != {"fas"} or len({s[1] for s in streams}) != 1:
+                raise ValueError("Review alternative for " + key)
+            if db.execute("SELECT 1 FROM stream WHERE url=?", (url,)).fetchone():
+                raise ValueError("Duplicate catalog link for " + key)
+            rows.append("\t".join([key, *streams[0], "", url]))
     return ("\n".join(rows) + "\n").encode()
 
 

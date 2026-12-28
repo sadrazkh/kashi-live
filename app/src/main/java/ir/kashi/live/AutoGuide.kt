@@ -29,30 +29,46 @@ internal class AutoGuide(
             else -> region.trim().lowercase(Locale.ROOT)
         }
         if (!Regex("[a-z]{2}").matches(code)) return 0
-        val sources = buildList {
-            if (mirror?.startsWith("https://") == true) add(mirror.trimEnd('/') + "/epg/$code.xml.gz")
-            when (code) {
-                "fa" -> {
-                    val root = "https://raw.githubusercontent.com/Samhouston010/persiana-tv-epg/main/"
-                    add(root + "final.xml.gz")
-                }
-                "tr" -> add("https://epgshare01.online/epgshare01/epg_ripper_TR1.xml.gz")
-            }
-            val country = if (code == "fa") "ir" else code
-            add("https://dearbulut.github.io/iptv/epg/$country.xml.gz")
-        }
         val now = System.currentTimeMillis()
         Guide.prune(app,now)
+        val started = android.os.SystemClock.elapsedRealtime()
+        fun expired() = android.os.SystemClock.elapsedRealtime() - started > 45_000
+        fun stopped() = cancelled() || expired()
+        val country = if (code == "fa") "ir" else code
+        val local = "https://dearbulut.github.io/iptv/epg/$country.xml.gz"
+        val custom = mirror?.takeIf { it.startsWith("https://") }?.trimEnd('/')?.plus("/epg/$code.xml.gz")
+        if (code != "fa") {
+            val sources = listOfNotNull(custom,
+                if (code == "tr") "https://epgshare01.online/epgshare01/epg_ripper_TR1.xml.gz" else null, local)
+            return update(code, sources, now, force, ::stopped)
+        }
+        // One regional success cannot hide another provider's exclusive stations.
+        val feeds = listOf(
+            "bundle" to (custom ?: "https://raw.githubusercontent.com/sadrazkh/kashi-live/guide-v1/fa.xml.gz"),
+            "fa" to "https://raw.githubusercontent.com/Samhouston010/persiana-tv-epg/main/final.xml.gz",
+            "regional" to local
+        )
+        var total = 0
+        var failed = false
+        for ((slot,url) in feeds) {
+            if (stopped()) break
+            val count = update(slot,listOf(url),now,force,::stopped)
+            if (count < 0) failed = true else total += count
+        }
+        return if (failed && total == 0 && !cancelled()) -1 else total
+    }
+
+    private fun update(code: String, sources: List<String>, now: Long, force: Boolean,
+                       stopped: () -> Boolean): Int {
         val db = Guide(app, code)
         val remaining = prefs.getLong(code,0L) - now
         if (!force && remaining in 1L..6*HOUR_MS && (db.installed() || remaining <= HOUR_MS)) return 0
-        val started = android.os.SystemClock.elapsedRealtime()
-        fun expired() = android.os.SystemClock.elapsedRealtime() - started > 45_000
+        val conditional = code == "bundle" && mirror == null
         for (url in sources) {
-            if (cancelled()) return 0
-            if (expired()) break
+            if (stopped()) return 0
+            var tag: String? = null
             val count = runCatching {
-                fun store(input: InputStream) = db.replace(input, now) { cancelled() || expired() }
+                fun store(input: InputStream) = db.replace(input,now,stopped)
                 if (fetch != null) store(fetch.invoke(url)) else {
                     val connection = URL(url).openConnection() as HttpsURLConnection
                     try {
@@ -61,19 +77,29 @@ internal class AutoGuide(
                         connection.instanceFollowRedirects = false
                         connection.useCaches = false
                         connection.setRequestProperty("Accept-Encoding","identity")
-                        require(connection.responseCode == 200 && connection.contentLengthLong <= 4*1024*1024)
-                        store(connection.inputStream)
-                    } finally {
-                        connection.disconnect()
-                    }
+                        if (conditional && db.installed() && !force) {
+                            tag = prefs.getString("bundle-etag",null)
+                            tag?.let { connection.setRequestProperty("If-None-Match",it) }
+                        }
+                        val status = connection.responseCode
+                        if (status == 304 && tag != null && db.installed()) 0 else {
+                            val limit = if (conditional) 500_000 else 4*1024*1024
+                            require(status == 200 && connection.contentLengthLong <= limit)
+                            if (conditional) tag = connection.getHeaderField("ETag")?.takeIf { it.length in 1..128 }
+                            val raw = connection.inputStream
+                            store(if (conditional) LimitedInput(raw,stopped,bytes=limit) else raw)
+                        }
+                    } finally { connection.disconnect() }
                 }
             }.getOrNull()
             if (count != null) {
-                prefs.edit().putLong(code,now+6*HOUR_MS).apply()
+                val edit = prefs.edit().putLong(code,now+6*HOUR_MS)
+                if (code == "bundle") edit.putString("bundle-etag",tag)
+                edit.apply()
                 return count
             }
         }
-        if (cancelled()) return 0
+        if (stopped()) return 0
         prefs.edit().putLong(code,now+HOUR_MS).apply()
         return -1
     }

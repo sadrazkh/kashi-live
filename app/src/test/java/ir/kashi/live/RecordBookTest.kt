@@ -141,6 +141,7 @@ class RecordBookTest {
             Thread.sleep(5)
         }
         val saved=book.get(first.id)!!
+        assertEquals(Capture.PARTIAL,saved.state)
         assertEquals(376L,saved.bytes)
         assertEquals(2,saved.files().size)
         assertTrue(saved.note.contains("وقفه"))

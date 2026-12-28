@@ -14,6 +14,28 @@ import java.util.Locale
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class AutoGuideTest {
+    @Test fun persianSourcesMergeAndSurvivePartialFailure() {
+        val app = RuntimeEnvironment.getApplication()
+        val now = System.currentTimeMillis()
+        val fmt = DateTimeFormatter.ofPattern("yyyyMMddHHmmss",Locale.ROOT).withZone(ZoneOffset.UTC)
+        val start = fmt.format(Instant.ofEpochMilli(now-30000))
+        val end = fmt.format(Instant.ofEpochMilli(now+HOUR_MS))
+        val ids = listOf("GEMFit.tr","PersianaFamily.fr","HispanTV.ir")
+        var calls = 0
+        val auto = AutoGuide(app) { url ->
+            val id = ids[calls++ % 3]
+            if (calls == 1) assertTrue(url.endsWith("/guide-v1/fa.xml.gz"))
+            if (calls > 3 && id != "HispanTV.ir") error("offline")
+            """<tv><programme channel="$id" start="$start" stop="$end"><title>Show $calls</title></programme></tv>""".byteInputStream()
+        }
+        assertEquals(3,auto.refresh(force=true))
+        assertEquals(0,auto.refresh())
+        assertEquals(3,calls)
+        assertEquals(1,auto.refresh(force=true))
+        val rows = Guide(app).nowNext(ids,now)
+        assertEquals(listOf("Show 1","Show 2","Show 6"),ids.map { rows[it]?.single()?.title })
+    }
+
     @Test fun regionalRoutingAndStaleCleanup() {
         val app = RuntimeEnvironment.getApplication()
         val now = System.currentTimeMillis()
@@ -66,7 +88,7 @@ class AutoGuideTest {
         assertEquals(2,auto.refresh("IR",true))
         assertEquals("https://example.org/epg/fa.xml.gz",urls.first())
         assertEquals(0,auto.refresh())
-        assertEquals(2,urls.size)
+        assertEquals(3,urls.size)
         assertEquals("کاشی",db.search("كاشي").single().second.title)
         assertEquals(2,db.search("",200,now).size)
         assertEquals(-1,auto.refresh(force=true))

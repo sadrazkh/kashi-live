@@ -77,7 +77,9 @@ class RadioTelevisionTest {
         org.junit.Assume.assumeTrue(paths.all { !it.isNullOrBlank() })
         val now = Instant.parse("2026-12-27T12:00:00Z").toEpochMilli()
         fun stream(index:Int) = java.io.File(requireNotNull(paths[index])).inputStream()
+        // Exercise exclusion of the legacy archive even when upgrading with a cached copy.
         Guide(app,"rb").replace(stream(0),now)
+        assertTrue(Guide(app).stations(now).isEmpty())
         Guide(app,"fa").replace(stream(1),now)
         Guide(app,"ii").replace(stream(2).use { BroadcasterGuide.parse(it){false} },now)
         val domestic = System.getenv("KASHI_DOMESTIC_DIR")
