@@ -1,5 +1,11 @@
 # Kashi Live preview verification
 
+## Version 0.11.0 checkpoint
+
+The signed standalone preview (code 12) passed alignment and signature checks at 1,831,267 bytes. The isolated Media3 1.4.1 compile and 27 Python tests passed. The full Android run passed 147 of 148 tests. The one incorrect expectation about deleting retained iFilm listings was corrected and the SatelliteGuideTest suite and assemblePreview passed on rerun. Repeat the full suite before tagging. No TV box or paired phone test was run.
+
+At 2026-12-28 16:34:50 UTC the local generator returned 524 listings, 18 current and next stations, 8,202 compressed bytes. This excludes on-device sources. No public GEM backup was verified. The 81 guide, 230 catalog and 120 backup targets, separate backup updates and host-independent device verification remain open. Do not publish as complete. No host edits.
+
 ## Version 0.10.0
 
 The standalone preview is 1,828,919 bytes. SHA-256 is `1b30737d89dcd32d5c3e1ac7e629292d45fb603eb52f27a72014d62278157ffe`. The Android build, alignment, signature, 145 Android unit tests, 24 Python tests and isolated Media3 1.4.1 compile succeeded. The host was untouched.

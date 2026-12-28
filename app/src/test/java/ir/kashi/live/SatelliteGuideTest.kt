@@ -44,9 +44,9 @@ class SatelliteGuideTest {
         }
         assertEquals(1,guide.replace(movie(start+HOUR_MS),now))
         assertEquals(Programme("Show",start,start+HOUR_MS),guide.schedule("iFilm2.ir",now).single())
+        assertTrue(guide.schedule("iFilmPersian.ir",now).isEmpty())
         assertEquals(1,guide.replace(movie(start+HOUR_MS,"iFilmPersian.ir"),now))
         assertEquals(Programme("Show",start,start+HOUR_MS),guide.schedule("iFilmPersian.ir",now).single())
-        assertTrue(guide.schedule("iFilm2.ir",now).isEmpty())
         assertTrue(runCatching { guide.replace(movie(start),now) }.isFailure)
     }
 
