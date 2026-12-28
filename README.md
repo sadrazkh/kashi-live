@@ -12,6 +12,13 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.12.0 preview
+
+- Player settings remember the audio and subtitle selection for each channel. Automatic audio prefers Persian. Enable automatic Persian subtitles or select a supported text track. Load local UTF-8 SRT or WebVTT captions and adjust their appearance and timing. See [captions](docs/CAPTIONS.md).
+- Search for **فیلم دوبله فارسی** or **شبکه ترکی با زیرنویس فارسی** after viewing channels. These filters use supported tracks seen during playback. An audio language does not establish whether the soundtrack is dubbed.
+- The recording player can select tracks already present in the recording. Established transfers allow additional bounded reconnect attempts. External HLS renditions and local subtitle files are not remuxed into recordings.
+- The Persian feed accepts up to 72 hours of confirmed programmes. A separate [GEM check](docs/GEM12.md) runs on the publisher. All 13 GEM stations still have one public origin. There are 220 Persian-tagged channels and 84 with matching alternatives.
+
 ## Version 0.11.0 preview
 
 - Settings reports local Persian coverage, expired listings and matching public alternatives. A listed URL can still be offline.

@@ -1,5 +1,9 @@
 # Automatic schedules
 
+## Version 0.12.0
+
+The compact Persian guide accepts starts within 72 hours. The existing low, normal and high memory profiles still retain at most 24, 48 and 72 hours respectively. The static mirror default remains 48 hours. Only published intervals are retained. The independent GEM monitoring job cannot block guide publication.
+
 ## Version 0.11.0
 
 The existing export adds [Mohabat and Nour](EXTRA11.md), the official [weekly Shabakeh 7 schedule](FOREIGN11.md) and [independent broadcaster retrieval](../tools/broadcast11.py) for BBC Persian, SAT-7 Pars, VOA Persian, Iran International and iFilm 2. The same facts may arrive on the box through existing direct readers. The export uses dated UTC intervals for BBC and Iran International. SAT-7 requires the selected UTC day and a bounded next start. VOA requires the selected Tehran date and skips ambiguous midnight rows. For iFilm 2 the displayed GMT_Time field uses a different clock and is ignored. The epoch and Tehran date and time must agree. The original iFilm Persian checks remain strict.
