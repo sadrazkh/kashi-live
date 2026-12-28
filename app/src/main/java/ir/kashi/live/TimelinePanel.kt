@@ -164,8 +164,8 @@ internal class TimelinePanel(
             modes.forEachIndexed { i,key ->
                 ui.style(key,i == mode.ordinal)
                 val width=when(GuideMode.entries[i]) {
-                    GuideMode.NOW,GuideMode.LIVE_SPORTS -> 95
-                    GuideMode.FILMS,GuideMode.SPORTS,GuideMode.SAVED -> 116
+                    GuideMode.NOW,GuideMode.LIVE_SPORTS,GuideMode.SPORT_NEXT -> 85
+                    GuideMode.FILMS,GuideMode.SPORTS,GuideMode.SAVED -> 100
                     else -> 65
                 }
                 put(key,ui.d(width),FILL,gap=if (i==0) 0 else ui.d(5))
@@ -219,7 +219,7 @@ internal class TimelinePanel(
     }
     private fun start():Long {
         val now = System.currentTimeMillis()
-        return (if (mode == GuideMode.TOMORROW) GuideMode.TODAY.until(now) else now) + hour * HOUR_MS
+        return (if (mode == GuideMode.TOMORROW || mode == GuideMode.SPORT_NEXT) GuideMode.TODAY.until(now) else now) + hour * HOUR_MS
     }
     fun reload() {
         waiting = true

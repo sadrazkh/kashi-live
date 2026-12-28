@@ -2,6 +2,14 @@
 
 Use the document picker to open a UTF-8 M3U file containing public HTTPS links you are authorized to watch. Choose a trusted file. Import reads the document locally. It never retrieves manifests, logos or remote guide references. Playback contacts the selected provider. The app retains a private SQLite snapshot outside Android backup. Clearing it leaves the original document untouched.
 
+## Online list in 0.17.0
+
+In **تنظیمات** open **فهرست و جدول پخش**, enter one trusted public HTTPS address ending in .m3u or .m3u8, then select **دریافت و ذخیره**. The source must contain a channel list. Never paste passwords, session URLs, subscription keys or tokens. Credentials, queries, fragments, redirects, local destinations, unusual ports and sensitive path patterns are rejected. The provider sees ordinary connection metadata. The client uses the existing proxy and DNS policy.
+
+The client downloads at most 4 MiB to a temporary cache file before parsing. Only a successful import installs the address and its managed rows into a private snapshot. Updating the same list or changing the address preserves locally imported URLs. A valid partial list can remove missing managed entries. A malformed or empty update retains the previous file. Use **قطع اتصال** to remove the address and its managed rows. Replacing or clearing the entire personal playlist also disconnects it.
+
+Automatic checks are eligible every six hours during foreground browsing with updates enabled on an unmetered connection. A failed download normally delays another attempt by one hour. Use the save button for a manual refresh. Personal matches precede catalog matches in plain unfiltered text search. Guide matching uses the existing tvg-id mapping. No remote logos, credentials or DRM licenses are fetched from playlist directives.
+
 ## Adding and replacing lists
 
 Open **تنظیمات** → **فهرست و جدول پخش** and select **انتخاب فایل M3U**. Use **افزودن فایل M3U** for each additional file. Existing entries keep their titles, groups, guide IDs, favorites and order. New links appear at the end of **فهرست من** in file order. The import message counts only new links. A file containing only previously imported links leaves the saved list unchanged.
@@ -12,7 +20,7 @@ To start over, use **جایگزینی فهرست** and choose a complete replace
 
 In **فهرست و جدول پخش**, focus **منبع جایگزین از فهرست من** and press OK to switch between **خاموش** (off, the default) and **روشن** (on). This setting persists across imports. Enable it only for trusted lists. Playback can then contact a matching personal stream automatically when another source fails.
 
-Use the exact, case-sensitive catalog ID as the entry's `tvg-id`, for example `tvg-id="GEMFit.tr"`. Titles and groups never establish a match. The catalog must already supply a source and all its sources must share one feed and language. Matching HTTPS HLS links are appended in import order, skipping duplicate URLs, up to five sources total. No quality is inferred. DASH links remain available in **فهرست من** only.
+Use the exact, case-sensitive catalog ID as the entry's `tvg-id`, for example `tvg-id="GEMFit.tr"`. Titles and groups never establish a match. The catalog must already supply a source and all its sources must share one feed and language. Matching HTTPS HLS and DASH links are appended in import order, skipping duplicate URLs, up to five sources total. No quality is inferred. Recording still requires a supported HLS source.
 
 The next source lookup uses the latest saved list. Replacing or clearing the list removes old alternatives. Switching the option off keeps the personal channels available separately.
 
@@ -57,4 +65,4 @@ In a trusted playlist, use the exact value in the second column as the tvg-id at
 
 Open the import screen after loading a trusted M3U. Select تطبیق نام‌ها to compare normalized Persian and English station names locally, including simple quality and TV suffixes. The dialog displays at most 200 suggestions with the destination station, ID and source hostname. Verify the edition and host before selecting a row. A playlist item can belong to one selected station. Saving a selection also enables the existing exact-ID fallback feature. Disable personal alternatives to stop using both kinds of links. Replacing or clearing the playlist clears name approvals.
 
-The existing public HTTPS HLS URL checks, five-source limit, single-edition requirement and playback health checks remain in force. A name match alone cannot verify a stream. Local approvals never modify the public list.
+The existing public HTTPS URL checks, five-source limit, single-edition requirement and playback health checks remain in force. A name match alone cannot verify a stream. Local approvals never modify the public list.

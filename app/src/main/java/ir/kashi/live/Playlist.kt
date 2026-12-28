@@ -41,18 +41,24 @@ internal class Playlist(context: Context) {
         require(limit >= 0 && offset >= 0)
         val key = SearchKey.normalize(query)
         if (limit == 0 || (key.isEmpty() && query.isNotBlank())) return emptyList()
-        val skyNames = if (key=="skysport")
-            " OR instr(n,'اسکایاسپورت')>0 OR instr(n,'اسکایاسپرت')>0 OR instr(n,'اسکایسپورت')>0 OR instr(n,'اسکایسپرت')>0"
-            else ""
         return read { db ->
             db.rawQuery("SELECT id,name,category FROM item WHERE instr(n,?)>0 OR instr(g,?)>0 " +
-                skyNames + " ORDER BY rowid LIMIT ? OFFSET ?", arrayOf(key,key,limit.toString(),offset.toString())).use { rows ->
+                " ORDER BY rowid LIMIT ? OFFSET ?", arrayOf(key,key,limit.toString(),offset.toString())).use { rows ->
                 buildList {
                     while (rows.moveToNext()) add(Channel(rows.getString(0), rows.getString(1),
                         "", "", "", rows.getString(2)))
                 }
             }
         }.orEmpty()
+    }
+
+    fun matchingCount(query:String):Int {
+        val key=SearchKey.normalize(query)
+        if(key.isEmpty()) return 0
+        return read { db ->
+            db.rawQuery("SELECT count(*) FROM item WHERE instr(n,?)>0 OR instr(g,?)>0",arrayOf(key,key))
+                .use { it.moveToFirst(); it.getInt(0) }
+        } ?: 0
     }
 
     fun personal(ids: List<String>, query: String): List<Channel> {
@@ -122,7 +128,7 @@ internal class Playlist(context: Context) {
         val result=ArrayList<Suggestion>()
         val known=channels.mapTo(hashSetOf()) { it.id }
         read { db ->
-            db.rawQuery("SELECT id,name,url,guide FROM item WHERE url LIKE '%.m3u8' ORDER BY rowid",null).use { rows ->
+            db.rawQuery("SELECT id,name,url,guide FROM item WHERE (url LIKE '%.m3u8' OR url LIKE '%.mpd') ORDER BY rowid",null).use { rows ->
                 while(rows.moveToNext() && result.size<200) {
                     val name=rows.getString(1)
                     if(rows.getString(3) in known) continue
@@ -169,7 +175,7 @@ internal class Playlist(context: Context) {
         return try {
             read { db ->
                 val result = original.toMutableList()
-                db.rawQuery("SELECT url FROM item WHERE guide=? AND url LIKE '%.m3u8' " +
+                db.rawQuery("SELECT url FROM item WHERE guide=? AND (url LIKE '%.m3u8' OR url LIKE '%.mpd') " +
                     "ORDER BY rowid LIMIT $MAX_SOURCES", arrayOf(channel)).use { rows ->
                     while (result.size < MAX_SOURCES && rows.moveToNext()) {
                         val url = rows.getString(0)
@@ -186,7 +192,7 @@ internal class Playlist(context: Context) {
                         db.rawQuery("SELECT url FROM item WHERE id=?",arrayOf(id)).use { row ->
                             if(row.moveToFirst()) {
                                 val url=row.getString(0)
-                                if(url.endsWith(".m3u8",true) && result.none { it.url==url } && publicHost(url)!=null)
+                                if(result.none { it.url==url } && publicHost(url)!=null)
                                     result.add(Source(url,edition.feed,edition.lang,""))
                             }
                         }
@@ -208,7 +214,20 @@ internal class Playlist(context: Context) {
     fun merge(input: InputStream, cancelled: () -> Boolean = { false }): Int =
         write(input, true, cancelled)
 
-    private fun write(input: InputStream, merge: Boolean, cancelled: () -> Boolean): Int = synchronized(writer) {
+    fun online():String = read { db ->
+        val found=db.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='subscription'",null)
+            .use { it.moveToFirst() }
+        if(!found) "" else db.rawQuery("SELECT address FROM subscription",null)
+            .use { if(it.moveToFirst()) it.getString(0) else "" }
+    }.orEmpty()
+
+    fun importOnline(input:InputStream,url:String,expected:String,cancelled:()->Boolean):Int =
+        synchronized(writer) {
+            check(online()==expected)
+            write(input,true,cancelled,url)
+        }
+
+    private fun write(input: InputStream, merge: Boolean, cancelled: () -> Boolean, online:String?=null): Int = synchronized(writer) {
         fun checkActive() {
             if (cancelled() || Thread.currentThread().isInterrupted) throw InterruptedIOException()
         }
@@ -226,7 +245,16 @@ internal class Playlist(context: Context) {
                         "url TEXT,n TEXT,g TEXT)")
                     db.execSQL("CREATE INDEX IF NOT EXISTS item_guide ON item(guide)")
                     fun size() = db.compileStatement("SELECT count(*) FROM item").use { it.simpleQueryForLong() }
+                    db.execSQL("CREATE TABLE IF NOT EXISTS managed(id TEXT PRIMARY KEY)")
+                    if(online!=null) {
+                        db.execSQL("CREATE TABLE IF NOT EXISTS subscription(address TEXT)")
+                        db.execSQL("DELETE FROM subscription")
+                        if(online.isNotEmpty()) db.execSQL("INSERT INTO subscription VALUES(?)",arrayOf(online))
+                        db.execSQL("DELETE FROM item WHERE id IN (SELECT id FROM managed)")
+                        db.execSQL("DELETE FROM managed")
+                    }
                     val previous = if (append) size() else 0L
+                    val boundary=db.compileStatement("SELECT coalesce(max(rowid),0) FROM item").use { it.simpleQueryForLong() }
                     db.beginTransaction()
                     try {
                         var valid = false
@@ -244,10 +272,13 @@ internal class Playlist(context: Context) {
                                 insert.bindString(5, url)
                                 insert.bindString(6, SearchKey.normalize(name))
                                 insert.bindString(7, SearchKey.normalize(group))
-                                insert.execute()
+                                val row=insert.executeInsert()
+                                if(row<0 && online==null && append)
+                                    db.execSQL("DELETE FROM managed WHERE id=?",arrayOf(id))
                             }
                         }
-                        require(valid)
+                        require(valid || online=="")
+                        if(online!=null) db.execSQL("INSERT INTO managed SELECT id FROM item WHERE rowid>?",arrayOf(boundary))
                         val total = size()
                         if (total > MAX_CHANNELS) throw TooManyChannels()
                         db.setTransactionSuccessful()
@@ -258,7 +289,7 @@ internal class Playlist(context: Context) {
                 }
             }
             checkActive()
-            if (count > 0) {
+            if (count > 0 || online!=null || merge) {
                 Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
                 if(!merge) prefs.edit().remove("approved").apply()
             }

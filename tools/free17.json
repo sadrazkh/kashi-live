@@ -1,0 +1,371 @@
+[
+  {
+    "id": "TennisChannelGermany.de",
+    "name": "Tennis Channel Germany",
+    "fa": "تنیس آلمان",
+    "country": "DE",
+    "cats": "sports",
+    "lang": "deu",
+    "url": "https://tennischanneldeu-rakuten.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "TennisPlus.uk",
+    "name": "Tennis+",
+    "fa": "تنیس پلاس",
+    "country": "UK",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://amg01935-amg01935c1-amgplt0165.playout.now3.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "CowboyPlusSports.us",
+    "name": "Cowboy+ Sports",
+    "fa": "کابوی پلاس اسپورت",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://a-cdn.klowdtv.com/live3/cowboy_720p/playlist.m3u8"
+  },
+  {
+    "id": "EchoSports.us",
+    "name": "EchoSports",
+    "fa": "اکو اسپورت",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://a-cdn.klowdtv.com/live2/echosports_720p/playlist.m3u8"
+  },
+  {
+    "id": "ShootingSportsLife.us",
+    "name": "Shooting Sports Life",
+    "fa": "ورزش تیراندازی",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://a-cdn.klowdtv.com/live2/ssl_720p/playlist.m3u8"
+  },
+  {
+    "id": "GolfPass.us",
+    "name": "GolfPass",
+    "fa": "گلف پس",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://d2icntm6fhxrry.cloudfront.net/master.m3u8"
+  },
+  {
+    "id": "RokuSportsChannel.us",
+    "name": "Roku Sports Channel",
+    "fa": "روکو اسپورت",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://d3ialx0k0mla2a.cloudfront.net/Roku_Sports_Channel.m3u8"
+  },
+  {
+    "id": "YahooSportsNetwork.us",
+    "name": "Yahoo Sports Network",
+    "fa": "یاهو اسپورت",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://d7vulbd7rxo7j.cloudfront.net/Yahoo_Sports_Network.m3u8"
+  },
+  {
+    "id": "FightTV.us",
+    "name": "Fight TV",
+    "fa": "فایت تی وی",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/70e45fc8-1f6c-4492-ac26-9868f70f4e02/manifest.m3u8"
+  },
+  {
+    "id": "SportFishingTV.us",
+    "name": "Sport Fishing TV",
+    "fa": "ماهیگیری ورزشی",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/eea68b79-bfe2-451e-a227-d637a5b9548a/manifest.m3u8"
+  },
+  {
+    "id": "XtremSports.us",
+    "name": "Xtrem Sports",
+    "fa": "اکستریم اسپورت",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/e0b81a5c-6ab5-48cd-aaa9-f82de4ab5bf9/manifest.m3u8"
+  },
+  {
+    "id": "ChannelFight.us",
+    "name": "Channel Fight",
+    "fa": "چنل فایت",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://d15wqvt0xm15k4.cloudfront.net/scheduler/scheduleMaster/266.m3u8"
+  },
+  {
+    "id": "SurfingPlus.us",
+    "name": "Surfing+",
+    "fa": "موج سواری پلاس",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://dr4jwhk0sty71.cloudfront.net/scheduler/scheduleMaster/444.m3u8"
+  },
+  {
+    "id": "EsportsEdge.us",
+    "name": "Esports Edge",
+    "fa": "ای اسپورت اج",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://linear-1005.frequency.stream/mt/vizio/1005/hls/master/playlist.m3u8"
+  },
+  {
+    "id": "CuriosityMotores.us",
+    "name": "Curiosity Motores",
+    "fa": "کیوریاسیتی موتور",
+    "country": "US",
+    "cats": "sports",
+    "lang": "spa",
+    "url": "https://d5ts03kapml2e.cloudfront.net/CuriosityMotores.m3u8"
+  },
+  {
+    "id": "AdrenalinePlus.us",
+    "name": "Adrenaline+",
+    "fa": "آدرنالین پلاس",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://a-cdn.klowdtv.com/live3/adr_720p/playlist.m3u8"
+  },
+  {
+    "id": "TNAWrestling.us",
+    "name": "TNA Wrestling",
+    "fa": "کشتی تی ان ای",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://dpltey7dr5q2g.cloudfront.net/TNA_Wrestling.m3u8"
+  },
+  {
+    "id": "WWESuperstarCentral.us",
+    "name": "WWE Superstar Central",
+    "fa": "ستارگان دبلیو دبلیو ای",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://dpv6ceilvhyrw.cloudfront.net/playlist.m3u8"
+  },
+  {
+    "id": "BilliardsPlus.us",
+    "name": "Billiards+",
+    "fa": "بیلیارد پلاس",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://streams2.sofast.tv/WiseM3U8_18/sofast/cleanhls/master.m3u8"
+  },
+  {
+    "id": "GoalTV.us",
+    "name": "Goal TV",
+    "fa": "گل تی وی",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://streams2.sofast.tv/sofastplayout/WiseM3U8_1/master.m3u8"
+  },
+  {
+    "id": "XGamesTV.us",
+    "name": "X Games TV",
+    "fa": "ایکس گیمز",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://linear-916.frequency.stream/mt/vizio/916/hls/master/playlist.m3u8"
+  },
+  {
+    "id": "UFC.us",
+    "name": "UFC",
+    "fa": "یو اف سی",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://linear-893.frequency.stream/dist/xumo/893/hls/master/playlist.m3u8"
+  },
+  {
+    "id": "CartoonClassics.us",
+    "name": "Cartoon Classics",
+    "fa": "کارتون کلاسیک",
+    "country": "US",
+    "cats": "animation,kids",
+    "lang": "eng",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/d5543c06-5122-49a7-9662-32187f48aa2c/manifest.m3u8"
+  },
+  {
+    "id": "KiddoPlus.us",
+    "name": "Kiddo+",
+    "fa": "کیدو پلاس",
+    "country": "US",
+    "cats": "kids",
+    "lang": "eng",
+    "url": "https://streams2.sofast.tv/sofastplayout/8258122f-b4c0-416b-a2db-8407847f0c3c_1000015692_HLS/master.m3u8"
+  },
+  {
+    "id": "Pocoyo.uk",
+    "name": "Pocoyo",
+    "fa": "پوکویو",
+    "country": "UK",
+    "cats": "animation,kids",
+    "lang": "eng",
+    "url": "https://d16ecq77cfclte.cloudfront.net/Pocoyo_GB.m3u8"
+  },
+  {
+    "id": "BarbieAndFriends.us",
+    "name": "Barbie and Friends",
+    "fa": "باربی و دوستان",
+    "country": "US",
+    "cats": "animation,kids",
+    "lang": "eng",
+    "url": "https://d1xqdnwy1bo05f.cloudfront.net/barb.m3u8"
+  },
+  {
+    "id": "CBCKidsChannel.ca",
+    "name": "CBC Kids Channel",
+    "fa": "سی بی سی کودک",
+    "country": "CA",
+    "cats": "kids",
+    "lang": "eng",
+    "url": "https://amagi-streams.akamaized.net/hls/live/2120483/cbckids/master.m3u8"
+  },
+  {
+    "id": "PBSScience.au",
+    "name": "PBS Science",
+    "fa": "علوم پی بی اس",
+    "country": "AU",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://amg02333-pbs-amg02333c13-samsung-au-6858.playouts.now.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "EvolutionEarth.uk",
+    "name": "Evolution Earth",
+    "fa": "تکامل زمین",
+    "country": "UK",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://amg00276-amg00276c15-samsung-gb-3790.playouts.now.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "NatureTimeFinland.fi",
+    "name": "NatureTime Finland",
+    "fa": "زمان طبیعت فنلاند",
+    "country": "FI",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://bamusa-naturetime-emea-eng-rakuten.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "HistoryHunters.uk",
+    "name": "History Hunters",
+    "fa": "شکارچیان تاریخ",
+    "country": "UK",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://amg00841-amg00841c7-rakuten-uk-2820.playouts.now.amagi.tv/playlist/amg00841-aeemeafast-historyhuntersrakuten-rakutenuk/playlist.m3u8"
+  },
+  {
+    "id": "WildPlanet.uk",
+    "name": "Wild Planet",
+    "fa": "سیاره وحش",
+    "country": "UK",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://d1h8whhtg5u7om.cloudfront.net/WildPlanet_GB.m3u8"
+  },
+  {
+    "id": "BraveWilderness.us",
+    "name": "Brave Wilderness",
+    "fa": "دنیای وحش",
+    "country": "US",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://d95zc3i1pxhs7.cloudfront.net/playlist.m3u8"
+  },
+  {
+    "id": "CuriosityAnimales.us",
+    "name": "Curiosity Animales",
+    "fa": "کیوریاسیتی حیوانات",
+    "country": "US",
+    "cats": "documentary",
+    "lang": "spa",
+    "url": "https://d2j2obpavpuw3t.cloudfront.net/CuriosityAnimales.m3u8"
+  },
+  {
+    "id": "CuriosityExplora.us",
+    "name": "Curiosity Explora",
+    "fa": "کیوریاسیتی اکتشاف",
+    "country": "US",
+    "cats": "documentary",
+    "lang": "spa",
+    "url": "https://d2bvy2sb4c0dbv.cloudfront.net/CuriosityEspanol.m3u8"
+  },
+  {
+    "id": "HistoryWarfareNow.us",
+    "name": "History & Warfare Now",
+    "fa": "تاریخ و جنگ",
+    "country": "US",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://d1nzda2a2b3swt.cloudfront.net/History_Warfare_Now.m3u8"
+  },
+  {
+    "id": "TravelTV4K.us",
+    "name": "4K Travel TV",
+    "fa": "سفر فورکی",
+    "country": "US",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://streams2.sofast.tv/sofastplayout/33c31ac4-51fa-46ae-afd0-0d1fe5e60a80_0_HLS/master.m3u8"
+  },
+  {
+    "id": "WildNature.us",
+    "name": "Wild Nature",
+    "fa": "طبیعت وحشی",
+    "country": "US",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://dhiy0zcig7ty1.cloudfront.net/scheduler/scheduleMaster/491.m3u8"
+  },
+  {
+    "id": "HistoryModernMarvels.us",
+    "name": "History Channel: Modern Marvels",
+    "fa": "شگفتی‌های مدرن",
+    "country": "US",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://afa672a3.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fTW9kZXJuTWFydmVsc19ITFM/playlist.m3u8"
+  },
+  {
+    "id": "TrueHistoryChannel.us",
+    "name": "True History Channel",
+    "fa": "تاریخ واقعی",
+    "country": "US",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://linear-188.frequency.stream/dist/xumo/188/hls/master/playlist.m3u8"
+  },
+  {
+    "id": "SpaceSeries.us",
+    "name": "Space Series",
+    "fa": "مجموعه فضایی",
+    "country": "US",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/18d329ef-d478-413c-b68f-c123494ac434/manifest.m3u8"
+  }
+]

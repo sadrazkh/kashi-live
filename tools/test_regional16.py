@@ -42,6 +42,26 @@ class RegionalTest(unittest.TestCase):
         for start, end in (("212000", "213000"), ("220000", "210000"), ("213000", "253000")):
             self.assertFalse(read(HEADER + event(start, end, "مستند")))
 
+    def test_blank_quran_requires_identity_and_boundary(self):
+        channels = ('<channel id="iFilmPersian.ir"><display-name>آی‌فیلم</display-name></channel>'
+                    '<channel id=""><display-name>شبکه قرآن</display-name>'
+                    '<icon src="https://static.televebion.net/web/content_images/channel_images/thumbs/new/240/v4/quran.png"/></channel>'
+                    '<channel id="SalamatTV.ir"><display-name>شبکه سلامت</display-name></channel>')
+
+        def row(station, time, name):
+            return event(time, "220000", name).replace("AftabTV.ir", station)
+
+        tag = "آرم استیشن شبکه قرآن"
+        data = (channels + row("iFilmPersian.ir", "210000", "00:00 - 02:00") +
+                row("", "210000", tag) + row("", "212000", "تلاوت") + row("", "215000", tag) +
+                row("SalamatTV.ir", "210000", "00:00 - 02:00") + row("", "214000", "Other"))
+        self.assertEqual(read(data), [("QuranTV.ir", NOW - 600, NOW + 1200, "تلاوت")])
+        for invalid in (data.replace("quran.png", "other.png"), data.replace(tag, "آرم دیگر", 1),
+                        data.replace("215000", "210500"), data.replace("SalamatTV.ir", "Unknown.ir", 1),
+                        data.replace("آی‌فیلم", "فیلم"), channels + data,
+                        data + row("QuranTV.ir", "215000", "Other"), data.replace("تلاوت", "صلوات")):
+            self.assertFalse(read(invalid))
+
     def test_limits(self):
         with self.assertRaises(ValueError):
             r.unpack(gzip.compress(b"<!DOCTYPE tv><tv/>"))

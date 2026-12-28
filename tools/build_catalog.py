@@ -170,7 +170,12 @@ def add_satellites(data, hashes, approved):
     if all(r["id"] not in excluded and (approved is None or (r["id"], r["url"]) in approved)
            for r in sports):
         hashes["sports16"] = hashlib.sha256(sport_data).hexdigest()
-    for row in entries + additions + current + reviewed + sports:
+    free_data = (TOOLS / "free17.json").read_bytes()
+    free = json.loads(free_data)
+    if all(r["id"] not in excluded and (approved is None or (r["id"], r["url"]) in approved)
+           for r in free):
+        hashes["free17"] = hashlib.sha256(free_data).hexdigest()
+    for row in entries + additions + current + reviewed + sports + free:
         i = row["id"]
         if i in excluded:
             continue

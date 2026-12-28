@@ -1,4 +1,10 @@
-# Kashi Live v0.16.0 integration notes
+# Kashi Live v0.17.0 integration notes
+
+Use Live version 0.17.0 (standalone code 18). Include OnlineList.kt, all updated Kotlin sources and the new catalog.db. Continue supplying live_version from the tag. No new Android dependency, permission, activity, service, resource or host callback. The host was untouched. Use the existing Names proxy contract for the online list. The external UK sports provider shortcuts have been removed.
+
+Test the new category button, team long press, phone text input in the M3U address editor and personal playlist playback on the target box. No service is started for automatic list updates.
+
+## Earlier integration changes in v0.16.0
 
 Use Live version 0.16.0 (standalone code 17). Include SportsPanel.kt with the updated Kotlin files and replace the bundled catalog.db. Keep the live_version string from the Live tag. SportsPanel is an in-activity view. There is no new activity, service, Android library, host callback, resource file or permission. No changes to Kashi were made.
 

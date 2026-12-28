@@ -21,11 +21,20 @@ class CatalogTests(unittest.TestCase):
                                      (row["id"],)).fetchall()
             self.assertEqual(values, [(row["lang"], "sports", row["fa"], row["url"])])
 
+    def test_extra_channels_17(self):
+        data = (TOOLS / "free17.json").read_bytes()
+        self.assertEqual(self.db.execute("SELECT sha256 FROM provenance WHERE source='free17'").fetchone(),
+                         (hashlib.sha256(data).hexdigest(),))
+        for row in json.loads(data):
+            found = self.db.execute("SELECT cats,fa FROM channel JOIN stream USING(id) WHERE id=? AND url=?",
+                                    (row["id"],row["url"])).fetchone()
+            self.assertEqual(found, (row["cats"],row["fa"]),row["id"])
+
     def test_asset_is_consistent(self):
         q = self.db.execute
         self.assertEqual(q("PRAGMA integrity_check").fetchone()[0], "ok")
         self.assertEqual(q("PRAGMA user_version").fetchone()[0], 1)
-        self.assertEqual(q("SELECT count(*) FROM provenance").fetchone()[0], 9)
+        self.assertEqual(q("SELECT count(*) FROM provenance").fetchone()[0], 10)
         self.assertGreater(q("SELECT count(*) FROM channel").fetchone()[0], 0)
         for table in ("term", "stream"):
             for left, right in ((table, "channel"), ("channel", table)):

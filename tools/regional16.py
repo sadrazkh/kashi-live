@@ -2,6 +2,7 @@
 from collections import Counter, defaultdict
 import gzip
 import io
+from itertools import groupby
 import logging
 import re
 import urllib.request
@@ -13,6 +14,7 @@ from static_feed import stamp
 URL = "https://raw.githubusercontent.com/Samhouston010/sepehr-irib-epg/main/sepehr.xml.gz"
 # Require both the exact nonempty ID and the reviewed edition label.
 LABELS = {
+    "QuranTV.ir": "شبکه قرآن",
     "IRIB1.ir": "شبکه یک",
     "IRIB2.ir": "شبکه دو",
     "IRIB3.ir": "شبکه سه",
@@ -74,6 +76,39 @@ def unpack(data):
     return root
 
 
+def quran_block(channels, programmes, verified):
+    """Recover just the identified Quran TV block. Blank IDs are shared, never global aliases."""
+    former, latter = "iFilmPersian.ir", "SalamatTV.ir"
+    if not {former, latter} <= verified:
+        return set()
+    matches = [i for i, ch in enumerate(channels)
+               if ch.findtext("display-name") == "شبکه قرآن" or ch.get("id") == "QuranTV.ir"]
+    if len(matches) != 1:
+        return set()
+    index = matches[0]
+    ch = channels[index]
+    icon = ch.find("icon")
+    if (not 0 < index < len(channels)-1 or ch.get("id") != ""
+            or channels[index-1].get("id") != former or channels[index+1].get("id") != latter
+            or icon is None or icon.get("src") !=
+            "https://static.televebion.net/web/content_images/channel_images/thumbs/new/240/v4/quran.png"):
+        return set()
+    runs = [(key, list(items)) for key, items in groupby(programmes, lambda p: p.get("channel"))]
+    keys = [k for k, _ in runs]
+    if "QuranTV.ir" in keys or keys.count(former) != 1 or keys.count(latter) != 1:
+        return set()
+    idx = keys.index(former)+1
+    if keys[idx:idx+2] != ["", latter]:
+        return set()
+    items = runs[idx][1]
+    clocks = [p.get("start", "") for p in items]
+    if (len(items) > 1500 or any(not re.fullmatch(r"[0-9]{14} [+]0000", c) for c in clocks)
+            or any(a >= b for a, b in zip(clocks, clocks[1:]))
+            or sum(p.findtext("title") == "آرم استیشن شبکه قرآن" for p in items) < 2):
+        return set()
+    return set(items)
+
+
 def rows(root, now):
     channels = root.findall("channel")
     counts = Counter(c.get("id") for c in channels)
@@ -81,9 +116,13 @@ def rows(root, now):
            if c.get("id") in LABELS and counts[c.get("id")] == 1
            and c.findtext("display-name") == LABELS[c.get("id")]}
     grids = defaultdict(dict)
-    for item in root.findall("programme"):
+    programmes = root.findall("programme")
+    quran = quran_block(channels, programmes, ids)
+    for item in programmes:
         key = item.get("channel")
-        if key not in ids:
+        if item in quran:
+            key = "QuranTV.ir"
+        elif key not in ids:
             continue
         fields = item.get("start", ""), item.get("stop", "")
         if not all(re.fullmatch(r"[0-9]{14} [+]0000", field) for field in fields):
@@ -107,6 +146,7 @@ def rows(root, now):
             if (stop <= now or stop - start < 60 or not re.search("[آ-یA-Za-z]", title)
                     or not any(c.isalpha() for c in title) or len(title) > 160
                     or title.startswith(FILLERS) or title == LABELS[key]
+                    or (key == "QuranTV.ir" and title in {"صلوات گرافیکی", "صلوات", "اوقات شرعی تهران"})
                     or title in {"پخش زنده", "نامشخص", "بدون عنوان", "اعلام نشده"}):
                 continue
             yield key, start, stop, title

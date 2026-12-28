@@ -10,6 +10,16 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[35])
 class RemindersTest {
+    @Test fun earlyReminderIsDeliveredOnlyOnce() {
+        val service=Reminders(RuntimeEnvironment.getApplication())
+        val c=Channel("test","Test","","","","")
+        val p=Programme("Football",600000,900000)
+        service.toggle(c,p,1000,early=true)
+        assertTrue(service.due(299999).isEmpty())
+        assertTrue(service.due(300000).single().contains("Football"))
+        assertTrue(service.due(600000).isEmpty())
+    }
+
     @Test fun canCancelAndDeliverOnlyOnceWhileFresh() {
         val app = RuntimeEnvironment.getApplication()
         val service = Reminders(app)

@@ -29,6 +29,33 @@ internal class ImportPanel(
     private val replace = ui.action("جایگزینی فهرست",15) {
         if (!busy) { reset(); pick(FileKind.REPLACE_PLAYLIST) }
     }
+    var editAddress: (android.widget.EditText)->Unit = {}
+    var refreshAddress:(String)->Unit = {}
+    val address = android.widget.EditText(ui.activity).apply {
+        setSingleLine()
+        inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
+        showSoftInputOnFocus=false
+        hint="https://example.org/list.m3u"
+        textDirection=View.TEXT_DIRECTION_LTR
+        setTextColor(TEXT)
+        setHintTextColor(MUTED)
+        setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,ui.d(14).toFloat())
+        filters=arrayOf(android.text.InputFilter.LengthFilter(768))
+        setOnClickListener { editAddress(this) }
+    }
+    private var initialized=false
+    fun savedAddress(value:String) {
+        if(!initialized && address.length()==0) address.setText(value)
+        initialized=true
+    }
+    private val download=ui.action("دریافت و ذخیره",14) {
+        if(!busy && address.text.isNotBlank()) refreshAddress(address.text.toString())
+        else if(!busy) status.text="نشانی مستقیم و عمومی فهرست را وارد کنید."
+    }
+    private val disconnect=ui.action("قطع اتصال",14) {
+        if(!busy) android.app.AlertDialog.Builder(ui.activity).setMessage("نشانی و شبکه‌های فهرست آنلاین حذف شوند؟")
+            .setPositiveButton("حذف") { _,_ -> refreshAddress("") }.setNegativeButton("لغو",null).show()
+    }
     private val personal = Playlist(ui.activity)
     private val alternatives = ui.action("",15) {
         if (!busy) {
@@ -95,8 +122,15 @@ internal class ImportPanel(
             put(ui.label("فهرست و جدول پخش",25,true),0,FILL,1f)
             put(back,ui.d(116),FILL)
         },FILL,ui.d(46))
+        put(ui.line().apply {
+            put(ui.label("فهرست آنلاین",15,true,GOLD),ui.d(116),FILL)
+            put(address,0,FILL,1f)
+            put(download,ui.d(136),FILL,gap=ui.d(8))
+            put(disconnect,ui.d(113),FILL,gap=ui.d(8))
+        },FILL,ui.d(42),gap=ui.d(4))
+        put(ui.label("فقط نشانی عمومی و معتبر M3U بدون رمز. هر ۶ ساعت هنگام استفاده با اینترنت غیرحجمی.",14,color=MUTED),FILL,ui.d(25))
         for (kind in rows) {
-            put(ui.label(kind.title,19,true,GOLD),FILL,ui.d(36),gap=ui.d(10))
+            put(ui.label(kind.title,19,true,GOLD),FILL,ui.d(30),gap=ui.d(4))
             val detail = if (kind == FileKind.GUIDE)
                 "فایل XML یا GZ را انتخاب کنید. هنگام تماشا «جدول پخش» را بزنید."
             else "فایل‌های M3U با لینک‌های مجاز HTTPS را یکی‌یکی اضافه کنید. لینک‌های تکراری نادیده گرفته می‌شوند."
@@ -106,7 +140,7 @@ internal class ImportPanel(
                 if (kind == FileKind.PLAYLIST) put(replace,ui.d(162),FILL,gap=ui.d(10))
                 put(erase.getValue(kind),ui.d(140),FILL,gap=ui.d(10))
                 put(state.getValue(kind),0,FILL,1f,ui.d(20))
-            },FILL,ui.d(54),gap=ui.d(9))
+            },FILL,ui.d(44),gap=ui.d(4))
             if (kind == FileKind.PLAYLIST) put(ui.line().apply {
                 put(alternatives,ui.d(260),FILL)
                 put(match,ui.d(138),FILL,gap=ui.d(10))
@@ -134,6 +168,9 @@ internal class ImportPanel(
     fun display(playlist: Boolean, guide: Boolean, loading: Boolean, note: String) {
         val wasBusy = busy
         busy = loading
+        enable(download,!busy)
+        enable(disconnect,!busy && playlist)
+        address.isEnabled=!busy
         status.text = note
         stop.visibility = if (loading) View.VISIBLE else View.GONE
         choose.getValue(FileKind.PLAYLIST).text = if (playlist) "افزودن فایل M3U" else "انتخاب فایل M3U"

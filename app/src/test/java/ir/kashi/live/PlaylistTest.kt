@@ -28,6 +28,35 @@ class PlaylistTest {
 
     @Before fun clear() = playlist.clear()
 
+    @Test fun remoteRowsRefreshWithoutRemovingLocalImports() {
+        val address="https://example.org/live.m3u"
+        val p=playlist
+        p.replace(a.byteInputStream())
+        assertEquals(1,p.importOnline("$a\n$b".byteInputStream(),address,""){false})
+        assertEquals(address,p.online())
+        assertEquals(2,p.search("",10,0).size)
+        assertTrue(runCatching { p.importOnline("invalid".byteInputStream(),address,address){false} }.isFailure)
+        assertTrue(runCatching { p.importOnline(b.byteInputStream(),address,address){true} }.isFailure)
+        assertEquals(2,p.search("",10,0).size)
+        val other="https://tv.example.org/c.m3u8"
+        p.importOnline(other.byteInputStream(),address,address){false}
+        assertEquals(listOf(a,other),p.search("",10,0).map { p.sources(it.id).single().url })
+        p.importOnline("".byteInputStream(),"",address){false}
+        assertEquals("",p.online())
+        assertEquals(1,p.search("",10,0).size)
+        assertTrue(runCatching { p.importOnline(b.byteInputStream(),address,address){false} }.isFailure)
+    }
+
+    @Test fun onlineListsRejectPrivateAddressesAndTokens() {
+        val url="https://example.org/free.m3u"
+        assertEquals(url,OnlineList.canonical(url))
+        for(bad in listOf("http://example.org/free.m3u","https://127.0.0.1/free.m3u",
+            "https://box.local/x.m3u","https://example.org/../x.m3u",url+"?token=x",url+"#secret",
+            "https://user@example.org/live.m3u")) {
+            assertTrue(bad,runCatching { OnlineList.canonical(bad) }.isFailure)
+        }
+    }
+
     @Test fun alternativesRequireOptInExactGuideAndAnUnambiguousCatalogEdition() {
         val store = playlist
         val main = Source(a, "Main", "fa", "HD")
@@ -49,7 +78,7 @@ class PlaylistTest {
         assertFalse(store.alternativesEnabled)
         assertEquals(original, store.alternatives("GEMFit.tr", original))
         playlist.alternativesEnabled = true
-        assertEquals(original + Source(extra, "Main", "fa", ""), store.alternatives("GEMFit.tr", original))
+        assertEquals(original + Source(b,"Main","fa","") + Source(extra, "Main", "fa", ""), store.alternatives("GEMFit.tr", original))
         assertEquals(original, store.alternatives("", original))
         assertEquals(original, store.alternatives("GEMFit", original))
         assertTrue(store.alternatives("GEMFit.tr", emptyList()).isEmpty())

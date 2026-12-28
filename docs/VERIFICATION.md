@@ -1,5 +1,13 @@
 # Kashi Live preview verification
 
+## Version 0.17.0 preview
+
+Code 18. The signed standalone preview is 1,874,607 bytes, up 11,568. SHA-256 is 7f9207408bcc8263bb19e8e9a2df08dfd1b42656516c52e8fb0ff0db21671adc. Local verification passed 175 Android tests, 79 Python checks, APK alignment, signing certificate continuity and a separate Media3 1.4.1 compilation. All old stream, channel and search table rows remain present. The 6,528 channels include 240 sports, 94 documentary, 168 kids and 59 animation entries. These tags can overlap. See [stream sampling](FREE17.md).
+
+The [development sample](guide-0.17.csv) at 22:20:23 UTC on December 28, 2026 had 46 fresh stations (1,610 listings) and 47 delivered stations (1,715 listings, 28,954 compressed bytes). Of these, respectively 21 and 22 had current and later shows. iFilm 2 used unexpired rows from the prior publication. The 0.16 snapshot still covered 43 at this clock. Quran TV, FX1, FX2 and 4U TV supplied additional schedules. This does not establish sustained coverage of 81. The public runner can see different providers.
+
+No independent public GEM backup or free direct Sky Sports UK feed was confirmed. The app contains no built-in Sky Sports UK destinations. The new M3U input supports public, credential-free URLs. Hardware playback, recording continuity, actual phone input, regional rights and paired TV checks remain unverified.
+
 ## Version 0.16.0 preview
 
 Standalone version 17 is 1,863,039 bytes, up 7,356 bytes. SHA-256 is a7c7f33983aaf9cfb2380478f36cd6e06b4fd0587dcf3349b0fd407f8c5ba97c. Alignment, certificate continuity, 172 Android tests, 75 Python checks and the isolated Media3 1.4.1 compilation passed. The previous catalog is a subset of this asset across all three channel, stream and search tables. The new totals are 6,487 channels, 9,473 links and 218 sports-tagged entries. The 222 Persian channels are unchanged.

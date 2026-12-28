@@ -274,6 +274,11 @@ class MainActivity : Activity() {
         val linkCheck = !force && remote == null && !getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered
         kotlin.concurrent.thread(name="live-data",isDaemon=true) {
             val auto = AutoGuide(app,remote)
+            if(!stop.get() && !getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered) runCatching { OnlineList.refresh(app,null,stop::get) }
+                .onSuccess { added -> if(added>0) main.post {
+                    if(!isDestroyed && started && filter=="mine" && panel==null && player==null && !resultPending && !pendingPlay)
+                        request(0)
+                } }
             val backupChanged = linkCheck && runCatching {
                 ReviewedLinks(app).update(false,stop::get)
             }.getOrDefault(false)
@@ -410,7 +415,7 @@ class MainActivity : Activity() {
     }
 
     private fun openSports() {
-        openPanel(SportsPanel(ui,home.input.text.toString(),{ scope, text ->
+        openPanel(SportsPanel(ui,{ scope, text ->
             closePanel()
             home.doneEditing()
             group = 0
@@ -418,14 +423,14 @@ class MainActivity : Activity() {
             home.input.setText(text)
             home.input.setSelection(text.length)
             request(0,focus=0)
-        },{ mode ->
+        },{ mode,team ->
             closePanel()
-            openTimeline(mode)
+            openTimeline(mode,team)
         },::closePanel))
     }
 
     private fun openTimeline() = openTimeline(GuideMode.ALL)
-    private fun openTimeline(mode:GuideMode) {
+    private fun openTimeline(mode:GuideMode,team:String="") {
         val timeline = TimelinePanel(ui,::loadTimeline,{ channel ->
             val index = guidePage.indexOfFirst { it.id == channel.id }
             if (index >= 0) {
@@ -438,13 +443,14 @@ class MainActivity : Activity() {
                 request(0,play=index)
             }
         },{ c,p ->
-            Toast.makeText(this,reminders.toggle(c,p),Toast.LENGTH_SHORT).show()
+            Toast.makeText(this,reminders.toggle(c,p,early=(panel as? TimelinePanel)?.mode in listOf(GuideMode.SPORTS,GuideMode.SPORT_NEXT)),Toast.LENGTH_SHORT).show()
         },::closePanel)
         timeline.record = { c,p -> RecordPrompt.show(this,c,p) }
         timeline.keyboard = ::openKeyboard
         timeline.refresh = { syncData(force=true) }
         val typed=home.input.text.toString()
         if (mode==GuideMode.ALL && ProgrammeQuery.parse(typed).period!=null) timeline.initialQuery(typed)
+        if (team.isNotEmpty()) timeline.initialQuery(team)
         if (mode!=GuideMode.ALL) timeline.select(mode)
         openPanel(timeline)
         syncData()
@@ -529,6 +535,13 @@ class MainActivity : Activity() {
             }
             return result.drop(offset).take(PAGE+1).toList()
         }
+        if(ids==null && scope.isEmpty() && query.isNotBlank() && playlist.installed()) {
+            val total=playlist.matchingCount(query)
+            if(total>0) {
+                val mine=if(offset<total) playlist.search(query,PAGE+1,offset) else emptyList()
+                return if(mine.size>PAGE) mine else mine+db.search(query,scope,PAGE+1-mine.size,maxOf(0,offset-total))
+            }
+        }
         if (ids == null && scope != "mine" && query.isNotBlank()) {
             val intent = ProgrammeQuery.parse(query)
             val titleOnly=!intent.liveOnly && intent.period==null &&
@@ -575,7 +588,8 @@ class MainActivity : Activity() {
         val began = SystemClock.elapsedRealtime()
         requestedCard = null
         resultPending = play == null
-        val samePage = if (play != null && player != null && page == targetPage) pageRows else null
+        val samePage = if (play != null && (player != null || returnToGuide==null && pageRows.any { it.id.startsWith("m3u:") })
+            && page == targetPage) pageRows else null
         val keepMore = samePage != null && more
         if (panel == null) keyboard?.suggest(null)
         if (debounce && home.editing) home.doneEditing()
@@ -827,19 +841,47 @@ class MainActivity : Activity() {
         val settings = panel as? SettingsPanel ?: return
         settings.view.visibility = View.GONE
         val next = ImportPanel(ui,::pickFile,{ importFile(it,null) },{ importing?.set(true) },::hideImports)
+        next.editAddress=::openKeyboard
+        next.refreshAddress=::downloadPlaylist
         files = next
         root.addView(next.view,FILL,FILL)
         next.focus()
         updateImports()
     }
 
+    private fun downloadPlaylist(address:String) {
+        val screen=files ?: return
+        if(importing!=null) return
+        val stop=AtomicBoolean()
+        importing=stop
+        updateImports("در حال بررسی فهرست آنلاین…")
+        kotlin.concurrent.thread(name="online-playlist",isDaemon=true) {
+            val result=runCatching { OnlineList.refresh(applicationContext,address,stop::get) }
+            main.post {
+                if(isDestroyed) return@post
+                importing=null
+                if(files!==screen) return@post
+                if(result.isSuccess && address.isEmpty()) screen.address.text.clear()
+                updateImports(when {
+                    result.isFailure -> "دریافت انجام نشد. نشانی و اتصال را بررسی کنید. فهرست قبلی حفظ شد."
+                    address.isEmpty() -> "اتصال فهرست آنلاین قطع شد."
+                    else -> ("فهرست ذخیره شد. "+result.getOrThrow()+" شبکهٔ آنلاین در فهرست من").faDigits()
+                })
+            }
+        }
+    }
+
     private fun updateImports(note: String = "") {
         val screen = files ?: return
         worker.execute {
             val m3u = playlist.installed()
+            val address=runCatching { playlist.online() }.getOrDefault("")
             val xml = guide.installed()
             main.post {
-                if (files === screen && !isDestroyed) screen.display(m3u,xml,importing != null,note)
+                if (files === screen && !isDestroyed) {
+                    screen.savedAddress(address)
+                    screen.display(m3u,xml,importing != null,note)
+                }
             }
         }
     }
@@ -891,6 +933,8 @@ class MainActivity : Activity() {
                 if (isDestroyed || worker.isShutdown) return@post
                 importing = null
                 if (result.isSuccess && kind == FileKind.PLAYLIST && uri == null) library.clearLocal()
+                if(result.isSuccess && (kind==FileKind.REPLACE_PLAYLIST || kind==FileKind.PLAYLIST && uri==null))
+                    files?.address?.text?.clear()
                 val note = when {
                     result.isSuccess && uri == null -> "داده‌های ${kind.title} حذف شد."
                     result.isSuccess && kind == FileKind.GUIDE -> "${result.getOrThrow()} برنامه ذخیره شد."
@@ -1156,6 +1200,7 @@ class MainActivity : Activity() {
         val keys = keyboard ?: return
         keyboard = null
         root.removeView(keys.view)
+        files?.let { it.address.requestFocus(); return }
         (panel as? TimelinePanel)?.let { it.view.visibility = View.VISIBLE; it.returnToSearch(results); return }
         (panel as? CountryPanel)?.let {
             it.view.visibility = View.VISIBLE

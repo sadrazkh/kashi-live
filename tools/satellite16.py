@@ -15,6 +15,12 @@ from provinces13 import DAYS, DIGITS, solar
 URL = "https://t.me/s/EPGnews"
 # Caption, independent station marker, width, date, clock, title, row step, rows.
 CARDS = {
+    "4UTV.tr": ("جهانی فوریو", "4U TV HD", 552, (359,33,491,66),
+                (157,119,248,150), (258,136,488,168), 88.5, 8),
+    "FX1.ir": ("در FX1", "FX 1 HD", 600, (408,52,525,82),
+               (11,97,101,137), (106,100,438,137), 102.8, 6),
+    "FX2.ir": ("در FX2", "FX 2 HD", 600, (401,39,527,72),
+               (21,193,105,231), (63,245,206,270), 89, 6),
     "PersianaTurkiye.fr": ("شبکه پرشیانا ترکیه", "Türksat", 725, (60,750,247,794),
                           (76,149,203,197), (319,153,496,219), 106.5, 5),
     "ClassicTV.ir": ("شبکه کلاسیک", "ClassicTV.wns.live", 640, (421,88,634,132),
@@ -30,9 +36,9 @@ def normalize(value):
     return " ".join(value.translate(DIGITS).replace("\u200c","").split())
 
 
-def posts(page, now):
+def posts(page, now, channel="EPGnews"):
     today = datetime.fromtimestamp(now, TEHRAN).date()
-    for post in re.split(r'data-post="EPGnews/', page, flags=re.I)[1:]:
+    for post in re.split(r'data-post="'+re.escape(channel)+'/', page, flags=re.I)[1:]:
         num = re.match(r'(\d{1,10})"', post)
         stamp = re.search(r'<time datetime="([^"]{1,35})"', post)
         if not num or not stamp:
@@ -45,6 +51,8 @@ def posts(page, now):
             continue
         text = normalize(unescape(re.sub("<[^>]*>", " ", post.split(">",1)[-1])))
         for key,(label,marker,*_) in CARDS.items():
+            if key.startswith("FX") != (channel == "FXTVFANS"):
+                continue
             if label not in text or marker not in text:
                 continue
             for day in (today,today+timedelta(days=1)):
@@ -53,7 +61,7 @@ def posts(page, now):
                 year,month,index = solar(day)
                 if not re.search(DAYS[day.weekday()]+f"0?{index}{month}",text.replace(" ","")):
                     continue
-                parser = Albums("EPGnews")
+                parser = Albums(channel)
                 parser.feed(post)
                 if int(num[1]) in parser.photos:
                     yield key,day,int(num[1]),parser.photos[int(num[1])]
@@ -79,7 +87,14 @@ DIGIT = {"1":(8,25,3529764511068653318), "0":(8,9,1746337273789291528),
          "3":(18,24,14555491540994633776), "8":(17,24,1159703551038374851)}
 
 
-def persian_clock(image, threshold):
+# Clock glyphs of the 4U main column. Unreviewed shapes are deliberately absent.
+FOUR_U = {"1":(6,22,18374404452783193983), "2":(14,22,16710604761386213472),
+          "3":(20,22,15852670688323223744), "4":(17,22,14398004710166552800),
+          "5":(23,24,1159743316722188158), "7":(18,23,14044306656414414872),
+          "9":(15,23,4359193610919741191), "0":(13,13,4359201796086726168)}
+
+
+def persian_clock(image, threshold, font=DIGIT):
     p = image.convert("L").point(lambda c:255 if c>threshold else 0)
     columns = [x for x in range(p.width) if p.crop((x,0,x+1,p.height)).getbbox()]
     result = ""
@@ -90,7 +105,7 @@ def persian_clock(image, threshold):
             result += ":"
             continue
         code = int("".join("1" if c>=128 else "0" for c in glyph.resize((8,8)).tobytes()),2)
-        possible = sorted(((v^code).bit_count(),k) for k,(w,h,v) in DIGIT.items()
+        possible = sorted(((v^code).bit_count(),k) for k,(w,h,v) in font.items()
                           if abs(glyph.width-w)<=1 and abs(glyph.height-h)<=1)
         if not possible or possible[0][0]>10 or (len(possible)>1 and possible[1][0]-possible[0][0]<3):
             return ""
@@ -109,8 +124,15 @@ def events(key, day, image, eng, fas, now):
     expected = DAYS[day.weekday()]+str(index)+month+("" if film else str(year))
     if turkey:
         expected = MONTH[day.month-1]+str(day.day)
+    four = key=="4UTV.tr"
+    fx1 = key=="FX1.ir"
+    fx2 = key=="FX2.ir"
+    if four or fx2:
+        expected = DAYS[day.weekday()]+str(index)+month
+    if fx1:
+        expected = str(index)+month+str(year)
     for scale in (2,3):
-        line = ocr(eng if turkey else fas,image.crop(header),scale,60 if turkey else None,not classic)
+        line = ocr(eng if turkey else fas,image.crop(header),scale,60 if turkey else 115 if fx1 else None,not (classic or four))
         if line.replace(" ","") != expected:
             return
 
@@ -121,10 +143,12 @@ def events(key, day, image, eng, fas, now):
     starts = []
     for n in range(count):
         patch = crop(clock,n)
-        if film:
+        if four:
+            values = {persian_clock(patch,t,FOUR_U) for t in (168,172)}
+        elif film:
             values = {persian_clock(patch,t) for t in (183,190)}
         else:
-            values = {ocr(eng,patch,s,65 if turkey else 140,turkey) for s in (2,3)}
+            values = {ocr(eng,patch,s,65 if turkey else 105 if fx1 else 130 if fx2 else 140,turkey or fx1 or fx2) for s in (2,3)}
         if len(values)!=1:
             continue
         value = values.pop()
@@ -139,6 +163,24 @@ def events(key, day, image, eng, fas, now):
         if end<=now or j!=n+1 or end-start>10800:
             continue
         patch = crop(title,n)
+        if fx1 or fx2 or four:
+            # FX2 uses the left column only. Never bridge the two columns.
+            passes = [(2,50),(2,82),(3,70)] if fx1 else [(2,None),(3,None),(3,85),(2,90)]
+            texts = [ocr(eng if fx1 else fas,patch,s,t,True) for s,t in passes]
+            names = [v for v in set(texts) if v and texts.count(v)>=2]
+            if len(names)!=1:
+                continue
+            name = names[0]
+            if fx1:
+                if not re.fullmatch(r"[A-Z][A-Z0-9 :'\-]{3,55}",name) or name.endswith(("PART","-")):
+                    continue
+            elif fx2:
+                if name not in ("وقت ماجراجویی","زنده باد شاه جولین","نمایش کله فنجونی","دخترکفشدوزکی"):
+                    continue
+            elif not re.fullmatch(r"زنها فرشتهاند 2 - 1398|ساعتی با فوریو [0-9]{1,4}|خدا همان خداست 2026",name):
+                continue
+            yield key,start,end,name
+            continue
         texts = [ocr(fas,patch,s,t,not classic) for s,t in
                  ([(2,125),(3,145),(2,165)] if classic else
                   [(1,48),(1,68),(3,76),(4,92)] if film else [(2,60),(3,76),(2,84),(4,92)])]
@@ -159,6 +201,11 @@ def collect(now):
     url = URL
     available = {}
     deadline = time.monotonic()+65
+    try:
+        for key,day,num,image in posts(read("https://t.me/s/FXTVFANS"),now,"FXTVFANS"):
+            available.setdefault((key,day),image)
+    except Exception as exc:
+        logging.warning("FX bulletin unavailable (%s)",type(exc).__name__)
     for _ in range(5):
         try:
             page = read(url)

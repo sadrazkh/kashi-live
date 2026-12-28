@@ -100,3 +100,7 @@ The new publisher compares automatic and delivered counts over seven days. At th
 ## Version 0.16.0 status
 
 Two new adapters brought automatic overnight coverage from 29 to 43 in a same-clock comparison. Thirty-eight more unique stations are needed at that sample. Recheck around the next calendar change. Seek a permitted bulk feed with stable station IDs. The regional export has ambiguous empty IDs and clock-only rows. Keep these excluded until linked to real titles and editions. Verify new sports feeds and the external NOW handoff on the target hardware. The [GEM review](GEM16.md) documents the remaining need for a separate origin.
+
+## Version 0.17.0 status
+
+A same-clock local comparison reached 47 delivered and 46 fresh Persian stations. One edition required valid retained listings. Recheck the [history](https://github.com/sadrazkh/kashi-live/blob/guide-v1/coverage.json) before attributing a new channel to sustained coverage. Continue seeking dated bulk schedules with explicit identities. Keep unverified GEM mirrors and subscription-only Sky destinations out of the free channel list. Prioritize regional playback verification of the 41 new directory entries, including exact station identity and rights.

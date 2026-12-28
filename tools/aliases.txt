@@ -277,3 +277,44 @@ RyzSportsNetwork.us|رایز اسپورت
 SpeedSport1.us|اسپید اسپورت ۱
 MSGSportsZone.us|ام اس جی اسپورت زون
 LeaderboardSportsNews.au|لیدربورد اخبار ورزشی
+TennisChannelGermany.de|تنیس آلمان
+TennisPlus.uk|تنیس پلاس
+CowboyPlusSports.us|کابوی پلاس اسپورت
+EchoSports.us|اکو اسپورت
+ShootingSportsLife.us|ورزش تیراندازی
+GolfPass.us|گلف پس
+RokuSportsChannel.us|روکو اسپورت
+YahooSportsNetwork.us|یاهو اسپورت
+FightTV.us|فایت تی وی
+SportFishingTV.us|ماهیگیری ورزشی
+XtremSports.us|اکستریم اسپورت
+ChannelFight.us|چنل فایت
+SurfingPlus.us|موج سواری پلاس
+EsportsEdge.us|ای اسپورت اج
+CuriosityMotores.us|کیوریاسیتی موتور
+AdrenalinePlus.us|آدرنالین پلاس
+TNAWrestling.us|کشتی تی ان ای
+WWESuperstarCentral.us|ستارگان دبلیو دبلیو ای
+BilliardsPlus.us|بیلیارد پلاس
+GoalTV.us|گل تی وی
+XGamesTV.us|ایکس گیمز
+UFC.us|یو اف سی
+CartoonClassics.us|کارتون کلاسیک
+KiddoPlus.us|کیدو پلاس
+Pocoyo.uk|پوکویو
+BarbieAndFriends.us|باربی و دوستان
+CBCKidsChannel.ca|سی بی سی کودک
+PBSScience.au|علوم پی بی اس
+EvolutionEarth.uk|تکامل زمین
+NatureTimeFinland.fi|زمان طبیعت فنلاند
+HistoryHunters.uk|شکارچیان تاریخ
+WildPlanet.uk|سیاره وحش
+BraveWilderness.us|دنیای وحش
+CuriosityAnimales.us|کیوریاسیتی حیوانات
+CuriosityExplora.us|کیوریاسیتی اکتشاف
+HistoryWarfareNow.us|تاریخ و جنگ
+TravelTV4K.us|سفر فورکی
+WildNature.us|طبیعت وحشی
+HistoryModernMarvels.us|شگفتی‌های مدرن
+TrueHistoryChannel.us|تاریخ واقعی
+SpaceSeries.us|مجموعه فضایی

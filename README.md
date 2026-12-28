@@ -12,11 +12,19 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
-## Version 0.16.0 preview
+## Version 0.17.0 preview
+
+Open **دسته‌بندی** at the bottom of the home screen. Choose from 12 sports filters, five children and animation filters, and five documentary filters. The [41 new entries](docs/FREE17.md) bring the catalog to 6,528 stations, including 240 sports entries. The sports menu is native. Sky Sports UK and NOW shortcuts have been removed. The [source review](docs/SOURCES17.md) did not identify a direct, free UK Sky Sports feed or an independent GEM origin.
+
+Choose a team to search the local timetable. Long-press one of the six team buttons to pin it for the next visit. Sports views cover now, today and tomorrow when the guide has data. Sports reminders from today and tomorrow can fire up to five minutes early while Live is open. The guide may include highlights and miss fixtures without recognizable titles.
+
+The [online list](docs/PLAYLIST.md) setting accepts one public HTTPS M3U address. A valid update replaces only its own entries. Personal results appear in unfiltered text search. User-selected alternatives can now include DASH and HLS. The public guide adds [Quran TV](docs/DOMESTIC17.md) and [three satellite channels](docs/SATELLITE17.md) when current source checks pass. See [verification](docs/VERIFICATION.md) and [integration](docs/INTEGRATION.md).
+
+## Version 0.16.0 preview (historical)
 
 Select **ورزش** on the home screen to open six channel groups and two programme views. Find live sports and upcoming fixtures by title in the guide, including English and Persian team names. Select a future entry to set a reminder, or use recording mode for compatible streams. The catalog has 6,487 entries including 218 sports services. The [sports review](docs/SPORTS16.md) explains the four new entries.
 
-Search for **اسکای اسپورت** and press Down to open the sports menu when there is no direct match. Select a personal playlist, launch NOW if available, or open an official Sky page externally. These links require compatible devices, supported regions and applicable subscriptions. There is no built-in Sky stream. External services cannot be recorded in Live.
+The external sports links in 0.16 were removed in 0.17.
 
 The [regional fallback](docs/REGIONAL16.md) and [satellite bulletins](docs/GEM16.md) added 14 stations to an overnight check. Automatic coverage reached 43 in the next 24 hours. The sustained 81-station goal and independent public GEM backup remain open. See the [guide audit](docs/VERIFICATION.md) and [integration notes](docs/INTEGRATION.md).
 

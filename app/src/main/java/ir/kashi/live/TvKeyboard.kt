@@ -16,8 +16,11 @@ internal class TvKeyboard(
     private val finish: (Boolean) -> Unit
 ) {
     private val fa = listOf("۱۲۳۴۵۶۷۸۹۰","ضصثقفغعهخحجچ","شسیبلاتنمکگ","ظطزرذدپوژآء+")
-    private val en = listOf("1234567890","qwertyuiop","asdfghjkl","zxcvbnm+-")
-    private var latin = target.text.any { it in 'a'..'z' || it in 'A'..'Z' }
+    private val urlMode = target.inputType and android.text.InputType.TYPE_MASK_VARIATION == android.text.InputType.TYPE_TEXT_VARIATION_URI
+    private val en = if(urlMode) listOf("1234567890","qwertyuiop","asdfghjkl.","zxcvbnm-_/~:")
+        else listOf("1234567890","qwertyuiop","asdfghjkl","zxcvbnm+-")
+    private var uppercase=false
+    private var latin = urlMode || target.text.any { it in 'a'..'z' || it in 'A'..'Z' }
     val view = ui.line(true).apply {
         setBackgroundColor(BG)
         setPadding(ui.d(72),ui.d(12),ui.d(72),ui.d(12))
@@ -35,7 +38,7 @@ internal class TvKeyboard(
         setOnFocusChangeListener { _, focus -> background = ui.shape(CARD,14,if(focus) GOLD else ACTIVE) }
         hint = target.hint
         showSoftInputOnFocus = false
-        filters = arrayOf(InputFilter.LengthFilter(96))
+        filters = arrayOf(InputFilter.LengthFilter(if(urlMode) 768 else 96))
         setText(target.text.toString())
         setSelection(length())
         addTextChangedListener(object: TextWatcher {
@@ -49,10 +52,10 @@ internal class TvKeyboard(
         setOnEditorActionListener { _, _, _ -> finish(true); true }
     }
     private val switch = ui.action(if (latin) "فارسی" else "English",17) {
-        latin = !latin
+        if(urlMode) uppercase=!uppercase else latin = !latin
         makeKeys()
     }
-    private val submit = ui.action("دیدن نتایج",18) { finish(true) }.also { ui.style(it,true) }
+    private val submit = ui.action(if(urlMode) "تأیید" else "دیدن نتایج",18) { finish(true) }.also { ui.style(it,true) }
 
     private val picks = List(3) { i ->
         ui.action("", 16) { onPick?.invoke(i) }.apply { visibility = View.INVISIBLE }
@@ -101,8 +104,8 @@ internal class TvKeyboard(
 
     private fun makeKeys() {
         keys.removeAllViews()
-        switch.text = if (latin) "فارسی" else "English"
-        for (line in if (latin) en else fa) {
+        switch.text = if(urlMode) (if(uppercase) "abc" else "ABC") else if (latin) "فارسی" else "English"
+        for (line in if (urlMode && uppercase) en.map { it.uppercase(java.util.Locale.ROOT) } else if (latin) en else fa) {
             val row = ui.line().apply { layoutDirection = View.LAYOUT_DIRECTION_LTR }
             for (letter in line) {
                 row.put(ui.action(letter.toString(),21) { insert(letter.toString()) },

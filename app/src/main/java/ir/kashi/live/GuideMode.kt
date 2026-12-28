@@ -5,7 +5,7 @@ import java.time.ZoneId
 
 internal enum class GuideMode(val label:String) {
     ALL("همه"), NOW("در حال پخش"), TODAY("امروز"), TONIGHT("امشب"), TOMORROW("فردا"), FILMS("شروع فیلم‌ها"),
-    SPORTS("مسابقات امروز"), LIVE_SPORTS("ورزش اکنون"), SAVED("بعدیِ علاقه‌ها");
+    SPORTS("مسابقات امروز"), LIVE_SPORTS("ورزش اکنون"), SAVED("بعدیِ علاقه‌ها"), SPORT_NEXT("ورزش فردا");
 
     fun until(now:Long,zone:ZoneId=ZoneId.systemDefault()):Long = when (this) {
         NOW, LIVE_SPORTS -> now+1
@@ -21,7 +21,7 @@ internal enum class GuideMode(val label:String) {
         TODAY, TOMORROW, ALL -> true
         SAVED -> p.start > now
         LIVE_SPORTS -> now in p.start until p.end && isSport(p.title)
-        SPORTS -> isSport(p.title)
+        SPORTS, SPORT_NEXT -> isSport(p.title)
         FILMS -> (movie.matches(p.title) || "سینمایی" in p.title) && p.start >= now-10*60_000
     }
 
