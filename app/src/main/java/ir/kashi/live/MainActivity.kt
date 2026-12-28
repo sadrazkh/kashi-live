@@ -368,7 +368,7 @@ class MainActivity : Activity() {
                 val health = SourceHealth(applicationContext)
                 snapshot.associate { c ->
                     val sources = if (c.id.startsWith("m3u:")) playlist.sources(c.id)
-                        else database?.sources(c.id).orEmpty().let { links?.sources(c.id,it) ?: it }
+                        else playlist.alternatives(c.id,database?.sources(c.id).orEmpty().let { links?.sources(c.id,it) ?: it })
                     c.id to (sources.distinctBy { it.url }.size to health.lastSuccess(sources))
                 }
             }.getOrDefault(emptyMap())
@@ -542,7 +542,7 @@ class MainActivity : Activity() {
                             else catalog.preferredLanguage(query)
                         val original = catalog.sources(chosen.id)
                         SourceHealth(applicationContext).order(
-                            (links?.sources(chosen.id, original) ?: original).sortedByDescending { it.lang == lang },chosen.id
+                            playlist.alternatives(chosen.id,links?.sources(chosen.id, original) ?: original).sortedByDescending { it.lang == lang },chosen.id
                         )
                     }
                     Batch(rows, count, sources)
@@ -927,6 +927,21 @@ class MainActivity : Activity() {
         val next = SettingsPanel(ui, library, stats.faDigits(), ::refresh, ::closePanel, ::showImports)
         next.showState(updating != null, lastUpdate)
         openPanel(next)
+        loadCoverage(next)
+    }
+
+    private fun loadCoverage(settings: SettingsPanel) {
+        worker.execute {
+            val summary = runCatching {
+                val app = applicationContext
+                Catalog(app).use { catalog ->
+                    Refresh(app).use { active ->
+                        Guide(app).coverage(catalog,active,System.currentTimeMillis())
+                    }
+                }
+            }.getOrDefault("خواندن وضعیت شبکه‌ها ممکن نشد")
+            main.post { if (!isDestroyed && panel === settings) settings.showCoverage(summary) }
+        }
     }
 
     private fun refresh(reset: Boolean) {
@@ -981,7 +996,7 @@ class MainActivity : Activity() {
                             stop.get() -> "لغو شد. فهرست قبلی حفظ شد."
                             else -> "دریافت کامل نشد. فهرست قبلی حفظ شد."
                         }
-                        (panel as? SettingsPanel)?.showState(false,time,message)
+                        (panel as? SettingsPanel)?.let { it.showState(false,time,message); loadCoverage(it) }
                     }
                 }
             }

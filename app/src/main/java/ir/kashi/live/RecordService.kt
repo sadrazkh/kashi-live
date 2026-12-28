@@ -123,13 +123,23 @@ class RecordService:Service() {
             val options = if (job.channel.startsWith("m3u:")) Playlist(this).sources(job.channel)
                 else Catalog(this).use { db ->
                     val base=db.sources(job.channel)
-                    Refresh(this).use { SourceHealth(this).order(it.sources(job.channel,base),job.channel) }
+                    Refresh(this).use {
+                        val sources = Playlist(this).alternatives(job.channel,it.sources(job.channel,base))
+                        SourceHealth(this).order(sources,job.channel)
+                    }
                 }
-            val source=options.firstOrNull { it.url==selected } ?: options.firstOrNull { HlsRecorder.accepts(it.url) }
+            val source=options.firstOrNull { it.url==selected && HlsRecorder.accepts(it.url) }
+                ?: options.firstOrNull { HlsRecorder.accepts(it.url) }
             reason="این منبع برای ضبط سازگار نیست"
             require(source!=null)
-            val candidates=(listOf(source)+options).distinctBy { it.url }.filter {
+            val candidates=options.distinctBy { it.url }.filter {
                 it.feed==source.feed && it.lang==source.lang && HlsRecorder.accepts(it.url)
+            }.sortedByDescending {
+                when {
+                    it.url == selected -> 2
+                    RecordProbe.verified(this,it.url) -> 1
+                    else -> 0
+                }
             }.take(5)
             require(candidates.isNotEmpty())
             var attempts=0

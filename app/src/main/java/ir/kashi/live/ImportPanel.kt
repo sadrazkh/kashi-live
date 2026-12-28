@@ -29,6 +29,14 @@ internal class ImportPanel(
     private val replace = ui.action("جایگزینی فهرست",15) {
         if (!busy) { reset(); pick(FileKind.REPLACE_PLAYLIST) }
     }
+    private val personal = Playlist(ui.activity)
+    private val alternatives = ui.action("",15) {
+        if (!busy) {
+            reset()
+            personal.alternativesEnabled = !personal.alternativesEnabled
+            showAlternatives()
+        }
+    }
     private val erase = rows.associateWith { kind ->
         ui.action("حذف",15) {
             if (busy) return@action
@@ -42,13 +50,13 @@ internal class ImportPanel(
     private val back = ui.action("بازگشت",16,dismiss)
     override val view = ui.line(true).apply {
         setBackgroundColor(BG)
-        setPadding(ui.d(70),ui.d(24),ui.d(70),ui.d(24))
+        setPadding(ui.d(70),ui.d(16),ui.d(70),ui.d(16))
         put(ui.line().apply {
             put(ui.label("فهرست و جدول پخش",25,true),0,FILL,1f)
             put(back,ui.d(116),FILL)
         },FILL,ui.d(46))
         for (kind in rows) {
-            put(ui.label(kind.title,19,true,GOLD),FILL,ui.d(39),gap=ui.d(16))
+            put(ui.label(kind.title,19,true,GOLD),FILL,ui.d(36),gap=ui.d(10))
             val detail = if (kind == FileKind.GUIDE)
                 "فایل XML یا GZ را انتخاب کنید. هنگام تماشا «جدول پخش» را بزنید."
             else "فایل‌های M3U با لینک‌های مجاز HTTPS را یکی‌یکی اضافه کنید. لینک‌های تکراری نادیده گرفته می‌شوند."
@@ -59,11 +67,16 @@ internal class ImportPanel(
                 put(erase.getValue(kind),ui.d(140),FILL,gap=ui.d(10))
                 put(state.getValue(kind),0,FILL,1f,ui.d(20))
             },FILL,ui.d(54),gap=ui.d(9))
+            if (kind == FileKind.PLAYLIST) put(ui.line().apply {
+                put(alternatives,ui.d(260),FILL)
+                put(ui.label("فقط برای شبکه‌هایی که شناسهٔ برنامه و tvg-id یکسان دارند.",15,color=MUTED),
+                    0,FILL,1f,ui.d(16))
+            },FILL,ui.d(48),gap=ui.d(10))
         }
         put(ui.line().apply {
             put(status,0,FILL,1f)
             put(stop,ui.d(135),FILL,gap=ui.d(12))
-        },FILL,ui.d(56),gap=ui.d(17))
+        },FILL,ui.d(56),gap=ui.d(10))
         put(ui.label("«جایگزینی فهرست» همهٔ شبکه‌های شخصی قبلی را حذف می‌کند. جدول پخش جدید جایگزین قبلی می‌شود.",14,color=MUTED),FILL,ui.d(38))
     }
 
@@ -85,6 +98,8 @@ internal class ImportPanel(
         choose.getValue(FileKind.PLAYLIST).text = if (playlist) "افزودن فایل M3U" else "انتخاب فایل M3U"
         replace.visibility = if (playlist) View.VISIBLE else View.GONE
         enable(replace, playlist && !loading)
+        showAlternatives()
+        enable(alternatives, !loading)
         for (kind in rows) {
             val installed = if (kind == FileKind.GUIDE) guide else playlist
             state.getValue(kind).text = if (installed) "روی دستگاه ذخیره شده" else "فایلی وارد نشده"
@@ -92,6 +107,12 @@ internal class ImportPanel(
             enable(erase.getValue(kind), installed && !loading)
         }
         if (loading) stop.requestFocus() else if (wasBusy) focus()
+    }
+
+    private fun showAlternatives() {
+        val enabled = personal.alternativesEnabled
+        alternatives.text = if (enabled) "منبع جایگزین از فهرست من · روشن" else "منبع جایگزین از فهرست من · خاموش"
+        ui.style(alternatives, enabled)
     }
 
     private fun enable(button: TextView, enabled: Boolean) {

@@ -23,6 +23,7 @@ jobs:
           python3 -B tools/test_static_feed.py -v
           python3 -B tools/test_domestic10.py -v
           python3 -B tools/test_satellite10.py -v
+          python3 -B tools/test_extra11.py -v
           python3 -B tools/test_persian_feed.py -v
       - name: Check behavior and shrink the preview
         run: ./gradlew testDebugUnitTest assemblePreview --stacktrace

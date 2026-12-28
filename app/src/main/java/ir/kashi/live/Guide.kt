@@ -113,6 +113,32 @@ internal class Guide(context: Context, private val region: String? = null) {
     }
 
     // The station list should not disappear behind hundreds of short programmes on a single channel.
+    /** Count by stable ID across local tables, without network probes or per-channel guide queries. */
+    fun coverage(catalog: Catalog, links: Refresh, now: Long): String {
+        val stations = catalog.search("", "fas", 2048)
+        val ids = stations.mapTo(hashSetOf()) { it.id }
+        val fresh = hashSetOf<String>()
+        val expired = hashSetOf<String>()
+        readAll { db ->
+            db.rawQuery("SELECT id,max(stop) FROM guide GROUP BY id",null).use { rows ->
+                while (rows.moveToNext()) {
+                    val id = rows.getString(0)
+                    if (id in ids) {
+                        if (rows.getLong(1) > now) fresh.add(id) else expired.add(id)
+                    }
+                }
+            }
+            false
+        }
+        expired.removeAll(fresh)
+        val backups = stations.count { c ->
+            links.sources(c.id,catalog.sources(c.id)).filter { it.lang == "fas" }
+                .groupBy { it.feed }.values.any { group -> group.distinctBy { it.url }.size > 1 }
+        }
+        return "فارسی " + ids.size + "   ·   دارای جدول " + fresh.size + "   ·   منقضی " + expired.size +
+            "   ·   پشتیبان عمومی " + backups
+    }
+
     fun stations(now:Long):List<String> {
         val found = linkedMapOf<String,Long>()
         readAll { db ->

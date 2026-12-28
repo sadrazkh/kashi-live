@@ -477,8 +477,25 @@ internal class PlayerScreen(
             val host = if (channel?.id?.startsWith("m3u:") == true) null
                 else runCatching { java.net.URI(source.url).host }.getOrNull()
             val option = button(listOfNotNull(name,sourceInfo(source),host).joinToString("\n")) {
-                openPanel()
-                tune(i)
+                val replay = engine?.shift
+                val station = channel
+                fun switch() {
+                    if (!closed && channel == station) {
+                        openPanel()
+                        tune(i)
+                    }
+                }
+                if (replay != null && station != null && (replay.window?.length ?: 0) > 0) {
+                    android.app.AlertDialog.Builder(ui.activity)
+                        .setTitle("بازپخش پیش از تغییر منبع ذخیره شود؟")
+                        .setPositiveButton("ذخیره و تغییر") { _,_ ->
+                            if (!closed && engine?.shift === replay && channel == station) {
+                                if (replay.save(station)) switch()
+                            }
+                        }
+                        .setNeutralButton("فقط تغییر منبع") { _,_ -> switch() }
+                        .setNegativeButton("بازگشت",null).show()
+                } else switch()
             }.apply {
                 setSingleLine(false)
                 maxLines = 3

@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal object RecordProbe {
     private val busy=AtomicBoolean()
     private fun key(url:String)=java.security.MessageDigest.getInstance("SHA-256")
-        .digest(url.toByteArray()).take(12).joinToString(".")
+        .digest((if(Names.elsewhere()) "remote\u0000$url" else url).toByteArray()).take(12).joinToString(".")
     fun verified(context:Context,url:String):Boolean {
         val time=context.getSharedPreferences("probe",0).getLong(key(url),0)
         return time>0 && System.currentTimeMillis()-time in 0..24*HOUR_MS

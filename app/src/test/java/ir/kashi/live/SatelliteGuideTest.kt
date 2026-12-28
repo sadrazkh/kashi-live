@@ -76,6 +76,7 @@ class SatelliteGuideTest {
         val dir = System.getenv("KASHI_SATELLITE_DIR")
         assumeTrue(!dir.isNullOrEmpty())
         val data = SatelliteGuide.encode(listOf(day,day.plusDays(1)),now,{false}) { id,date ->
+            if (id == "iFilmPersian.ir") error("No historical fixture")
             val name = if (id=="iFilm2.ir") (if (date==day) "filmfa2" else "fa2tomorrow")
                 else (if(date==day) "voa" else "voa2")
             File(dir,"sat6-$name.txt").inputStream()

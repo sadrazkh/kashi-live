@@ -28,6 +28,56 @@ class PlaylistTest {
 
     @Before fun clear() = playlist.clear()
 
+    @Test fun alternativesRequireOptInExactGuideAndAnUnambiguousCatalogEdition() {
+        val store = playlist
+        val main = Source(a, "Main", "fa", "HD")
+        val original = listOf(main)
+        val extra = "https://tv.example.org/fit.M3U8"
+        store.replace("""
+            #EXTM3U
+            #EXTINF:-1 tvg-id="gemfit.tr",GEMFit.tr
+            https://tv.example.org/other.m3u8
+            #EXTINF:-1,GEMFit.tr
+            https://tv.example.org/name.m3u8
+            #EXTINF:-1 tvg-id="GEMFit.tr",Duplicate
+            $a
+            #EXTINF:-1 tvg-id="GEMFit.tr",DASH
+            $b
+            #EXTINF:-1 tvg-id="GEMFit.tr",Different title
+            $extra
+        """.trimIndent().byteInputStream())
+        assertFalse(store.alternativesEnabled)
+        assertEquals(original, store.alternatives("GEMFit.tr", original))
+        playlist.alternativesEnabled = true
+        assertEquals(original + Source(extra, "Main", "fa", ""), store.alternatives("GEMFit.tr", original))
+        assertEquals(original, store.alternatives("", original))
+        assertEquals(original, store.alternatives("GEMFit", original))
+        assertTrue(store.alternatives("GEMFit.tr", emptyList()).isEmpty())
+        for (other in listOf(main.copy(feed = "West"), main.copy(lang = "en"))) {
+            val editions = original + other
+            assertEquals(editions, store.alternatives("GEMFit.tr", editions))
+        }
+        store.alternativesEnabled = false
+        assertEquals(original, store.alternatives("GEMFit.tr", original))
+    }
+
+    @Test fun alternativesRespectRecoveryLimitAndReadLatestSnapshot() {
+        val store = playlist
+        val original = listOf(Source(a, "Main", "", ""))
+        fun url(i: Int) = "https://tv.example.org/$i.m3u8"
+        fun entry(i: Int) = "#EXTINF:-1 tvg-id=\"One.ir\",One\n${url(i)}"
+        fun urls() = store.alternatives("One.ir", original).map { it.url }
+        store.alternativesEnabled = true
+        store.replace(entry(1).byteInputStream())
+        assertEquals(listOf(a, url(1)), urls())
+        store.merge((2..7).joinToString("\n") { entry(it) }.byteInputStream())
+        assertEquals(listOf(a, url(1), url(2), url(3), url(4)), urls())
+        store.replace(entry(8).byteInputStream())
+        assertEquals(listOf(a, url(8)), urls())
+        store.clear()
+        assertEquals(listOf(a), urls())
+    }
+
     @Test fun mergeAppendsDistinctLinksAndPreservesExistingNamesGuideIdsAndFavorites() {
         assertEquals(2, playlist.merge(list.byteInputStream()))
         val original = playlist.search("", 10, 0)

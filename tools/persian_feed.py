@@ -9,6 +9,7 @@ import sqlite3
 import xml.etree.ElementTree as ET
 
 import domestic10
+import extra11
 import satellite10
 from static_feed import ASSETS, combine, ensure, packed, stamp, utc
 
@@ -76,7 +77,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     old = args.previous.read_bytes() if args.previous and args.previous.is_file() else None
     now = int(datetime.now(timezone.utc).timestamp())
-    content = build([domestic10, satellite10], now, old)
+    content = build([domestic10, satellite10, extra11], now, old)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     temp = args.out.with_suffix(".tmp")
     temp.write_bytes(content)

@@ -8,6 +8,14 @@ Open **تنظیمات** → **فهرست و جدول پخش** and select **ان�
 
 To start over, use **جایگزینی فهرست** and choose a complete replacement file. To clear the whole personal list, choose **حذف** in the playlist row and confirm. Import your XMLTV file after adding the channels so the guide importer can match all their IDs. A new XMLTV import still replaces the previous guide.
 
+## Optional catalog alternatives
+
+In **فهرست و جدول پخش**, focus **منبع جایگزین از فهرست من** and press OK to switch between **خاموش** (off, the default) and **روشن** (on). This setting persists across imports. Enable it only for trusted lists. Playback can then contact a matching personal stream automatically when another source fails.
+
+Use the exact, case-sensitive catalog ID as the entry's `tvg-id`, for example `tvg-id="GEMFit.tr"`. Titles and groups never establish a match. The catalog must already supply a source and all its sources must share one feed and language. Matching HTTPS HLS links are appended in import order, skipping duplicate URLs, up to five sources total. No quality is inferred. DASH links remain available in **فهرست من** only.
+
+The next source lookup uses the latest saved list. Replacing or clearing the list removes old alternatives. Switching the option off keeps the personal channels available separately.
+
 ## Example
 
 ```text

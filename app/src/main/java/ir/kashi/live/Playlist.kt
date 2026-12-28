@@ -2,6 +2,7 @@ package ir.kashi.live
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import android.util.Base64
 import java.io.File
 import java.io.FilterInputStream
@@ -17,6 +18,11 @@ import java.util.Locale
 internal class Playlist(context: Context) {
     private val dir = context.applicationContext.noBackupFilesDir
     private val file = File(dir, "playlist-v1.db")
+    private val prefs = context.applicationContext.getSharedPreferences("playlist", Context.MODE_PRIVATE)
+
+    var alternativesEnabled: Boolean
+        get() = prefs.getBoolean("alternatives", false)
+        set(value) { prefs.edit().putBoolean("alternatives", value).apply() }
 
     fun installed() = file.isFile
     fun clear() {
@@ -93,6 +99,33 @@ internal class Playlist(context: Context) {
         listOf(Source(it, "Main", "", ""))
     }.orEmpty()
 
+    /** Resolve against the current snapshot only, after catalog refresh. */
+    fun alternatives(channel: String, original: List<Source>): List<Source> {
+        if (!alternativesEnabled || channel.isBlank() || channel.startsWith("m3u:") ||
+            original.isEmpty() || original.size >= MAX_SOURCES) return original
+        val edition = original.first()
+        // A guide ID cannot distinguish multiple editions of the same station.
+        if (original.any { it.feed != edition.feed || it.lang != edition.lang }) return original
+        return try {
+            read { db ->
+                val result = original.toMutableList()
+                db.rawQuery("SELECT url FROM item WHERE guide=? AND url LIKE '%.m3u8' " +
+                    "ORDER BY rowid LIMIT $MAX_SOURCES", arrayOf(channel)).use { rows ->
+                    while (result.size < MAX_SOURCES && rows.moveToNext()) {
+                        val url = rows.getString(0)
+                        if (result.none { it.url == url } && publicHost(url) != null) {
+                            result.add(Source(url, edition.feed, edition.lang, ""))
+                        }
+                    }
+                }
+                result
+            } ?: original
+        } catch (_: SQLiteException) {
+            // A removed or unreadable personal list must never block catalog playback.
+            original
+        }
+    }
+
     fun replace(input: InputStream, cancelled: () -> Boolean = { false }): Int =
         write(input, false, cancelled)
 
@@ -116,6 +149,7 @@ internal class Playlist(context: Context) {
                     db.disableWriteAheadLogging()
                     if (!append) db.execSQL("CREATE TABLE item(id TEXT PRIMARY KEY,name TEXT,category TEXT,guide TEXT," +
                         "url TEXT,n TEXT,g TEXT)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS item_guide ON item(guide)")
                     fun size() = db.compileStatement("SELECT count(*) FROM item").use { it.simpleQueryForLong() }
                     val previous = if (append) size() else 0L
                     db.beginTransaction()
@@ -164,6 +198,7 @@ internal class Playlist(context: Context) {
 }
 
 private const val MAX_CHANNELS = 10_000
+private const val MAX_SOURCES = 5
 internal class TooManyChannels : IllegalArgumentException()
 
 private val attribute = Regex("""(?:^|\s)([\w-]+)\s*=\s*"([^"]*)"""")

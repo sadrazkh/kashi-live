@@ -94,6 +94,7 @@ class RadioTelevisionTest {
             val xml = SatelliteGuide.encode(days,now,{false},additional={ id,day ->
                 java.io.File(sat,if(id=="Sat7Pars.cy") "sat8-sat.txt" else "sat8-broadcast${day.dayOfMonth}.txt").inputStream()
             }) { id,day ->
+                if (id=="iFilmPersian.ir") error("No historical fixture")
                 val tag = if (id=="iFilm2.ir") (if(day.dayOfMonth==27) "filmfa2" else "fa2tomorrow")
                     else (if(day.dayOfMonth==27) "voa" else "voa2")
                 java.io.File(sat,"sat6-$tag.txt").inputStream()

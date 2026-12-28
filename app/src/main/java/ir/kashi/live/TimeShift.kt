@@ -146,18 +146,22 @@ internal class TimeShift(context:Context,private val source:Source,val minutes:I
     }
     fun stop() { stopped.set(true) }
 
-    fun save(channel:Channel) {
+    fun save(channel:Channel):Boolean {
         val ring=window
-        if (ring==null || ring.length==0L) {app.note("هنوز بخشی آماده نیست");return}
-        if(!saving.compareAndSet(false,true)) {app.note("ذخیره در حال انجام است");return}
+        if (ring==null || ring.length==0L) {app.note("هنوز بخشی آماده نیست");return false}
+        if(!saving.compareAndSet(false,true)) {app.note("ذخیره در حال انجام است");return false}
+        // Pin before a source switch retires the rolling window. Copy bytes only on the worker.
+        val snapshot = runCatching { ring.pin() }.getOrElse {
+            saving.set(false)
+            app.note("هنوز بخشی آماده نیست")
+            return false
+        }
         app.note("در حال ذخیرهٔ بازپخش")
         kotlin.concurrent.thread(name="save-replay") {
-            var acquired=false
             val storage=RecordingStore(app)
             var output:String?=null
             val result=runCatching {
-                val (length,files)=ring.pin()
-                acquired=true
+                val (length,files)=snapshot
                 val size=files.sumOf { it.length() }
                 val now=System.currentTimeMillis()
                 val book=RecordBook(app)
@@ -174,9 +178,10 @@ internal class TimeShift(context:Context,private val source:Source,val minutes:I
                 output?.let(storage::remove)
                 "ذخیره نشد. فضای آزاد و پوشهٔ ضبط را بررسی کنید"
             }
-            if(acquired && ring.release()) retire(ring.dir)
+            if(ring.release()) retire(ring.dir)
             saving.set(false)
             main.post { app.note(result) }
         }
+        return true
     }
 }

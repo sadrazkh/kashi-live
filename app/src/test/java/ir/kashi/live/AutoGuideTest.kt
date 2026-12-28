@@ -34,6 +34,12 @@ class AutoGuideTest {
         assertEquals(1,auto.refresh(force=true))
         val rows = Guide(app).nowNext(ids,now)
         assertEquals(listOf("Show 1","Show 2","Show 6"),ids.map { rows[it]?.single()?.title })
+        Catalog(app).use { db ->
+            val summary = Guide(app).coverage(db,Refresh(app),now)
+            assertTrue(summary,summary.contains("دارای جدول 3 "))
+            assertTrue(summary,summary.contains("پشتیبان عمومی 82"))
+            assertTrue(Guide(app).coverage(db,Refresh(app),now+2*HOUR_MS).contains("منقضی 3 "))
+        }
     }
 
     @Test fun regionalRoutingAndStaleCleanup() {

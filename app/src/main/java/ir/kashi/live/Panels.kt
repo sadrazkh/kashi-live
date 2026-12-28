@@ -152,6 +152,8 @@ internal class SettingsPanel(
         setSingleLine(false)
         maxLines = 2
     }
+    private val coverage = ui.label("در حال شمارش شبکه‌های فارسی…",14,color=MUTED)
+    fun showCoverage(text: String) { coverage.text = text.faDigits() }
     private val update = ui.action("تازه‌سازی لینک‌ها",16) { refresh(false) }
     private val reset = ui.action("بازگشت به نسخهٔ اولیه",15) { refresh(true) }
     private val remember = ui.action("",16) {
@@ -180,7 +182,7 @@ internal class SettingsPanel(
             put(ui.action("بازگشت",16,dismiss),ui.d(108),FILL,gap=ui.d(10))
         },FILL,ui.d(45))
         put(ui.label("منابع پخش",19,true,GOLD),FILL,ui.d(42),gap=ui.d(8))
-        put(ui.label("فهرست تکمیلی شبکه‌ها و نشانی‌های پخش از اینترنت دریافت می‌شوند.",15,color=MUTED),FILL,ui.d(32))
+        put(coverage,FILL,ui.d(32))
         put(ui.line().apply {
             put(update,ui.d(196),FILL)
             put(reset,ui.d(202),FILL,gap=ui.d(10))
