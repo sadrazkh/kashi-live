@@ -50,6 +50,36 @@ class ReportsTest(unittest.TestCase):
             list(gaps20.rows(history,output,fresh,catalog))
 
 
+class VelayatTest(unittest.TestCase):
+    def test_today_only_with_origin_and_timestamp(self):
+        from velayat20 import photo
+        now = datetime(2026,12,29,14,tzinfo=pooya20.TEHRAN).timestamp()
+        url = "https://cdn1.telesco.pe/file/"+"a"*40+".jpg"
+        page = f"""data-post="velayattv/3770"> شبکه جهانی ولایت #کنداکتور امروز سه شنبه 8 دی @velayattv
+        <a class="tgme_widget_message_photo_wrap" href="https://t.me/velayattv/3770"
+        style="background-image:url('{url}')"></a><time datetime="2026-12-29T06:26:54+00:00">"""
+        self.assertEqual(photo(page,now),url)
+        for token in ("2026-12-29","سه شنبه","8 دی","@velayattv","#کنداکتور"):
+            self.assertIsNone(photo(page.replace(token,""),now))
+        self.assertIsNone(photo(page,now+86400))
+        self.assertIsNone(photo(page,now-6*3600))
+
+    def test_missing_clock_wrong_image_and_expired_rows(self):
+        import velayat20 as v
+        at = datetime(2026,12,29,19,tzinfo=pooya20.TEHRAN)
+        def slots(now,weekday,footer):
+            values = [footer, "f06fd2687451639b6319", "669267c79212be19382a", "7adc27d0dab7887564a0",
+                      "400bbb16989eb42b40d8","e7282c91286bc44a3c08","unknown"]
+            with patch.object(v,"mask",side_effect=values):
+                return list(v.events(Mock(size=(450,800)),now,None,Mock(return_value=weekday)))
+        rows = slots(at.timestamp(),"امروز سه شنبه",v.FOOTER)
+        self.assertEqual([r[0] for r in rows],["VelayatTV.ir"])
+        self.assertEqual(rows[0][2]-rows[0][1],900)
+        self.assertFalse(slots(at.timestamp(),"امروز سه شنبه","other edition"))
+        self.assertFalse(slots(at.timestamp(),"امروز دوشنبه",v.FOOTER))
+        self.assertFalse(slots(at.timestamp()+600,"امروز سه شنبه",v.FOOTER))
+
+
 class EveningTest(unittest.TestCase):
     def test_separate_services_require_their_own_captions(self):
         day = datetime(2026,12,29,14,tzinfo=pooya20.TEHRAN)

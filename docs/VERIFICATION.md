@@ -2,7 +2,7 @@
 
 ## Version 0.20.0 preview
 
-Standalone version code 21. The aligned, signature-checked preview is 1,900,483 bytes, up 4,472 bytes. SHA-256 is abea9512d82bd527718873b6d87813de183dcef9d05f5ca8e2dcc2128e8395c5. The certificate matches the previous preview. The offline test run passed 187 Android tests without skips and 112 Python tests. The isolated Media3 1.4.1 compilation succeeded. The local JetBrains JVM required a JIT exclusion for Catalog.guideKeys after a compiler crash. The exclusion affects the local test process only. CI uses Temurin 17 and discovers all offline Python tests.
+Standalone version code 21. The aligned, signature-checked preview is 1,900,483 bytes, up 4,472 bytes. SHA-256 is abea9512d82bd527718873b6d87813de183dcef9d05f5ca8e2dcc2128e8395c5. The certificate matches the previous preview. The offline test run passed 187 Android tests without skips and 114 Python tests. The isolated Media3 1.4.1 compilation succeeded. The local JetBrains JVM required a JIT exclusion for Catalog.guideKeys after a compiler crash. The exclusion affects the local test process only. CI uses Temurin 17 and discovers all offline Python tests.
 
 [Persian settings](screenshots/settings-fa.png) and [English settings](screenshots/settings-en.png) are Android test renders at 960 × 540. Live failover, recording and phone navigation on physical hardware remain unverified. [Guide measurements](GUIDE20.md) and [stream findings](GEM20.md) have separate evidence requirements.
 

@@ -5,6 +5,7 @@ import logging
 import os
 import pooya20
 import evening20
+import velayat20
 from pathlib import Path
 import re
 import time
@@ -305,3 +306,4 @@ def collect(now):
                 yield from events(key,day,image,eng,fas,now)
             except Exception as exc:
                 logging.warning("Satellite %s skipped (%s)",key,type(exc).__name__)
+        yield from velayat20.collect(now,fas,ocr)
