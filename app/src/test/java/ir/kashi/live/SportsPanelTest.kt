@@ -78,7 +78,13 @@ class SportsPanelTest {
     @Test fun reviewedStationsAndBilingualSportsSearch() {
         Catalog(org.robolectric.RuntimeEnvironment.getApplication()).use { db ->
             val ids = db.arrivals
-            assertEquals(11,ids.distinct().size)
+            assertEquals(20,ids.distinct().size)
+            val sport = db.search("persiana sports","persiana")
+            assertEquals(4,sport.size)
+            assertEquals(sport,db.search("پرشیانا ورزش","football"))
+            assertEquals("PersianaSports2.fr",db.search("پرشیانا اسپورت ۲","fas").first().id)
+            assertEquals("PersianaSports.fr",db.search("persiana sport 1","sports").first().id)
+            assertTrue(db.search("دری","").any { it.id=="MozhdaTV.af" })
             assertEquals(ids,db.personal(ids,"",128,0).map { it.id })
             assertFalse("IranPress.ir" in ids)
             assertEquals("KaroonTV.ir",db.broadcastKeys()["karoon"])

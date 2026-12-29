@@ -3,6 +3,7 @@ package ir.kashi.live
 /** Editorial routes use channel IDs, never titles guessed from live content. */
 internal object ChannelGroups {
     private val football = setOf(
+        "PersianaSports.fr","PersianaSports2.fr","PersianaSports3.fr","PersianaSports4.fr",
         "GoalTV.us","IRIB3.ir","VarzeshTV.ir","CBCSport.az","ASpor.tr","TRTSpor.tr","HTSporTV.tr","TV85.tr",
         "FIFAPlus.uk","FIFAPlusWomen.uk","RealMadridTV.es","RealMadridTVEnglish.es",
         "InterTV.it","Inter247.it","BetisTV.es","LazioStyleChannel.it","SportitaliaSolocalcio.it","TUDN.us"
@@ -87,7 +88,7 @@ internal object ChannelGroups {
         "little" to setOf("HoorayKids.in","HoorayRhymes.in","SensicalKidsTV.us","LooLooKids.uk","AllBabiesChannel.us","BabyEinstein.us","Blippi.us","MattelJr.us","SensicalJr.us",
             "Pocoyo.uk","KiddoPlus.us","BabyFirst.us","BabyTV.uk","BabySharkTV.us","MoonbugKids.uk","CBeebies.uk","DisneyJr.tr","Caillou.fr"),
         "fakids" to setOf("GEMKids.tr","GEMJunior.tr","PersianaJunior.fr","HodHodFarsiTV.ir","PooyaTV.ir","IRIBOmid.ir"),
-        "toons" to setOf("XtremaCartoons.ar","PowerkidsKartoon.in","KiddoMatix.in","Pokemon.uk","DennisandGnasher.uk","RabbidsInvasion.uk","SonicTheHedgehog.uk","StrawberryShortcake.uk","Slugterra.us","HotWheelsAction.us",
+        "toons" to setOf("OneKids.iq","XtremaCartoons.ar","PowerkidsKartoon.in","KiddoMatix.in","Pokemon.uk","DennisandGnasher.uk","RabbidsInvasion.uk","SonicTheHedgehog.uk","StrawberryShortcake.uk","Slugterra.us","HotWheelsAction.us",
             "BarbieAndFriends.us","CartoonClassics.us","CartoonCartoons.us","CartoonNetwork.us","KartoonChannel.us","MeTVToons.us",
             "MrBeanAnimated.uk","ToonTime.us","Tooncast.us","CartoonitoLatinAmerica.us","LegoChannel.us"),
         "wild" to setOf("WildFlixHindi.in","EarthTouch.uk","JackHanna.uk","RiverMonsters.uk","NatureMoments.us",
@@ -109,6 +110,7 @@ internal object ChannelGroups {
             "MMATVcom.ru","PFLMMA.us","SwerveCombat.us","TVSBoxing.us"),
         "tennis" to setOf("TennisChannelGermany.de","TennisPlus.uk","SuperTennis.it","TennisChannel.us","TennisChannel2.us"),
         "persiana" to setOf(
+            "PersianaSports.fr","PersianaSports2.fr","PersianaSports3.fr","PersianaSports4.fr",
             "PersianaChina.fr","PersianaCinema.fr","PersianaComedy.fr","PersianaDocs.fr",
             "PersianaFamily.fr","PersianaFight.fr","PersianaFolk.fr","PersianaIranian.fr",
             "PersianaJunior.fr","PersianaKorea.fr","PersianaLatino.fr","PersianaMedical.fr",

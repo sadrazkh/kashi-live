@@ -18,6 +18,21 @@ class SatelliteListTest {
     private val extra = """{"id":"GEMTest.tr","name":"GEM Test","fa":"جم آزمایش","country":"TR","cats":"movies","url":"https://ib.abntv.live/hls/gemtest.m3u8"}"""
     private fun install(text: String) = list.install(text.byteInputStream()) { false }
 
+    @Test fun newCatalogRetriesSelectedPacksWithoutWaitingForYesterdayCooldown() {
+        list.reset()
+        val now = System.currentTimeMillis()
+        assertFalse(list.beginCheck(now,"old.db",false))
+        list.select(setOf("europe"))
+        val state = app.getSharedPreferences("satellite-list-v1",0)
+        state.edit().putString("checked","old.db").putLong("next",now + 7200000L).apply()
+        assertFalse(list.beginCheck(now,"old.db",false))
+        assertTrue(list.beginCheck(now,"new.db",false))
+        assertFalse(list.beginCheck(now + 1,"new.db",false))
+        assertTrue(list.beginCheck(now + 3600001L,"new.db",false))
+        assertEquals(setOf("europe"),list.selected())
+        list.reset()
+    }
+
     @Test fun gemIsBundledAndTheMatchingFeedIsANoop() {
         list.reset()
         Catalog(app).use { db ->

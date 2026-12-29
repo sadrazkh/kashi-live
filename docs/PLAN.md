@@ -2,7 +2,7 @@
 
 ## Version 0.23.0 delivery and acceptance
 
-Deliver optional packs independently of the APK. Validate selective fetch, checksum failure, removal and retained bundled rows. Keep 0.22 clients on the original feed. Test the release against Media3 1.4.1. The Persian, sports, overall channel and guide goals remain open. Continue reviewing the broadcaster reports and alternative origins before publication.
+Deliver optional packs independently of the APK. Validate selective fetch, checksum failure, removal and retained bundled rows. Keep 0.22 clients on the original feed. Test the release against Media3 1.4.1. The APK contains 236 Persian entries. Reaching 301 needs another 65 distinct stations with verified language and public, usable streams. Continue checking the 13 GEM stations for independent providers. Additional sports, overall channel and guide goals remain open. Continue reviewing the broadcaster reports and alternative origins before publication.
 
 ## Version 0.22.0 delivery and acceptance
 

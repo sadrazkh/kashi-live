@@ -126,6 +126,10 @@ internal object StationAliases {
         mapTo("شبکه مستند","mostanad","mostanad tv")
         mapTo("ایران اینترنشنال","iranintel","iranint","iranintl","iraninternashnal","iraninternational","ایران انترنشنال","ایران اینترنشنال")
         mapTo("بی بی سی فارسی","bbcfarsi","bbcpersian","bibisifarsi","bbcparsi")
+        for (n in listOf("","1","2","3","4")) {
+            mapTo("پرشیانا اسپورت "+n,"persianasports"+n,"persianasport"+n,
+                "پرشیاناورزش"+n,"پرشیانااسپورت"+n,"پرشیانااسپورتس"+n)
+        }
         mapTo("پرشیانا","persiana","persiyana","پرشیانا","پرشینا")
         mapTo("پرشیانا سینما","persianacinema","persianafilm","persianamovies")
         mapTo("ام بی سی پرشیا","mbcpersia","mbcfarsi","mbcparsi")

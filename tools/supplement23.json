@@ -1,0 +1,56 @@
+[
+  {
+    "id": "PersianaSports.fr",
+    "name": "Persiana Sports",
+    "fa": "پرشیانا اسپورت ۱ (ایران)",
+    "country": "FR",
+    "cats": "sports",
+    "lang": "fas",
+    "url": "https://live.persianasports.net/hls/psports1.m3u8"
+  },
+  {
+    "id": "PersianaSports2.fr",
+    "name": "Persiana Sports 2",
+    "fa": "پرشیانا اسپورت ۲ (ایران)",
+    "country": "FR",
+    "cats": "sports",
+    "lang": "fas",
+    "url": "https://live.persianasports.net/hls/psports2.m3u8"
+  },
+  {
+    "id": "PersianaSports3.fr",
+    "name": "Persiana Sports 3",
+    "fa": "پرشیانا اسپورت ۳ (ایران)",
+    "country": "FR",
+    "cats": "sports",
+    "lang": "fas",
+    "url": "https://live.persianasports.net/hls/psports3.m3u8"
+  },
+  {
+    "id": "PersianaSports4.fr",
+    "name": "Persiana Sports 4",
+    "fa": "پرشیانا اسپورت ۴ (ایران)",
+    "country": "FR",
+    "cats": "sports",
+    "lang": "fas",
+    "url": "https://live.persianasports.net/hls/psports4.m3u8"
+  },
+  {
+    "id": "1TV.af",
+    "name": "1TV",
+    "fa": "تلویزیون یک افغانستان",
+    "country": "AF",
+    "cats": "general",
+    "lang": "prd",
+    "url": "https://1tvafhls.wns.live/hls/stream.m3u8"
+  },
+  {
+    "id": "OneKids.iq",
+    "name": "ONE Kids",
+    "fa": "وان کیدز",
+    "country": "IQ",
+    "cats": "animation,kids",
+    "lang": "kur",
+    "url": "https://183.giatvcdn.com/giatv/giatv-onekids/onekids/chunks.m3u8"
+  }
+]

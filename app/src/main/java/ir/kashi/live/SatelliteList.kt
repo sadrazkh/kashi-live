@@ -24,14 +24,23 @@ internal class SatelliteList(private val app: Context) {
     fun reset() {
         select(emptySet())
         Catalog.resetCatalog(app)
-        state.edit().remove("etag").remove("checked").putLong("next", System.currentTimeMillis() + 24 * HOUR_MS).apply()
+        state.edit().remove("etag").remove("checked").remove("attempt").putLong("next", System.currentTimeMillis() + 24 * HOUR_MS).apply()
+    }
+
+    // An APK upgrade replaces the local catalog even when the remote edition is unchanged.
+    internal fun beginCheck(now: Long, current: String?, force: Boolean): Boolean {
+        val previous = state.getString("attempt", state.getString("checked", null))
+        if (!force && (previous == null || previous == current) &&
+            state.getLong("next", 0) - now in 1..24 * HOUR_MS) return false
+        state.edit().putString("attempt", current).putLong("next", now + HOUR_MS).apply()
+        return true
     }
 
     fun update(force: Boolean, stop: () -> Boolean): Boolean {
+        if (stop()) return false
         val now = System.currentTimeMillis()
-        if (stop() || (!force && state.getLong("next", 0) - now in 1..24 * HOUR_MS)) return false
-        state.edit().putLong("next", now + HOUR_MS).apply()
         val current = Catalog.installedGeneration(app)
+        if (!beginCheck(now, current, force)) return false
         val tag = if (!force && current != null && current == state.getString("checked", null))
             state.getString("etag", null) else null
         val choices = selected()
@@ -63,7 +72,7 @@ internal class SatelliteList(private val app: Context) {
             if (!stop()) {
                 val etag = conn.getHeaderField("ETag")?.takeIf { v -> v.length in 1..128 && v.all { it.code in 32..126 } }
                 state.edit().putLong("next", now + 24 * HOUR_MS).putString("etag", etag)
-                    .putString("checked", Catalog.installedGeneration(app)).apply()
+                    .remove("attempt").putString("checked", Catalog.installedGeneration(app)).apply()
             }
             return changed
         } finally { conn.disconnect() }

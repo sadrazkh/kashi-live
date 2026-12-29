@@ -15,8 +15,8 @@ During playback, Up and Down change channels. Press OK or tap the picture to sho
 ## Version 0.23.0 preview
 
 - Open **Settings → Channel packs**. Choose Europe (25), North America (39), Azerbaijan (2) or More countries (8), then select **Save and download**. Clearing a selection and saving removes only the optional additions on the next successful sync. Close settings to see the updated list. Automatic updates run during use on an unmetered connection when enabled. [Pack inventory](docs/PACKS23.md)
-- The APK includes 6,743 stations. The existing daily supplement adds six. The maximum with all four packs at release is 6,823. Of 11 new bundled entries, one is a [multilingual station carrying Dari](docs/FARSI23.md) and ten are [sports, automotive, children’s, travel and documentary services](docs/SPORTS23.md). The strict Persian count remains 232. The sports category has 275 entries.
-- Open channel categories for Iranian and European football, Turkish and Arabic sports, billiards and Olympic sports. Search for **دری**, **تاجیکی**, **فرمول یک** or **موتورسواری**. Additional GEM name variants can be suggested for approval when matching a personal playlist. [GEM monitoring](docs/GEM23.md) found no verified second provider.
+- The APK includes 6,752 stations, 236 tagged Persian and 280 tagged sports. Six daily additions and 74 optional stations bring the total to 6,832. This release adds 20 bundled stations, including [Persiana Sports 1–4](docs/SUPPLEMENT23.md). The directory lists these four feeds as Iran only. See the [Afghan service review](docs/DARI23B.md), [multilingual review](docs/FARSI23.md) and [sports and international additions](docs/SPORTS23.md).
+- Open channel categories for Iranian and European football, Turkish and Arabic sports, billiards and Olympic sports. Search for **دری**, **تاجیکی**, **فرمول یک** or **موتورسواری**. Additional GEM name variants can be suggested for approval when matching a personal playlist. [GEM monitoring](docs/GEM23.md) and the [follow-up review](docs/GEM23B.md) found no verified second provider for the 13 GEM stations.
 
 ## Version 0.22.0 preview
 

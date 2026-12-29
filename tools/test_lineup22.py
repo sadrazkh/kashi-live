@@ -1,4 +1,9 @@
+import hashlib
 import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
 import unittest
 
 from lineup22 import TOOLS, encode
@@ -13,6 +18,30 @@ class Lineup(unittest.TestCase):
                     [dict(rows[0], url=rows[0]["url"]+"?x=1")], [dict(rows[0], name="")]):
             with self.assertRaises(ValueError):
                 encode(bad)
+
+    def test_published_pack_combinations_match_the_legacy_feed(self):
+        packs = json.loads((TOOLS / "packs23.json").read_bytes())
+        self.assertEqual(set(packs), {"europe", "america", "caucasus", "world"})
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            target = folder / "channels.json"
+            subprocess.run([sys.executable, "-B", str(TOOLS / "lineup22.py"), str(target)], check=True)
+            edition = json.loads((folder / "edition.json").read_bytes())
+            self.assertEqual(edition["version"], 1)
+            self.assertEqual(edition["base"], json.loads(target.read_bytes()))
+            self.assertEqual(set(edition["packs"]), set(packs))
+            for name, expected in packs.items():
+                data = (folder / (name + ".json")).read_bytes()
+                self.assertEqual(hashlib.sha256(data).hexdigest(), edition["packs"][name])
+                self.assertEqual(json.loads(data), expected)
+                self.assertLessEqual(len(data), 65536)
+            for mask in range(1 << len(packs)):
+                rows = list(edition["base"])
+                for i, group in enumerate(packs.values()):
+                    if mask & (1 << i):
+                        rows.extend(group)
+                for field in ("id", "url"):
+                    self.assertEqual(len(rows), len({row[field] for row in rows}), (mask, field))
 
     def test_candidate_review_is_separate_and_deduplicated(self):
         from discover22 import candidates

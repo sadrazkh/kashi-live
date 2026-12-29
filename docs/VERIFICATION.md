@@ -1,5 +1,17 @@
 # Kashi Live preview verification
 
+## Version 0.23.0 preview
+
+Version code 24. The aligned preview is 1,953,007 bytes, 6,843 more than 0.22.0. Its SHA-256 is 6dfbcd266e92a763c15db65164ab69763a335ae9a6bb1e830446835e8902114c. The signing certificate matches the previous preview. All 192 Android tests and 126 Python tests passed locally. The separate Media3 1.4.1 compatibility build compiled successfully. The local JVM retained the guideKeys JIT exclusion.
+
+The APK contains 6,752 stations, 9,741 stream rows, 236 Persian and 280 sports entries. All channel, stream and term rows from 0.22.0 are retained. Rebuilding from pinned inputs reproduced the catalog SHA-256 a866aa4d90af533319e9dab63db285d5345d56d975e1ef6345241d4a4746f055. Catalog, arrivals, pack hosts and backup assets in the APK matched their sources. A second public provider for the 13 GEM services remains unverified. The Persian count excludes Dari-only channels, additional URLs and imported playlists.
+
+The published edition, legacy feed and four pack files matched local output byte for byte. All 16 pack combinations passed offline publisher checks. Android tests covered selective fetch, bad checksums, removal, restore and retries after catalog replacement. A dedicated Android 14 emulator with a 1080p display retained all four selections across an in-place preview upgrade. The final build automatically reached 6,832 entries on the unmetered test connection. Clearing all four packs through Settings reduced the count to 6,758. Selecting them again restored 6,832. The system keyboard remained hidden at launch.
+
+Searching for persianasports found all four services. Short tune tests showed live status and 1280×720 for channels 1–3 on the release candidate. Channel 4 failed once and reached 1280×720 on retry with the final APK. The directory labels the streams Iran only. Long playback, event availability, audio language, real boxes and phone pairing remain unverified.
+
+Integration requires syncing Live source and assets including pack-hosts.txt and updating live_version. No dependency, permission, activity or service was added.
+
 ## Version 0.22.0 preview
 
 Version code 23. The locally signed and aligned APK is 1,946,164 bytes, 23,624 more than 0.21.0. Its SHA-256 is 2a44878d72bf014300e2e8d85b812fc8330e8fd768fe207cb341b237b3dcc63d. The signing certificate matches the previous preview. All 190 Android tests and 120 Python tests passed locally. The isolated Media3 1.4.1 compilation succeeded. The local test JVM retained the previous guideKeys JIT exclusion.
