@@ -76,6 +76,26 @@ def matching(image):
     return None
 
 
+# These references include every pixel, including the printed dates. Never renew
+# them using just a weekday, a similar layout or the other page of the album.
+DATED = {
+    22146: (date(2026, 12, 25), "bollywood_second",
+            "b0989cab2b68ce5798e8cda6c668f5c82754e12b932a33296d81ba5d1b1b8a43"),
+    22154: (date(2026, 12, 27), "classic_friday",
+            "8882fa6d3c414f03040b07095ef8437a5f633da3e22ef7af4a1f67347fc0edf9"),
+}
+
+
+def classic_friday(now):
+    # Only Friday has successive film slots within three hours on 22154.
+    starts = [(17, 0, "سوارکار رنگ پریده"), (19, 30, "نابخشوده"), (22, 0, None)]
+    slots = [(int(datetime(2027, 1, 1, h, m, tzinfo=TEHRAN).timestamp()), title)
+             for h, m, title in starts]
+    for (start, title), (end, _) in zip(slots, slots[1:]):
+        if end > now and start < now+72*3600:
+            yield "GEMClassic.tr", start, end, title
+
+
 def extend(card, first, now, paired=False):
     station = {"bollywood":"GEMBollywood.tr", "pixel_day":"GEMPixel.tr",
                "pixel_evening":"GEMPixel.tr"}.get(card,card)
@@ -87,16 +107,35 @@ def extend(card, first, now, paired=False):
     for row in ranges:
         for field in ("first", "through"):
             row[field] = (date.fromisoformat(row[field])+shift).isoformat()
-    if card == "bollywood":
-        # Only the first page was independently verified. Do not copy the other page.
-        for span in ranges:
-            span["starts"] = {clock:title for clock,title in span["starts"].items() if clock <= "2000"}
-    if card in ("pixel_day","pixel_evening"):
-        for span in ranges:
-            span["starts"] = {clock:title for clock,title in span["starts"].items()
-                              if (card=="pixel_evening" and clock >= "1800") or
-                                 (card=="pixel_day" and clock <= ("1800" if paired else "1700"))}
-        ranges = [span for span in ranges if span["starts"]]
+    # Explicit repeat clocks printed beside each premiere. Use a null boundary
+    # when a repeat could refer to either of two different weekday titles.
+    for span in ranges:
+        s = span["starts"]
+        if card == "bollywood":
+            if not paired or first != date(2026, 12, 26):
+                # Page one prints 20:00 only on Saturday, Monday and Wednesday.
+                weekday = date.fromisoformat(span["first"]).weekday()
+                limit = "2000" if weekday in (5, 0, 2) else "1900"
+                span["starts"] = s = {k:v for k,v in s.items() if k <= limit}
+            else:
+                s.update({"0700":None, "1200":None})
+            s.update({"0500":s["1900"], "0600":s["1800"], "0900":s["1700"],
+                      "1000":s["1800"], "1100":s["1900"]})
+        elif card == "pixel_day":
+            span["starts"] = {k:v for k,v in s.items() if k <= ("1800" if paired else "1700")}
+            if "1600" in s:
+                span["starts"].update({"0800":s["1600"], "0900":None,
+                                       "2000":s["1600"], "2100":s["1700"]})
+                if paired:
+                    span["starts"]["2200"] = None
+        elif card == "pixel_evening":
+            span["starts"] = {k:v for k,v in s.items() if k >= "1800"}
+            span["starts"].update({"1000":s["1800"], "1100":s["1900"], "1130":s["1930"],
+                                   "2200":s["1800"], "2300":s["1900"], "2330":s["1930"]})
+            day = date.fromisoformat(span["first"])
+            if paired and day.weekday() != 4:
+                span["starts"]["2000"] = None
+    ranges = [span for span in ranges if span["starts"]]
     grid["stations"] = {station:ranges}
     return list(expand(now, grid))
 
@@ -113,12 +152,14 @@ def albums(page, now):
         if not when.tzinfo or not 0 <= now-when.timestamp() < 8*86400:
             continue
         day = when.astimezone(TEHRAN).date()
-        if day.weekday() != 4:
-            continue
         parser = Albums("gemtvhub")
         parser.feed(post)
         for ident, url in parser.photos.items():
-            yield ident, day+timedelta(days=1), url
+            if ident in DATED:
+                if day == DATED[ident][0]:
+                    yield ident, date(2026, 12, 26), url
+            elif day.weekday() == 4:
+                yield ident, day+timedelta(days=1), url
 
 
 def collect(now):
@@ -143,11 +184,16 @@ def collect(now):
     seen = {}
     with tesserocr.PyTessBaseAPI(path=folder, lang="eng", psm=7) as api:
         for post in sorted(photos, reverse=True)[:24]:
-            if len(seen) == len(KNOWN) or time.monotonic() > deadline:
+            if time.monotonic() > deadline:
                 break
             try:
                 first, url = photos[post]
                 image = fetch(url, widths=(640, 641))
+                if post in DATED:
+                    _, name, digest = DATED[post]
+                    if image.size == (640, 800) and sha256(image.tobytes()).hexdigest() == digest:
+                        seen[name] = first
+                    continue
                 station = matching(image)
                 if station is None or station in seen:
                     continue
@@ -157,5 +203,12 @@ def collect(now):
             except Exception as error:
                 logging.warning("GEM card %d skipped (%s)", post, type(error).__name__)
     for card, first in seen.items():
-        paired = card == "pixel_day" and seen.get("pixel_evening") == first
+        if card == "classic_friday":
+            yield from classic_friday(now)
+            continue
+        if card == "bollywood_second":
+            continue
+        partner = {"pixel_day":"pixel_evening", "pixel_evening":"pixel_day",
+                   "bollywood":"bollywood_second"}.get(card)
+        paired = seen.get(partner) == first
         yield from extend(card, first, now, paired)

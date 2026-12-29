@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 from html import unescape
 import logging
 import os
+import pooya20
 from pathlib import Path
 import re
 import time
@@ -15,6 +16,7 @@ from provinces13 import DAYS, DIGITS, solar
 URL = "https://t.me/s/EPGnews"
 # Caption, independent station marker, width, date, clock, title, row step, rows.
 CARDS = {
+    "PooyaTV.ir": ("جدول پخش شبکه پویا", "11881 H 27500", 572, None, None, None, 0, 12),
     "PersianaChina.fr": ("شبکه پرشیانا آسیا", "#پرشیانا_آسیا", 640, (30,750,220,795),
                          (30,113,161,155), (274,146,456,186), 102, 6),
     "PersianaFight.fr": ("شبکه پرشیانا فایت", "#جدول_پخش", 640, (32,750,225,798),
@@ -128,6 +130,9 @@ def persian_clock(image, threshold, font=DIGIT):
 
 
 def events(key, day, image, eng, fas, now):
+    if key=="PooyaTV.ir":
+        yield from pooya20.events(day, image, fas, now, ocr)
+        return
     _,_,width,header,clock,title,step,count = CARDS[key]
     if image.size != (width,800) or not solar(day):
         return

@@ -8,6 +8,9 @@ from gem12 import inventory
 
 
 DIRECTORIES = {
+    "Persian Satellite TV": "https://raw.githubusercontent.com/eliasbrandt-dev/persian-satellite-tv/main/persian-satellite-tv.m3u",
+    "Persian IPTV": "https://raw.githubusercontent.com/sajjadshiasi/persian-iptv/main/persian-tv.m3u",
+    "Deutschland Iran Persisch": "https://raw.githubusercontent.com/chitozso-del/TV-Playlist/main/TV-Deutschland-Iran-Persisch-FINAL-838.m3u",
     "StarDustyList": "https://raw.githubusercontent.com/stardustbro/StarDustyList/main/clean_playlist.m3u",
     "IPTV-org Turkey": "https://iptv-org.github.io/iptv/countries/tr.m3u",
     "Free-TV Iran": "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_iran.m3u8",
@@ -70,7 +73,11 @@ def matches(body, reviewed):
             continue
         if not re.fullmatch(r"https://[a-zA-Z0-9.-]+/[a-zA-Z0-9_.:/-]+\.m3u8", line):
             continue
-        host = urlsplit(line).hostname
+        parsed = urlsplit(line)
+        # A relay embedding another URL cannot establish a distinct upstream.
+        if "//" in parsed.path:
+            continue
+        host = parsed.hostname
         if (host in known or not accepted(dict(url=line)) or host.endswith(".workers.dev")
                 or any(host.endswith("."+name) for name in known)):
             continue
@@ -82,6 +89,7 @@ def matches(body, reviewed):
 
 def audit():
     reviewed = inventory()
+    observed = set()
     print("### GEM directory watch")
     print()
     print("Review only. Candidate hosts have not been contacted or added to playback.")
@@ -93,8 +101,12 @@ def audit():
             print(f"- {label} unavailable ({type(error).__name__})")
             continue
         print(f"- [{label}]({url}) found {len(entries)} possible matches")
+        observed.update((station, host) for station, host, _ in entries)
         for station, host, line in entries[:32]:
             print(f"  - {station} on {host} at line {line}")
+    print()
+    print(f"Distinct station and host pairs across available lists: {len(observed)}.")
+    print("A different hostname alone does not establish an independent upstream.")
 
 
 if __name__ == "__main__":

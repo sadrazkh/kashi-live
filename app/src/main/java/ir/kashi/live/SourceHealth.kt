@@ -171,3 +171,25 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
         const val MARK = 1L shl 61
     }
 }
+
+/** Local evidence only. A second address alone does not establish independent failover. */
+internal fun channelStatus(context:Context, id:String, sources:List<Source>, shows:List<Programme>, now:Long):String {
+    val paths = sources.distinctBy { it.url }
+    val health = SourceHealth(context) { now }
+    val successes = paths.count { health.recentSuccess(listOf(it)) }
+    val last = health.lastSuccess(paths)
+    val samples = paths.count { RecordProbe.verified(context,it.url) }
+    val guide = shows.firstOrNull { it.end>now && it.start<now+24*HOUR_MS }
+    val hd = id in health.observedHd()
+    val status = listOf(
+        liveText("تعداد نشانی‌های پخش", "Stream addresses") + "   " + paths.size,
+        liveText("نشانی‌های موفق در ۲۴ ساعت گذشته", "Played in the past 24h") + "   " + successes,
+        liveText("آخرین پخش موفق", "Last successful playback") + "   " + if (last>0) last.whenLabel() else "—",
+        liveText("نمونه‌های موفق ضبط در ۲۴ ساعت گذشته", "Recording samples passed in 24h") + "   " + samples,
+        if (hd) liveText("پخش اچ‌دی در ۲۴ ساعت گذشته", "HD observed in 24h") else "",
+        if (guide==null) liveText("بدون جدول در ۲۴ ساعت آینده", "No listings in the next 24h")
+        else (if (guide.start<=now) liveText("اکنون", "Now") else guide.start.whenLabel())+"   "+guide.title,
+        liveText("بر اساس داده‌های همین دستگاه", "Based on this device’s records")
+    )
+    return status.filter { it.isNotBlank() }.joinToString("\n").faDigits()
+}

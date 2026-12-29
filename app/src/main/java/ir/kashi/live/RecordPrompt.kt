@@ -17,6 +17,10 @@ internal fun Long.whenLabel():String = Instant.ofEpochMilli(this).atZone(ZoneId.
     .format(DateTimeFormatter.ofPattern("MM/dd  HH:mm",Locale.ROOT)).faDigits()
 
 internal object RecordPrompt {
+    private val durations = listOf(15,30,60,120)
+    fun duration(context:Context) = context.getSharedPreferences("live_record_defaults",Context.MODE_PRIVATE)
+        .getInt("minutes",30).takeIf { it in durations } ?: 30
+
     fun show(activity:Activity, c:Channel, event:Programme?, source:Source?=null) {
         val ui = TvUi(activity)
         val book = RecordBook(activity)
@@ -34,17 +38,18 @@ internal object RecordPrompt {
         val head = ui.label(liveText("ضبط  ·  ", "Record  ·  ")+name,20,true,GOLD)
         box.put(head,FILL,ui.d(32))
         box.put(ui.label(current?.title ?: liveText("ضبط مستقیم از پخش زنده", "Record live TV"),16,true),FILL,ui.d(26))
-        var minutes = if (current==null) 30 else 0
+        var minutes = if (current==null) duration(activity) else 0
         val rates=listOf(850000,2500000,5000000)
         val labels=listOf(liveText("اقتصادی", "Low"),liveText("معمولی", "Normal"),liveText("بالا", "High"))
         var quality=1
         var days = 0
         var early = false
+        var extra = false
         val estimate = ui.label("",14,color=GREEN)
         val lengths = ui.line()
-        val choices = if (future) listOf(0) else listOfNotNull(if(current!=null) 0 else null,15,30,60,120)
+        val choices = if (future) listOf(0) else listOfNotNull(if(current!=null) 0 else null) + durations
         fun from() = manual ?: if (future) maxOf(now,current!!.start-(if (early) 120000 else 0)) else now
-        fun end() = if (minutes==0) current!!.end else from()+minutes*60_000L
+        fun end() = if (minutes==0) current!!.end + (if (extra) 300000L else 0L) else from()+minutes*60_000L
         fun update() {
             for (i in choices.indices) ui.style(lengths.getChildAt(i) as android.widget.TextView,choices[i]==minutes)
             val mb = ((end()-from())*rates[quality]/8000000000L).toInt()
@@ -53,6 +58,11 @@ internal object RecordPrompt {
         choices.forEachIndexed { i,n ->
             val title = if (n==0) liveText("تا پایان برنامه", "Until program ends") else (if (LiveLanguage.english) "$n min" else "$n دقیقه").faDigits()
             lengths.put(ui.action(title,14) { if (manual==null || n!=0) { minutes=n;update() } },0,FILL,if(n==0) 1.4f else 1f,if(i==0) 0 else ui.d(5))
+        }
+        if(future) {
+            val pad=ui.action(liveText("۵ دقیقه دیرتر تمام شود", "End 5 min later"),14) {}
+            pad.setOnClickListener { extra=!extra;ui.style(pad,extra);update() }
+            lengths.put(pad,0,FILL,1f,ui.d(5))
         }
         box.put(lengths,FILL,ui.d(41),gap=ui.d(8))
         val repeat = ui.line()
@@ -79,7 +89,7 @@ internal object RecordPrompt {
                         var at=local.withHour(h).withMinute(m).withSecond(0).withNano(0)
                         if(at.toInstant().toEpochMilli()<=System.currentTimeMillis()) at=at.plusDays(1)
                         manual=at.toInstant().toEpochMilli()
-                        if (minutes==0) minutes=30
+                        if (minutes==0) minutes=duration(activity)
                         advance.text=liveText("لغو انتخاب ساعت", "Clear time")
                         update()
                     },local.hour,local.minute,true).show()
@@ -135,14 +145,22 @@ internal object RecordPrompt {
             val first = maxOf(at,from())
             val last = if (minutes==0) end() else first+minutes*60000L
             val job = Capture(c.id,name,if (manual==null) current?.title ?: name else name,first,last,days,bitrate=rates[quality])
+            fun schedule() {
+                val result=book.add(job,source?.url,System.currentTimeMillis())
+                if(minutes in durations && book.get(job.id)!=null) {
+                    activity.getSharedPreferences("live_record_defaults",Context.MODE_PRIVATE)
+                        .edit().putInt("minutes",minutes).apply()
+                }
+                activity.note(result)
+            }
             val required=(last-first)*rates[quality]/8000
             val small=if(book.folder.isEmpty()) activity.noBackupFilesDir.usableSpace<required+96*MIB else (externalFree ?: Long.MAX_VALUE)<required
             val limited=book.cap>0 && book.all().sumOf { it.bytes }+required>book.cap
             if(small || limited) android.app.AlertDialog.Builder(activity).setTitle(liveText("ممکن است فضای ضبط کافی نباشد", "Space may be insufficient"))
                 .setMessage(liveText("برآورد بر اساس کیفیت انتخابی است. مصرف واقعی شبکه می‌تواند متفاوت باشد.", "Estimate based on selected quality. Actual usage may vary."))
-                .setPositiveButton(liveText("ادامه", "Continue")) { _,_ -> activity.note(book.add(job,source?.url)) }
+                .setPositiveButton(liveText("ادامه", "Continue")) { _,_ -> schedule() }
                 .setNegativeButton(liveText("بازگشت", "Back"),null).show()
-            else activity.note(book.add(job,source?.url,at))
+            else schedule()
             dialog.dismiss()
         }
         row.put(start,0,FILL,1.5f)

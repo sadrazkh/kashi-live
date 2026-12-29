@@ -23,6 +23,8 @@ jobs:
           python3 -B tools/gem12.py
           python3 -B tools/check_alternates10.py
           python3 -B tools/test_static_feed.py -v
+          python3 -B tools/test_guide20.py
+          python3 -B tools/test_domestic20.py
           python3 -B tools/test_domestic10.py -v
           python3 -B tools/test_satellite10.py -v
           python3 -B tools/test_extra11.py -v

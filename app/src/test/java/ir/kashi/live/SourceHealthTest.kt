@@ -29,6 +29,17 @@ class SourceHealthTest {
         app.getSharedPreferences("library", Context.MODE_PRIVATE).edit().putBoolean("remember", true).apply()
     }
 
+    @Test fun channelReportCountsDistinctSourcesWithoutDisplayingAddresses() {
+        health.stable(first)
+        val live = Programme("Current show",time-1,time+60000)
+        val detail = channelStatus(app,"demo",listOf(first,first,second),listOf(live),time)
+        assertTrue(detail.contains("Current show"))
+        assertTrue(detail.contains("تعداد نشانی‌های پخش   ۲"))
+        assertTrue(detail.contains("نشانی‌های موفق در ۲۴ ساعت گذشته   ۱"))
+        assertFalse(detail.contains("https"))
+        assertFalse(channelStatus(app,"demo",base,listOf(live),time+60000).contains("Current show"))
+    }
+
     @Test fun sourceLabelsExpireAndRespectPrivacy() {
         assertEquals("بدون سابقه",health.evidence(first))
         health.stable(first)

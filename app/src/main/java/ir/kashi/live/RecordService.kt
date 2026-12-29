@@ -205,7 +205,9 @@ class RecordService:Service() {
                     val elapsed=SystemClock.elapsedRealtime()
                     if (lastSave==0L || elapsed-lastSave>=5000 || written-row.bytes>=2*MIB) {
                         lastSave=elapsed
-                        row=row.copy(bytes=written)
+                        val note=if (interruptions==0) "" else if (LiveLanguage.english)
+                            "$interruptions interruptions" else "$interruptions وقفه"
+                        row=row.copy(bytes=written,note=note)
                         book.put(row)
                         failedStorage=true
                         require(store.room(row,0,folder.isBlank()))

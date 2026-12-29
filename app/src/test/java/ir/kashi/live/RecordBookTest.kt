@@ -23,6 +23,32 @@ class RecordBookTest {
     private val book get() = RecordBook(app)
     private fun job(start:Long) = Capture("IRIB3.ir","شبکه سه","آزمایش",start,start+HOUR_MS)
 
+    @Test fun launchOnlyUsesAnExplicitChoiceAndExistingStation() {
+        val library=Library(app)
+        val station=Channel("IRIB3.ir","IRIB 3","","IR","fas","")
+        library.watched(station)
+        assertNull(library.firstStation())
+        library.startup="recent"
+        assertEquals("recent" to station.id,Library(app).firstStation())
+        library.remember=false
+        assertNull(library.firstStation())
+        library.startup="favorites"
+        assertNull(library.firstStation())
+        library.toggle(station)
+        assertEquals("favorites" to station.id,Library(app).firstStation())
+        library.toggle(station)
+        assertNull(library.firstStation())
+    }
+
+    @Test fun onlyOfferedRecordingDurationsAreRestored() {
+        val prefs=app.getSharedPreferences("live_record_defaults",0)
+        assertEquals(30,RecordPrompt.duration(app))
+        prefs.edit().putInt("minutes",60).apply()
+        assertEquals(60,RecordPrompt.duration(app))
+        prefs.edit().putInt("minutes",-1).apply()
+        assertEquals(30,RecordPrompt.duration(app))
+    }
+
     @Test fun schedulingConflictsCancelAndRecovery() {
         val now = System.currentTimeMillis()
         val first = job(now+HOUR_MS)

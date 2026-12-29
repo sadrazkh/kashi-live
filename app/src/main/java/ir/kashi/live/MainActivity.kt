@@ -26,6 +26,17 @@ internal class Library(context: Context) {
     var auto: Boolean
         get() = prefs.getBoolean("auto", true)
         set(value) { prefs.edit().putBoolean("auto",value).apply() }
+    var startup: String
+        get() = prefs.getString("startup","").orEmpty()
+        set(value) {
+            require(value in listOf("", "recent", "favorites"))
+            prefs.edit().putString("startup",value).apply()
+        }
+    fun firstStation(): Pair<String,String>? = when(startup) {
+        "recent" -> recent.firstOrNull()?.takeIf { remember }?.let { "recent" to it }
+        "favorites" -> favorites.firstOrNull()?.let { "favorites" to it }
+        else -> null
+    }
     var logos: Boolean
         get() = prefs.getBoolean("logos", true)
         set(value) { prefs.edit().putBoolean("logos",value).apply() }
@@ -209,12 +220,15 @@ class MainActivity : Activity() {
         setContentView(root)
         immersive()
         group = state?.getInt("group")?.coerceIn(folders.indices) ?: 0
-        filter = state?.getString("filter") ?: ""
+        val launch = if (state == null) library.firstStation() else null
+        filter = state?.getString("filter") ?: launch?.first.orEmpty()
         home.input.setText(state?.getString("term") ?: "")
         home.input.setSelection(home.input.length())
         home.input.requestFocus()
         ready = true
         request(state?.getInt("page") ?: 0)
+        // Reuse the pending selection guard. Never play a replacement if an import disappeared.
+        if (launch != null) requestedCard = 0 to launch.second
         if (state?.getBoolean("files") == true) { openSettings(); showImports() }
     }
 
@@ -1101,9 +1115,55 @@ class MainActivity : Activity() {
         fun ms(t: Long?) = t?.let { (if (LiveLanguage.english) "$it ms" else "$it میلی‌ثانیه") } ?: "—"
         val stats = (if (LiveLanguage.english) "Last search  ${ms(searchMs)}     ·     First frame  ${ms(firstFrameMs)}     ·     Successful starts  $starts" else "آخرین جست‌وجو  ${ms(searchMs)}     ·     اولین تصویر  ${ms(firstFrameMs)}     ·     $starts پخش موفق")
         val next = SettingsPanel(ui, library, stats.faDigits(), ::refresh, ::closePanel, ::showImports)
+        next.inspect = { inspectPage(next) }
         next.showState(updating != null, lastUpdate)
         openPanel(next)
         loadCoverage(next)
+    }
+
+    private fun inspectPage(settings: SettingsPanel) {
+        val rows = pageRows
+        if (rows.isEmpty() || resultPending) {
+            note(liveText("ابتدا شبکه‌ای را جست‌وجو کنید", "Find a channel first"))
+            return
+        }
+        val ticket = revision
+        val dialog = android.app.AlertDialog.Builder(this)
+            .setTitle(liveText("شبکه‌های همین صفحه", "Channels on this page"))
+            .setItems(rows.map { it.displayName }.toTypedArray()) { _, index ->
+                val channel = rows[index]
+                worker.execute {
+                    val info = runCatching {
+                        val id = channel.id
+                        val sources = if (id.startsWith("m3u:")) playlist.sources(id) else {
+                            val base = checkNotNull(database).sources(id)
+                            playlist.alternatives(id, links?.sources(id,base) ?: base)
+                        }
+                        val now = System.currentTimeMillis()
+                        val shows = guide.nowNext(listOf(id),now)[id].orEmpty()
+                        channelStatus(applicationContext,id,sources,shows,now)
+                    }.getOrNull()
+                    main.post {
+                        if (!started || isDestroyed || panel !== settings || ticket != revision) return@post
+                        if (info == null) {
+                            note(liveText("وضعیت در دسترس نیست", "Status unavailable"))
+                            return@post
+                        }
+                        android.app.AlertDialog.Builder(this)
+                            .setTitle(channel.displayName).setMessage(info)
+                            .setNegativeButton(liveText("بازگشت", "Back"),null)
+                            .setPositiveButton(liveText("پخش", "Play")) { _,_ ->
+                                if (revision == ticket && pageRows.getOrNull(index)?.id == channel.id &&
+                                    panel === settings && started) {
+                                    closePanel()
+                                    home.doneEditing()
+                                    activate(index)
+                                }
+                            }.show()
+                    }
+                }
+            }.create()
+        dialog.show()
     }
 
     private fun loadCoverage(settings: SettingsPanel) {

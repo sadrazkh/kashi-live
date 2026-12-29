@@ -133,7 +133,11 @@ class RecordingsActivity:Activity() {
             val prefix=if(item.keep) "★ " else ""
             val text = "$prefix$status   ·   ${item.station}   ·   ${item.title}"
             info.put(ui.label(text,16,true,if(item.state==Capture.ACTIVE) GOLD else TEXT),FILL,ui.d(30))
-            val detail = listOf(item.from.whenLabel(),(if (LiveLanguage.english) "$length min" else "$length دقیقه"),if(item.bytes>0) (if (LiveLanguage.english) "${item.bytes/1048576} MB" else "${item.bytes/1048576} مگابایت") else "",item.note)
+            val time = if (item.state==Capture.ACTIVE) {
+                val minutes=((item.until-System.currentTimeMillis()).coerceAtLeast(0)+59999)/60000
+                if (LiveLanguage.english) "$minutes min left" else "$minutes دقیقه مانده"
+            } else if (LiveLanguage.english) "$length min" else "$length دقیقه"
+            val detail = listOf(item.from.whenLabel(),time,if(item.bytes>0) (if (LiveLanguage.english) "${item.bytes/1048576} MB" else "${item.bytes/1048576} مگابایت") else "",item.note)
                 .filter { it.isNotEmpty() }.joinToString("   ·   ").faDigits()
             info.put(ui.label(detail,13,color=MUTED),FILL,ui.d(25))
             row.put(info,0,FILL,1f,ui.d(16))

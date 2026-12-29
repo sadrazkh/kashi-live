@@ -1,12 +1,41 @@
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from types import SimpleNamespace
+from unittest.mock import patch
 
+import gemwatch14
 from coverage14 import audit
 from gemwatch14 import matches
 from persian_feed import build
 
 
 class Watch(unittest.TestCase):
+    def test_directories_do_not_turn_repeated_leads_into_distinct_hosts(self):
+        lists = {"list A": "https://a.example.org/all.m3u",
+                 "list B": "https://b.example.org/all.m3u"}
+        body = """#EXTINF:-1,GEM Fit
+https://mirror.example.org/private-path.m3u8
+#EXTINF:-1,GEM Food
+https://mirror.example.org/food.m3u8
+#EXTINF:-1,GEM Food
+https://relay.example.org/https://ib.abntv.live/food.m3u8
+#EXTINF:-1,GEM Fit
+https://other.example.org/live.m3u8?session=private
+#EXTINF:-1,GEM Fit
+https://relay.workers.dev/fit.m3u8"""
+        output = StringIO()
+        with patch.object(gemwatch14, "DIRECTORIES", lists), \
+                patch.object(gemwatch14, "read", return_value=body) as fetch, \
+                redirect_stdout(output):
+            gemwatch14.audit()
+        self.assertEqual([call.args[0] for call in fetch.call_args_list], list(lists.values()))
+        report = output.getvalue()
+        self.assertEqual(report.count("found 2 possible matches"), 2)
+        self.assertIn("pairs across available lists: 2.", report)
+        self.assertNotIn("private", report)
+        self.assertNotIn("relay", report)
+
     def test_public_directory_hints_do_not_include_parameters_or_existing_hosts(self):
         data = """#EXTM3U
 #EXTINF:-1,GEM Food HD

@@ -146,6 +146,7 @@ internal class SettingsPanel(
     private val refresh: (Boolean) -> Unit, dismiss: () -> Unit,
     private val extras: () -> Unit = {}
 ): Panel {
+    var inspect: () -> Unit = {}
     private val files = ui.action(liveText("فهرست و جدول پخش", "Lists and guide"),16,extras)
     fun focusFiles() { files.requestFocus() }
     private val status = ui.label(liveText("در حال خواندن وضعیت…", "Reading status…"),15,color=MUTED).apply {
@@ -185,7 +186,31 @@ internal class SettingsPanel(
         },FILL,ui.d(45))
         put(ui.line().apply {
             put(ui.label(liveText("منابع پخش", "Sources"),19,true,GOLD),0,FILL,1f)
-            put(ui.action(liveText("زبان‌ها و هماهنگی صدا", "Languages & audio sync"),15) { LanguageSettings.show(ui.activity) },ui.d(235),FILL)
+            val startup = ui.action("",15) {}
+            fun startupTitle() {
+                startup.text = when (library.startup) {
+                    "favorites" -> liveText("شروع با اولین محبوب", "Start with first favorite")
+                    "recent" -> liveText("شروع با آخرین شبکه", "Resume last channel")
+                    else -> liveText("شروع با فهرست", "Start with channel list")
+                }
+            }
+            startupTitle()
+            startup.setOnClickListener {
+                val modes=listOf("","recent","favorites")
+                val titles=arrayOf(liveText("فهرست شبکه‌ها", "Channel list"),
+                    liveText("آخرین شبکه با تاریخچهٔ روشن", "Last channel when history is on"),
+                    liveText("اولین شبکهٔ محبوب", "First favorite"))
+                android.app.AlertDialog.Builder(ui.activity)
+                    .setTitle(liveText("هنگام باز کردن کاشی لایو", "When opening Kashi Live"))
+                    .setSingleChoiceItems(titles,modes.indexOf(library.startup)) { dialog,index ->
+                        library.startup=modes[index]
+                        startupTitle()
+                        dialog.dismiss()
+                    }.show()
+            }
+            put(ui.action(liveText("وضعیت این صفحه", "Channel status"),15) { inspect() },ui.d(175),FILL)
+            put(startup,ui.d(220),FILL,gap=ui.d(8))
+            put(ui.action(liveText("زبان‌ها و هماهنگی صدا", "Languages & audio sync"),15) { LanguageSettings.show(ui.activity) },ui.d(235),FILL,gap=ui.d(8))
         },FILL,ui.d(42),gap=ui.d(8))
         put(coverage,FILL,ui.d(32))
         put(ui.line().apply {

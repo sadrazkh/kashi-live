@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 import time
 from urllib.parse import urlsplit
@@ -63,6 +64,19 @@ def audit(rows, fetch=sample, pause=time.sleep):
     return report
 
 
+def summary(rows):
+    moving = sum(row["advanced"] for row in rows)
+    lines = ["### GEM manifest checks", "",
+             f"{moving} of {len(rows)} reviewed playlists advanced in a 15-second sample.",
+             "This check reads playlist metadata only. It cannot verify decoding or independent failover.", "",
+             "| Station | Role | Host | First | Second | Progress |",
+             "| --- | --- | --- | --- | --- | --- |"]
+    for row in rows:
+        fields = [row[k] for k in ("id", "role", "host", "first", "second")]
+        lines.append("| " + " | ".join(map(str, fields)) + (" | Yes |" if row["advanced"] else " | Unconfirmed |"))
+    return "\n".join(lines) + "\n\n"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check-live", action="store_true")
@@ -73,6 +87,9 @@ def main():
         return 0
     results = audit(rows)
     print(json.dumps(dict(checked=datetime.now(timezone.utc).isoformat(), results=results)))
+    if os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf8") as output:
+            output.write(summary(results))
     return int(any(not result["advanced"] for result in results))
 
 

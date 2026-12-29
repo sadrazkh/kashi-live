@@ -33,6 +33,8 @@ class GemMonitorTest(unittest.TestCase):
         body = b"#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:7\n#EXTINF:6,\nmovie.ts\n"
         self.assertIsNone(sequence(body + b"#EXT-X-ENDLIST\n"))
         self.assertIsNone(sequence(body + b"x" * 16384))
+        self.assertIsNone(sequence(body + b"#EXT-X-KEY:METHOD=AES-128"))
+        self.assertIsNone(sequence(body + b"#EXT-X-SESSION-KEY:METHOD=SAMPLE-AES"))
         for status, result in [(200, 7), (302, "HTTP 302")]:
             with patch("check_alternates10.http.client.HTTPSConnection") as connection:
                 client = connection.return_value

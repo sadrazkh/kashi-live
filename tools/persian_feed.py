@@ -9,6 +9,7 @@ import sqlite3
 import xml.etree.ElementTree as ET
 
 import domestic10
+import domestic20
 import extra11
 import foreign11
 import farda12
@@ -73,8 +74,18 @@ def build(providers, now, previous=None, *, automatic=None):
         payloads = list(pool.map(collect, providers))
     if automatic is not None:
         # Same responses and clock as production. No prior snapshot or manually dated cards.
-        live = [payload for provider, payload in zip(providers, payloads)
-                if provider is not gemguide13 and provider is not persiana13]
+        live = []
+        for provider, payload in zip(providers, payloads):
+            if provider is gemguide13 or provider is persiana13:
+                continue
+            if provider is gemauto14:
+                # The two Classic film times were reviewed by hand for one Friday.
+                tree = ET.fromstring(payload)
+                for node in list(tree):
+                    if node.get("channel") == "GEMClassic.tr":
+                        tree.remove(node)
+                payload = ET.tostring(tree, encoding="utf-8")
+            live.append(payload)
         try:
             direct = combine(live, allowed, now, hours=72)
         except ValueError:
@@ -104,7 +115,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     old = args.previous.read_bytes() if args.previous and args.previous.is_file() else None
     now = int(datetime.now(timezone.utc).timestamp())
-    content = build([domestic10, satellite10, extra11, foreign11, broadcast11, farda12, provinces13, gemguide13, persiana13, world14, cards14, gemauto14, regional16, satellite16, provincial19], now, old, automatic=args.automatic)
+    content = build([domestic10, domestic20, satellite10, extra11, foreign11, broadcast11, farda12, provinces13, gemguide13, persiana13, world14, cards14, gemauto14, regional16, satellite16, provincial19], now, old, automatic=args.automatic)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     temp = args.out.with_suffix(".tmp")
     temp.write_bytes(content)

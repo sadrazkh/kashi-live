@@ -18,7 +18,8 @@ REVIEWED = "21238face0f7b984e2bd469fef785d4c4180d7547f8732b55672bdcbf4071241"
 def sequence(body):
     if len(body) > 16384 or not body.startswith(b"#EXTM3U"):
         return None
-    if b"#EXTINF:" not in body or b"#EXT-X-ENDLIST" in body:
+    if (b"#EXTINF:" not in body or b"#EXT-X-ENDLIST" in body
+            or b"#EXT-X-KEY:" in body or b"#EXT-X-SESSION-KEY:" in body):
         return None
     match = re.search(rb"^#EXT-X-MEDIA-SEQUENCE:(\d{1,20})\r?$", body, re.MULTILINE)
     return int(match[1]) if match else None
