@@ -1,10 +1,22 @@
-# Personal recording in Kashi Live 0.8
+# Personal recording in Kashi Live
+
+## Finding and copying recordings in 0.18
+
+Choose **Record** in the player or select a programme in guide recording mode. The prompt shows the destination, duration, estimated size and internal free space when applicable. Select the destination row to use private storage or choose a folder with the Android picker. The destination for a scheduled item is read when the service starts. Moving to a different drive does not move existing files.
+
+Private recordings are under the running application's noBackupFilesDir/recordings. They are not gallery entries. Clearing app data or uninstalling removes them. For an embedded build the running application is the host. Removable storage requires a writable document tree, persistent permission and a connected drive. A provider may hide the drive label or capacity.
+
+While capture runs the home and player controls show a recording indicator. The foreground notification opens the library. The result notification opens the page containing the saved or partial item and focuses its first action. System notifications depend on device policy and permission. Check **My recordings** if they are disabled.
+
+Use **Copy** on a private recording and choose a writable folder. Live creates numbered TS or MP4 files, reads them back, compares SHA-256 digests and leaves the source intact. It attempts to remove new copies if any part fails. Lost access can leave incomplete copies behind. Wait for confirmation before removing storage or clearing app data. Copies outside the library are independent and are excluded from its quota.
+
+**Categories** includes a filter for successful local audio/video samples over the past 24 hours. A cached result must match the channel, route and current source URL. The filter makes no network requests.
 
 ## Quality, sample check and storage
 
 Select economy, normal or high for an advertised ceiling of 0.85, 2.5 or 5 Mbps on multi-variant HLS. The prompt estimates size at the selected rate and warns when indexed usage or internal free space appears insufficient. A provider may only offer a higher rate. The rate is retained in repeats. Older reservations default to normal.
 
-Choose **آزمایش ضبط** from the live recording prompt to fetch a short sample using the normal quality target. The phone or box checks sample tracks locally with MediaExtractor. It checks for both audio and video samples. It does not decode every frame. The temporary file is removed afterwards. The cooperative limit is 15 seconds or about 8 MiB, subject to a progress interval or in-flight read. Positive and negative results expire after 24 hours. The cache uses up to 256 hashed URL keys. The source panel can also identify a previously successful backup for the same edition and language.
+Choose **آزمایش ضبط** from the live recording prompt to fetch a short sample using the normal quality target. The phone or box checks sample tracks locally with MediaExtractor. It checks for both audio and video samples. It does not decode every frame. The temporary file is removed afterwards. The cooperative limit is 15 seconds or about 8 MiB, subject to a progress interval or in-flight read. Positive and negative results expire after 24 hours. The cache uses up to 256 preference entries including route-specific hashes and station IDs. The source panel can also identify a previously successful backup for the same edition and language.
 
 In **ضبط‌های من** use **سقف فضا** to set a quota across indexed files, including external storage. The default is unlimited. Automatic deletion is disabled by default. If explicitly enabled, it can permanently remove the oldest completed, unlocked recordings during a new write, including on external storage. Protect important files with **محافظت**. An unavailable drive may prevent cleanup. The cap is checked periodically and can be exceeded briefly. External free space and permission availability depend on the provider.
 

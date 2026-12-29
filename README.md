@@ -12,6 +12,17 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.18.0 preview
+
+Choose **تنظیمات → زبان برنامه** or **Settings → App language** for Persian, English or the device language. Persian remains the default. The choice is local to Live. Search works in either script. Channel and programme names depend on broadcaster data.
+
+[English home](docs/screenshots/home-en.png) · [English settings](docs/screenshots/settings-en.png) · [Persian settings](docs/screenshots/settings-fa.png) · [Recordings](docs/screenshots/recordings.png)
+
+- **Record** shows the selected folder, duration and size estimate. **My recordings → Copy** exports all parts of a private recording and verifies every file. See [recording and USB storage](docs/RECORDINGS.md).
+- **Categories** can filter to stations with listings in the next day or a successful local recording sample in the past day. A successful sample checks media tracks. It cannot guarantee uninterrupted playback.
+- The [local guide check](docs/GUIDE18.md) found 56 Persian stations in the next day. The goal of 81 is open. The [three additions](docs/FREE18.md) bring the catalog to 6,531 stations. No additional public GEM backup or UK Sky Sports shortcut was added.
+- See [verification](docs/VERIFICATION.md) and [host integration](docs/INTEGRATION.md).
+
 ## Version 0.17.0 preview
 
 Open **دسته‌بندی** at the bottom of the home screen. Choose from 12 sports filters, five children and animation filters, and five documentary filters. The [41 new entries](docs/FREE17.md) bring the catalog to 6,528 stations, including 240 sports entries. The sports menu is native. Sky Sports UK and NOW shortcuts have been removed. The [source review](docs/SOURCES17.md) did not identify a direct, free UK Sky Sports feed or an independent GEM origin.

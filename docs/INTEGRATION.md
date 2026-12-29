@@ -1,4 +1,10 @@
-# Kashi Live v0.17.0 integration notes
+# Kashi Live v0.18.0 integration notes
+
+Use the tag version for live_version (standalone code 19). Include all Live Kotlin files, including LiveLanguage.kt, and the updated catalog.db. Keep Media3 1.4.1 and the existing manifest declarations, activities, service, permissions, proxy contract and picker callbacks. Live needs no new host dependency, component or permission. The values-en app_name translation is for the standalone launcher only. Do not replace the host launcher label.
+
+The locale override is confined to Live activities. The kashi-live-ui preference uses fa, en or system. Non-Persian device languages use English in system mode. Verify the paired phone can replace mixed-script queries after recreation and that switching Live languages during capture keeps the host and the stream preferences unchanged. Test the USB picker, active recording indicator and tap-through to the saved item on a box.
+
+## Earlier integration changes in v0.17.0
 
 Use Live version 0.17.0 (standalone code 18). Include OnlineList.kt, all updated Kotlin sources and the new catalog.db. Continue supplying live_version from the tag. No new Android dependency, permission, activity, service, resource or host callback. The host was untouched. Use the existing Names proxy contract for the online list. The external UK sports provider shortcuts have been removed.
 

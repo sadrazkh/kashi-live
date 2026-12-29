@@ -1,5 +1,15 @@
 # Kashi Live preview verification
 
+## Version 0.18.0 preview
+
+Code 19. The signed APK weighs 1,891,267 bytes, up 16,660 bytes. SHA-256 is 0aec466cd6b87f2a6cf6f1f9fa5daec2c210d688ae77186285de3a5abba5be32. Local checks passed 181 Android tests with no skips and 81 Python tests. The APK passed alignment and signing continuity checks. The updated sources also compiled in a separate Media3 1.4.1 project. No host project changes were made.
+
+The tests exercise language selection and recreation, a mixed Persian and Latin accessibility query, device-independent audio priorities, guide boundaries, source changes, sample expiry and simulated removable storage. The split export test corrupts a second copy, verifies cleanup and tests successful readback of both parts. Native Robolectric renderings are available for [English home](screenshots/home-en.png), [Persian settings](screenshots/settings-fa.png), [English settings](screenshots/settings-en.png), [categories](screenshots/groups-en.png) and [recordings](screenshots/recordings.png).
+
+The [guide audit](GUIDE18.md) found 56 automatic stations within 24 hours, 31 with both current and future shows. The target of 81 remains open. The catalog retains all previous channels, sources and terms. It has 6,531 channels and 9,517 sources, including 241 sports, 96 documentary, 168 kids and 59 animation stations with overlapping categories. See [new channel checks](FREE18.md).
+
+Physical remote and phone testing, long background recording, actual USB removal, scheduled starts, broadcast geography and playback on a target device are outstanding. Verify that opening storage during playback restores the same source, that a recording continues across a language switch and that an exported copy survives app data removal on a disposable test device.
+
 ## Version 0.17.0 preview
 
 Code 18. The signed standalone preview is 1,874,607 bytes, up 11,568. SHA-256 is 7f9207408bcc8263bb19e8e9a2df08dfd1b42656516c52e8fb0ff0db21671adc. Local verification passed 175 Android tests, 79 Python checks, APK alignment, signing certificate continuity and a separate Media3 1.4.1 compilation. All old stream, channel and search table rows remain present. The 6,528 channels include 240 sports, 94 documentary, 168 kids and 59 animation entries. These tags can overlap. See [stream sampling](FREE17.md).

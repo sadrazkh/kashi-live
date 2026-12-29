@@ -15,6 +15,8 @@ from provinces13 import DAYS, DIGITS, solar
 URL = "https://t.me/s/EPGnews"
 # Caption, independent station marker, width, date, clock, title, row step, rows.
 CARDS = {
+    "PersianaFight.fr": ("شبکه پرشیانا فایت", "#جدول_پخش", 640, (32,750,225,798),
+                         (34,148,162,191), (175,100,455,189), 102, 6),
     "4UTV.tr": ("جهانی فوریو", "4U TV HD", 552, (359,33,491,66),
                 (157,119,248,150), (258,136,488,168), 88.5, 8),
     "FX1.ir": ("در FX1", "FX 1 HD", 600, (408,52,525,82),
@@ -63,8 +65,13 @@ def posts(page, now, channel="EPGnews"):
                     continue
                 parser = Albums(channel)
                 parser.feed(post)
-                if int(num[1]) in parser.photos:
-                    yield key,day,int(num[1]),parser.photos[int(num[1])]
+                photo = int(num[1])
+                if key=="PersianaFight.fr":
+                    if str(year) not in text or list(parser.photos)!=[photo,photo+1,photo+2]:
+                        continue
+                    photo += 1  # Cover, daytime, overnight. Exclude overnight.
+                if photo in parser.photos:
+                    yield key,day,photo,parser.photos[photo]
 
 
 def ocr(api, image, scale, threshold, invert):
@@ -122,7 +129,8 @@ def events(key, day, image, eng, fas, now):
     film = key=="IranFilmTV.ir"
     turkey = key=="PersianaTurkiye.fr"
     expected = DAYS[day.weekday()]+str(index)+month+("" if film else str(year))
-    if turkey:
+    fight = key=="PersianaFight.fr"
+    if turkey or fight:
         expected = MONTH[day.month-1]+str(day.day)
     four = key=="4UTV.tr"
     fx1 = key=="FX1.ir"
@@ -132,6 +140,11 @@ def events(key, day, image, eng, fas, now):
     if fx1:
         expected = str(index)+month+str(year)
     for scale in (2,3):
+        if fight:
+            if (ocr(eng,image.crop(header),scale,120,True).replace(" ","") != expected or
+                    ocr(eng,image.crop((255,752,390,798)),scale-1,120,True)!="FIGHT"):
+                return
+            continue
         line = ocr(eng if turkey else fas,image.crop(header),scale,60 if turkey else 115 if fx1 else None,not (classic or four))
         if line.replace(" ","") != expected:
             return
@@ -145,6 +158,8 @@ def events(key, day, image, eng, fas, now):
         patch = crop(clock,n)
         if four:
             values = {persian_clock(patch,t,FOUR_U) for t in (168,172)}
+        elif fight:
+            values = {ocr(eng,patch,s,t,True) for s,t in ((2,120),(3,130))}
         elif film:
             values = {persian_clock(patch,t) for t in (183,190)}
         else:
@@ -163,6 +178,16 @@ def events(key, day, image, eng, fas, now):
         if end<=now or j!=n+1 or end-start>10800:
             continue
         patch = crop(title,n)
+        if fight:
+            labels = {"UFC":"UFC", "PFLMMA":"PFL MMA", "کیو کوشین کاراته":"کیو کوشین کاراته",
+                      "مسابقة سیلی قدرتی":"مسابقه سیلی قدرتی", "بوکس بدون دستکش":"بوکس بدون دستکش",
+                      "جودو گرند اسلم آستانه":"جودو گرند اسلم آستانه"}
+            texts = [ocr(api,patch,s,t,True) for api in (fas,eng)
+                     for s,t in ((1,120),(2,120),(3,130),(2,None))]
+            names = {labels[t] for t in texts if t in labels and texts.count(t)>=2}
+            if len(names)==1:
+                yield key,start,end,names.pop()
+            continue
         if fx1 or fx2 or four:
             # FX2 uses the left column only. Never bridge the two columns.
             passes = [(2,50),(2,82),(3,70)] if fx1 else [(2,None),(3,None),(3,85),(2,90)]

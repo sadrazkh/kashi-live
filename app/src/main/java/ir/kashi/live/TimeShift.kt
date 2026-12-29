@@ -148,15 +148,15 @@ internal class TimeShift(context:Context,private val source:Source,val minutes:I
 
     fun save(channel:Channel):Boolean {
         val ring=window
-        if (ring==null || ring.length==0L) {app.note("هنوز بخشی آماده نیست");return false}
-        if(!saving.compareAndSet(false,true)) {app.note("ذخیره در حال انجام است");return false}
+        if (ring==null || ring.length==0L) {app.note(liveText("هنوز بخشی آماده نیست", "No segments ready"));return false}
+        if(!saving.compareAndSet(false,true)) {app.note(liveText("ذخیره در حال انجام است", "Already saving"));return false}
         // Pin before a source switch retires the rolling window. Copy bytes only on the worker.
         val snapshot = runCatching { ring.pin() }.getOrElse {
             saving.set(false)
-            app.note("هنوز بخشی آماده نیست")
+            app.note(liveText("هنوز بخشی آماده نیست", "No segments ready"))
             return false
         }
-        app.note("در حال ذخیرهٔ بازپخش")
+        app.note(liveText("در حال ذخیرهٔ بازپخش", "Saving timeshift"))
         kotlin.concurrent.thread(name="save-replay") {
             val storage=RecordingStore(app)
             var output:String?=null
@@ -165,7 +165,7 @@ internal class TimeShift(context:Context,private val source:Source,val minutes:I
                 val size=files.sumOf { it.length() }
                 val now=System.currentTimeMillis()
                 val book=RecordBook(app)
-                val job=Capture(channel.id,channel.fa.ifBlank { channel.name },"بازپخش",now-length,now,state=Capture.DONE,
+                val job=Capture(channel.id,channel.displayName,liveText("بازپخش", "Timeshift"),now-length,now,state=Capture.DONE,
                     began=now-length,ended=now)
                 val folder=book.folder
                 require(storage.room(job,size,folder.isBlank()))
@@ -173,10 +173,10 @@ internal class TimeShift(context:Context,private val source:Source,val minutes:I
                 output=uri
                 sink.use { out -> files.forEach { f -> f.inputStream().use { it.copyTo(out,65536) } } }
                 require(book.archive(job.copy(uri=uri,bytes=size)))
-                "بازپخش در ضبط‌های من ذخیره شد"
+                liveText("بازپخش در ضبط‌های من ذخیره شد", "Timeshift saved in My recordings")
             }.getOrElse {
                 output?.let(storage::remove)
-                "ذخیره نشد. فضای آزاد و پوشهٔ ضبط را بررسی کنید"
+                liveText("ذخیره نشد. فضای آزاد و پوشهٔ ضبط را بررسی کنید", "Save failed. Check storage and recording folder")
             }
             if(ring.release()) retire(ring.dir)
             saving.set(false)

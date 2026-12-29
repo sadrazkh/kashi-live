@@ -45,23 +45,23 @@ internal class TrackMenu(context:Context, private val player:Player, private val
     fun description():String {
         fun language(type:Int)=choices.firstOrNull { it.type==type && it.active }?.language
             ?.takeIf { it.isNotEmpty() }?.let(LanguageSettings::name)
-        return listOfNotNull(language(C.TRACK_TYPE_AUDIO)?.let { "صدا $it" },
-            language(C.TRACK_TYPE_TEXT)?.let { "زیرنویس $it" }).joinToString("  ·  ")
+        return listOfNotNull(language(C.TRACK_TYPE_AUDIO)?.let { (if (LiveLanguage.english) "Audio $it" else "صدا $it") },
+            language(C.TRACK_TYPE_TEXT)?.let { (if (LiveLanguage.english) "Subtitles $it" else "زیرنویس $it") }).joinToString("  ·  ")
     }
     private data class Choice(val type:Int,val language:String,val label:String,val role:Int,
                               val track:TrackSelectionOverride,val active:Boolean) {
         val token get() = "$language|$role|$label"
         fun title(index:Int):String {
             val name=when(language) {
-                "fa" -> "فارسی"
-                "en" -> "انگلیسی"
-                "tr" -> "ترکی"
+                "fa" -> liveText("فارسی", "Persian")
+                "en" -> liveText("انگلیسی", "English")
+                "tr" -> liveText("ترکی", "Turkish")
                 "" -> ""
-                else -> Locale.forLanguageTag(language).getDisplayLanguage(Locale("fa"))
+                else -> Locale.forLanguageTag(language).getDisplayLanguage(LiveLanguage.locale)
             }
-            val original=if (role and C.ROLE_FLAG_MAIN != 0) "پیش‌فرض" else ""
+            val original=if (role and C.ROLE_FLAG_MAIN != 0) liveText("پیش‌فرض", "Default") else ""
             return listOf(name,label,original).filter { it.isNotBlank() }.distinct().joinToString(" · ")
-                .ifBlank { "مسیر" } + "  " + index.toString().faDigits()
+                .ifBlank { liveText("مسیر", "Track") } + "  " + index.toString().faDigits()
         }
     }
 
@@ -155,16 +155,16 @@ internal class TrackMenu(context:Context, private val player:Player, private val
                 }.build()
             if (token=="fa") changed(player.currentTracks)
         }
-        val first=priority.firstOrNull()?.let { "خودکار · "+LanguageSettings.name(it) } ?: "خودکار"
-        val options=mutableListOf(StreamOption(if(subtitles)"خاموش" else first,stored.isEmpty() && !(subtitles && adaptive)){ pick("") })
-        if(subtitles) options.add(StreamOption("فارسی خودکار",stored=="fa"){ pick("fa") })
+        val first=priority.firstOrNull()?.let { liveText("خودکار · ", "Auto · ")+LanguageSettings.name(it) } ?: liveText("خودکار", "Automatic")
+        val options=mutableListOf(StreamOption(if(subtitles)liveText("خاموش", "Off") else first,stored.isEmpty() && !(subtitles && adaptive)){ pick("") })
+        if(subtitles) options.add(StreamOption(liveText("فارسی خودکار", "Auto Persian"),stored=="fa"){ pick("fa") })
         for ((i,item) in items.withIndex()) {
             options.add(StreamOption(item.title(i+1),item.active && stored.isNotEmpty() && stored!="fa") {
                 pick(item.token,item)
             })
         }
         if(subtitles && prefs.getBoolean("autoFa",false)) {
-            options.add(StreamOption("طبق تنظیمات زبان",adaptive) {
+            options.add(StreamOption(liveText("طبق تنظیمات زبان", "Use language settings"),adaptive) {
                 if(generation==version) {
                     prefs.edit().remove("t:$key").apply()
                     adaptive=true

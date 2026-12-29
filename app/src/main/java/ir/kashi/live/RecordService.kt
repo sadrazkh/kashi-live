@@ -13,8 +13,15 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class RecordService:Service() {
     companion object {
-        @Volatile internal var running:String? = null
+        // Both start/finish and activity subscriptions run on the main thread.
+        internal var updateLanguage: (() -> Unit)? = null
             private set
+        internal val observers = mutableSetOf<(Boolean) -> Unit>()
+        @Volatile internal var running:String? = null
+            private set(value) {
+                field = value
+                observers.toList().forEach { it(value != null) }
+            }
         private const val CHANNEL = "recording"
         private const val STOP = "ir.kashi.live.STOP_RECORDING"
         fun stop(context:Context,id:String) {
@@ -30,19 +37,23 @@ class RecordService:Service() {
     // Main-thread only. A closing file may outlive its reservation by one network read.
     private var following:Intent? = null
     private var destroyed = false
+    override fun onCreate() {
+        super.onCreate()
+        LiveLanguage.load(this)
+    }
     override fun onBind(intent:Intent?) = null
 
     private fun notify(job:Capture) {
         val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL,"ضبط برنامه",NotificationManager.IMPORTANCE_LOW))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL,liveText("ضبط برنامه", "Record program"),NotificationManager.IMPORTANCE_LOW))
         val stop = PendingIntent.getService(this,1,Intent(this,RecordService::class.java)
             .setAction(STOP).putExtra("id",job.id),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val library = PendingIntent.getActivity(this,2,Intent(this,RecordingsActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification = Notification.Builder(this,CHANNEL)
-            .setSmallIcon(android.R.drawable.presence_video_online).setContentTitle("ضبط "+job.station)
+            .setSmallIcon(android.R.drawable.presence_video_online).setContentTitle(liveText("ضبط ", "Recording ")+job.station)
             .setContentText(job.title).setContentIntent(library).setOngoing(true)
-            .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?,"توقف ضبط",stop).build()).build()
+            .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?,liveText("توقف ضبط", "Stop recording"),stop).build()).build()
         startForeground(712,notification)
     }
 
@@ -69,15 +80,16 @@ class RecordService:Service() {
         }
         if (job == null || job.state != Capture.WAITING || running != null || job.until<=System.currentTimeMillis()) {
             if (job?.state==Capture.WAITING && job.id!=running)
-                book.finish(job.copy(state=Capture.PARTIAL,note="زمان نامعتبر یا تداخل با ضبط دیگر"))
+                book.finish(job.copy(state=Capture.PARTIAL,note=liveText("زمان نامعتبر یا تداخل با ضبط دیگر", "Invalid time or recording conflict")))
             if (running==null) stopSelf()
             return START_NOT_STICKY
         }
         try { notify(job) } catch (_:RuntimeException) {
-            book.finish(job.copy(state=Capture.PARTIAL,note="اندروید ضبط پس‌زمینه را نپذیرفت"))
+            book.finish(job.copy(state=Capture.PARTIAL,note=liveText("اندروید ضبط پس‌زمینه را نپذیرفت", "Android blocked background recording")))
             stopSelf()
             return START_NOT_STICKY
         }
+        updateLanguage = { runCatching { notify(job) } }
         running = job.id
         stopped.set(false)
         val active = job.copy(state=Capture.ACTIVE,began=System.currentTimeMillis())
@@ -88,6 +100,7 @@ class RecordService:Service() {
             finally {
                 android.os.Handler(mainLooper).post {
                     if (running==active.id) {
+                        updateLanguage = null
                         running = null
                         val next = following
                         following = null
@@ -109,7 +122,7 @@ class RecordService:Service() {
         var row = job
         var written = 0L
         var completed = false
-        var reason = "دریافت مسیر پخش ممکن نشد"
+        var reason = liveText("دریافت مسیر پخش ممکن نشد", "No stream available")
         val store=RecordingStore(this)
         val folder=book.folder
         var failedStorage=false
@@ -130,7 +143,7 @@ class RecordService:Service() {
                 }
             val source=options.firstOrNull { it.url==selected && HlsRecorder.accepts(it.url) }
                 ?: options.firstOrNull { HlsRecorder.accepts(it.url) }
-            reason="این منبع برای ضبط سازگار نیست"
+            reason=liveText("این منبع برای ضبط سازگار نیست", "Recording unsupported for this source")
             require(source!=null)
             val candidates=options.distinctBy { it.url }.filter {
                 it.feed==source.feed && it.lang==source.lang && HlsRecorder.accepts(it.url)
@@ -199,7 +212,7 @@ class RecordService:Service() {
                         failedStorage=false
                     }
                 }
-                reason="قطع دریافت یا پایان زودهنگام پخش"
+                reason=liveText("قطع دریافت یا پایان زودهنگام پخش", "Stream disconnected or ended early")
                 try {
                     val mock=transfer
                     if(mock!=null) mock(option.url,counted,::done,progress)
@@ -209,7 +222,7 @@ class RecordService:Service() {
                     if(written>before) break
                 } catch(e:Exception) {
                     if(failedStorage || timedOut) throw e
-                    if (e is IllegalArgumentException) reason="این منبع برای ضبط سازگار نیست"
+                    if (e is IllegalArgumentException) reason=liveText("این منبع برای ضبط سازگار نیست", "Recording unsupported for this source")
                     if (written>before && !done()) {
                         interruptions++
                         outage=SystemClock.elapsedRealtime()
@@ -241,15 +254,24 @@ class RecordService:Service() {
             // Preserve earlier files after an I/O or system failure.
         } finally {
             if (lock.isHeld) lock.release()
-            if(failedStorage) reason="فضا، سقف ضبط یا دسترسی به پوشه را بررسی کنید"
-            if(timedOut) reason="محدودیت زمان اندروید"
+            if(failedStorage) reason=liveText("فضا، سقف ضبط یا دسترسی به پوشه را بررسی کنید", "Check free space, recording limit and folder access")
+            if(timedOut) reason=liveText("محدودیت زمان اندروید", "Android time limit")
             if(outage>0) lostMs+=SystemClock.elapsedRealtime()-outage
-            if(interruptions>0) reason=listOf(reason,"$interruptions وقفه، حدود ${lostMs/1000} ثانیه تا اتصال مجدد").filter { it.isNotBlank() }.joinToString(" · ")
+            if(interruptions>0) reason=listOf(reason,(if (LiveLanguage.english) "Interruptions: $interruptions, approx. ${lostMs/1000} sec reconnecting" else "$interruptions وقفه، حدود ${lostMs/1000} ثانیه تا اتصال مجدد")).filter { it.isNotBlank() }.joinToString(" · ")
             if (!completed && !timedOut) android.os.Handler(mainLooper).post {
-                applicationContext.note("ضبط "+job.station+" ناتمام ماند · "+reason)
+                applicationContext.note(liveText("ضبط ", "Recording ")+job.station+liveText(" ناتمام ماند · ", " incomplete · ")+reason)
             }
             book.finish(row.copy(state=if(completed) Capture.DONE else Capture.PARTIAL,bytes=written,
                 ended=System.currentTimeMillis(),note=reason))
+            runCatching {
+                val library=PendingIntent.getActivity(this,3,Intent(this,RecordingsActivity::class.java)
+                    .putExtra("saved",job.id),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                val status=if(completed) liveText("ضبط ذخیره شد", "Recording saved") else liveText("ضبط ناتمام ماند", "Recording incomplete")
+                val result=Notification.Builder(this,CHANNEL)
+                    .setSmallIcon(android.R.drawable.presence_video_online).setContentTitle("$status  ·  "+job.station)
+                    .setContentText(if(completed) job.title else reason).setContentIntent(library).setAutoCancel(true).build()
+                getSystemService(NotificationManager::class.java).notify(713,result)
+            }
         }
     }
 
@@ -260,6 +282,7 @@ class RecordService:Service() {
         stopSelf()
     }
     override fun onDestroy() {
+        updateLanguage = null
         destroyed = true
         stopped.set(true)
         super.onDestroy()

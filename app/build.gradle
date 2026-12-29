@@ -10,8 +10,8 @@ android {
         applicationId 'ir.kashi.live'
         minSdk 26
         targetSdk 35
-        versionCode 18
-        versionName '0.17.0'
+        versionCode 19
+        versionName '0.18.0'
         resValue 'string', 'live_version', versionName
         def mirror = providers.gradleProperty('kashiDataUrl').getOrElse('')
         if (mirror && !(mirror ==~ /https:\/\/[a-zA-Z0-9.-]+(\/[a-zA-Z0-9_.-]+)*/)) throw new GradleException('Invalid HTTPS data root')

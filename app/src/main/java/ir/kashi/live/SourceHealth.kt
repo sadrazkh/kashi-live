@@ -91,9 +91,9 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
         if(!enabled) return ""
         val value=score(prefs.getLong(key(source),0L),now())
         return when {
-            value>0 -> "پخش موفق"
-            value<0 -> "خطای اخیر"
-            else -> "بدون سابقه"
+            value>0 -> liveText("پخش موفق", "Played")
+            value<0 -> liveText("خطای اخیر", "Recent error")
+            else -> liveText("بدون سابقه", "No history")
         }
     }
 

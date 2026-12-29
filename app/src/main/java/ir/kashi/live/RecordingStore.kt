@@ -13,6 +13,7 @@ internal class RecordingStore(private val app:Context) {
     private val dir = File(app.noBackupFilesDir,"recordings")
     companion object {
         @Volatile var watching:String?=null
+        private var exporting:String?=null
         private val guard=Any()
     }
 
@@ -30,7 +31,7 @@ internal class RecordingStore(private val app:Context) {
 
     fun removeItem(item:Capture):Boolean = synchronized(guard) {
         val latest=book.get(item.id) ?: return true
-        if (latest!=item || item.id==watching || item.state==Capture.ACTIVE) return false
+        if (latest!=item || item.id==exporting || item.id==watching || item.state==Capture.ACTIVE) return false
         val left=item.files().filterNot(::remove)
         if (left.isEmpty()) book.forget(item)
         else book.put(item.copy(uri=left.first(),parts=left.drop(1),position=0,part=0))
@@ -55,9 +56,50 @@ internal class RecordingStore(private val app:Context) {
         false
     }
 
+    // Pin only the source. Slow removable drives must not block quota checks.
+    fun export(item:Capture, folder:String):Boolean {
+        synchronized(guard) {
+            if (exporting!=null || book.get(item.id)!=item || folder.isBlank() ||
+                item.state !in listOf(Capture.DONE,Capture.PARTIAL) || item.files().isEmpty()) return false
+            exporting=item.id
+        }
+        val created=mutableListOf<String>()
+        return try {
+            item.files().forEachIndexed { index,value ->
+                val uri=Uri.parse(value)
+                require(uri.scheme=="file")
+                val file=File(requireNotNull(uri.path)).canonicalFile
+                require(file.parentFile==dir.canonicalFile && file.length()>0)
+                val (target,output)=open(item,folder,file.extension=="mp4",index+1)
+                created.add(target)
+                val digest=java.security.MessageDigest.getInstance("SHA-256")
+                output.use { out ->
+                    file.inputStream().use { input ->
+                        java.security.DigestInputStream(input,digest).copyTo(out,65536)
+                    }
+                }
+                val expected=digest.digest()
+                requireNotNull(app.contentResolver.openInputStream(Uri.parse(target))).use { input ->
+                    val buffer=ByteArray(65536)
+                    while(true) {
+                        val n=input.read(buffer)
+                        if(n<0) break
+                        digest.update(buffer,0,n)
+                    }
+                }
+                check(expected.contentEquals(digest.digest()))
+            }
+            true
+        } catch (_:Exception) {
+            created.forEach { remove(it) }
+            false
+        } finally {
+            synchronized(guard) { exporting=null }
+        }
+    }
+
     fun open(job:Capture, folder:String, mp4:Boolean, index:Int):Pair<String,OutputStream> {
-        val ext=if(mp4) ".mp4" else ".ts"
-        val name="Kashi-"+job.station.replace(Regex("[^\\p{L}0-9_-]"),"_").take(36)+"-"+job.id.take(12)+"-"+index+ext
+        val name=job.recordName(index,mp4)
         if (folder.isBlank()) {
             if (!(dir.isDirectory || dir.mkdirs())) throw IOException()
             val file=File(dir,name)
@@ -73,4 +115,21 @@ internal class RecordingStore(private val app:Context) {
             return uri.toString() to out.buffered(65536)
         } catch(e:Exception) { remove(uri.toString()); throw e }
     }
+}
+
+internal fun Capture.recordName(index:Int,mp4:Boolean):String {
+    fun safe(s:String)=s.replace(Regex("[^\\p{L}\\p{N}_-]+"),"_").take(22)
+    val stamp=java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmm",java.util.Locale.ROOT)
+        .format(java.time.Instant.ofEpochMilli(from).atZone(java.time.ZoneId.systemDefault()))
+    return "Kashi-$stamp-"+safe(station)+"-"+safe(title)+"-"+safe(id).take(12)+"-"+index.toString().padStart(3,'0')+if(mp4) ".mp4" else ".ts"
+}
+
+internal fun Context.recordLocation(folder:String):String {
+    if(folder.isBlank()) return (liveText("حافظهٔ خصوصی برنامه  ·  ", "Private app storage  ·  ")+noBackupFilesDir.usableSpace/MIB+liveText(" مگابایت آزاد", " MB free")).faDigits()
+    return runCatching {
+        val uri=Uri.parse(folder)
+        val path=DocumentsContract.getTreeDocumentId(uri)
+        if(uri.authority=="com.android.externalstorage.documents") path.replace(":"," / ")
+        else liveText("پوشهٔ انتخابی", "Selected folder")
+    }.getOrDefault(liveText("پوشهٔ انتخابی", "Selected folder"))
 }

@@ -14,10 +14,10 @@ internal class QuickList(
 ) {
     private var page = 0
     private var rows = emptyList<Channel>()
-    private val heading = ui.label("مرور شبکه‌ها",19,true)
-    private val closeButton = ui.action("بستن",14,close)
-    private val before = ui.action("قبل") { if (page>0) navigate(page-1) }
-    private val after = ui.action("بعد") { navigate(page+1) }
+    private val heading = ui.label(liveText("مرور شبکه‌ها", "Browse channels"),19,true)
+    private val closeButton = ui.action(liveText("بستن", "Close"),14,close)
+    private val before = ui.action(liveText("قبل", "Previous")) { if (page>0) navigate(page-1) }
+    private val after = ui.action(liveText("بعد", "Next")) { navigate(page+1) }
     private val number = ui.label("",14,false,MUTED).apply { gravity = Gravity.CENTER }
     private val cells = List(8) { i ->
         ui.action("",16) {
@@ -32,7 +32,7 @@ internal class QuickList(
         }
     }
     val view = FrameLayout(ui.activity).apply {
-        layoutDirection = View.LAYOUT_DIRECTION_RTL
+        layoutDirection = LiveLanguage.direction
         setOnClickListener { close() }
         isFocusable = false
         val strip = ui.line(true).apply {
@@ -61,13 +61,13 @@ internal class QuickList(
             cell.visibility = if (channel == null) View.INVISIBLE else View.VISIBLE
             if (channel != null) {
                 val current = channel.id == playingId
-                val name = channel.fa.ifBlank { channel.name }
+                val name = channel.displayName
                 cell.text = (if(current) "●  " else "") + name
-                cell.contentDescription = if(current) "در حال پخش، $name" else name
+                cell.contentDescription = if(current) (if (LiveLanguage.english) "Playing, $name" else "در حال پخش، $name") else name
                 ui.style(cell,current)
             }
         }
-        number.text = "صفحهٔ ${position+1}".faDigits()
+        number.text = (if (LiveLanguage.english) "Page ${position+1}" else "صفحهٔ ${position+1}").faDigits()
         for ((button, enabled) in listOf(before to (position > 0),after to more)) {
             button.isEnabled = enabled
             button.isFocusable = enabled

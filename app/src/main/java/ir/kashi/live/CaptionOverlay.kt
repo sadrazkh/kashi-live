@@ -85,14 +85,14 @@ internal class CaptionOverlay(
         label.layoutParams=lp
     }
     fun settings() {
-        val rows=listOf("اندازه" to arrayOf("کوچک","معمولی","بزرگ","خیلی بزرگ"),
-            "رنگ" to arrayOf("سفید","زرد","فیروزه‌ای"),"پس‌زمینه" to arrayOf("شفاف","نیمه‌شفاف","مشکی"),
-            "موقعیت" to arrayOf("پایین","بالاتر","میانه"))
+        val rows=listOf(liveText("اندازه", "Size") to arrayOf(liveText("کوچک", "Small"),liveText("معمولی", "Normal"),liveText("بزرگ", "Large"),liveText("خیلی بزرگ", "Extra large")),
+            liveText("رنگ", "Color") to arrayOf(liveText("سفید", "White"),liveText("زرد", "Yellow"),liveText("فیروزه‌ای", "Turquoise")),liveText("پس‌زمینه", "Background") to arrayOf(liveText("شفاف", "Transparent"),liveText("نیمه‌شفاف", "Translucent"),liveText("مشکی", "Black")),
+            liveText("موقعیت", "Position") to arrayOf(liveText("پایین", "Bottom"),liveText("بالاتر", "Raised"),liveText("میانه", "Middle")))
         val keys=listOf("size","color","shade","height")
         val ids=keys.mapIndexed { i,k -> prefs.getInt(k,if(i==0 || i==2) 1 else 0) }
         val labels=rows.mapIndexed { i,p -> p.first+"  ·  "+p.second[ids[i]] } +
-            listOf("زمان‌بندی  ·  $delay میلی‌ثانیه".faDigits())
-        AlertDialog.Builder(ui.activity).setTitle("نمایش زیرنویس")
+            listOf((if (LiveLanguage.english) "Timing  ·  $delay ms" else "زمان‌بندی  ·  $delay میلی‌ثانیه").faDigits())
+        AlertDialog.Builder(ui.activity).setTitle(liveText("نمایش زیرنویس", "Subtitle style"))
             .setItems(labels.toTypedArray()) { _,i ->
                 if(i==4) timing() else AlertDialog.Builder(ui.activity).setTitle(rows[i].first)
                     .setSingleChoiceItems(rows[i].second,ids[i]) { dialog,n ->
@@ -104,9 +104,9 @@ internal class CaptionOverlay(
     }
     private fun timing() {
         val times=if (external) (-40..40) else (0..20)
-        val labels=times.map { if(it==0) "بدون تغییر" else
-            ((if(it<0)"زودتر  " else "دیرتر  ")+kotlin.math.abs(it*250)+" میلی‌ثانیه").faDigits() }
-        AlertDialog.Builder(ui.activity).setTitle(if(external)"هماهنگی فایل" else "تأخیر زیرنویس پخش زنده")
+        val labels=times.map { if(it==0) liveText("بدون تغییر", "No change") else
+            ((if(it<0)liveText("زودتر  ", "Earlier  ") else liveText("دیرتر  ", "Later  "))+kotlin.math.abs(it*250)+liveText(" میلی‌ثانیه", " ms")).faDigits() }
+        AlertDialog.Builder(ui.activity).setTitle(if(external)liveText("هماهنگی فایل", "File timing") else liveText("تأخیر زیرنویس پخش زنده", "Live subtitle delay"))
             .setSingleChoiceItems(labels.toTypedArray(),(delay/250).toInt()-times.first) { dialog,i ->
                 delay=(i+times.first)*250L
                 queue.clear()

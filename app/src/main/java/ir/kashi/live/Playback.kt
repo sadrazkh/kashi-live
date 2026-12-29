@@ -31,12 +31,14 @@ import kotlin.math.roundToInt
 
 data class Source(val url: String, val feed: String, val lang: String, val quality: String)
 
-internal enum class VideoLimit(val label: String, val height: Int, val bitrate: Int) {
-    AUTO("خودکار", Int.MAX_VALUE, Int.MAX_VALUE),
-    SAVE("کم‌مصرف", 360, 700_000),
-    SD("۴۸۰", 480, 1_600_000),
-    HD("۷۲۰", 720, 3_500_000),
-    FULL("۱۰۸۰", 1080, 7_000_000)
+internal enum class VideoLimit(private val faLabel: String, private val enLabel: String, val height: Int, val bitrate: Int) {
+    AUTO("خودکار", "Automatic", Int.MAX_VALUE, Int.MAX_VALUE),
+    SAVE("کم‌مصرف", "Data saver", 360, 700_000),
+    SD("۴۸۰", "480", 480, 1_600_000),
+    HD("۷۲۰", "720", 720, 3_500_000),
+    FULL("۱۰۸۰", "1080", 1080, 7_000_000);
+
+    val label get() = liveText(faLabel, enLabel)
 }
 
 internal class StreamOption(val label: String, val active: Boolean, val select: () -> Unit)
@@ -226,10 +228,10 @@ internal class Playback(
         clearShift()
         if(wasLocal) { cancelAttempt();wanted=true;recovery.ready();connect() }
         if(minutes !in listOf(5,15,30,60)) return
-        if(!HlsRecorder.accepts(origin.url)) { app.note("این مسیر برای بازپخش سازگار نیست");return }
+        if(!HlsRecorder.accepts(origin.url)) { app.note(liveText("این مسیر برای بازپخش سازگار نیست", "This source does not support timeshift"));return }
         val capture=TimeShift(app,origin,minutes)
         shift=capture
-        app.note("بازپخش پس از دریافت دو بخش آماده می‌شود")
+        app.note(liveText("بازپخش پس از دریافت دو بخش آماده می‌شود", "Timeshift needs two segments to start"))
         capture.start({ uri ->
             if (capture===shift && !closed && origin==activeSource) {
                 val pause=!wanted
@@ -239,17 +241,17 @@ internal class Playback(
                 wanted=true
                 connect()
                 if(pause) toggle()
-                app.note("بازپخش آماده است")
+                app.note(liveText("بازپخش آماده است", "Timeshift ready"))
             }
         },{
             if(capture===shift && !closed) {
                 timeShift(0)
-                app.note("بازپخش متوقف شد. منبع یا فضای آزاد را بررسی کنید")
+                app.note(liveText("بازپخش متوقف شد. منبع یا فضای آزاد را بررسی کنید", "Timeshift stopped. Check the source and free space"))
             }
         })
     }
     override fun rewind(delta:Long) {
-        if(local==null || player.duration<=0) { app.note("بازپخش هنوز آماده نیست");return }
+        if(local==null || player.duration<=0) { app.note(liveText("بازپخش هنوز آماده نیست", "Timeshift not ready"));return }
         val end=(player.duration-500).coerceAtLeast(0L)
         if(delta==0L) player.seekToDefaultPosition()
         else player.seekTo((player.currentPosition+delta).coerceIn(0L,end))
@@ -389,7 +391,7 @@ internal class Playback(
             cancelTimer()
             stopWatchingNetwork()
             player.pause()
-            publish(PlaybackState.STATE_PAUSED, "پخش متوقف است")
+            publish(PlaybackState.STATE_PAUSED, liveText("پخش متوقف است", "Playback stopped"))
         } else if(local!=null && listener!=null) {
             wanted=true
             recovery.ready()
@@ -466,7 +468,7 @@ internal class Playback(
     } ?: false
 
     private fun waitForConnection() {
-        publish(PlaybackState.STATE_BUFFERING, "اتصال اینترنت را بررسی کنید")
+        publish(PlaybackState.STATE_BUFFERING, liveText("اتصال اینترنت را بررسی کنید", "Check the internet connection"))
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(n: Network) {
                 if (connection === this && wanted && !closed) retry()
@@ -477,12 +479,12 @@ internal class Playback(
             network?.registerDefaultNetworkCallback(callback, handler)
         } catch (_: RuntimeException) {
             connection = null
-            stopWithError("اتصال اینترنت را بررسی کنید و دوباره تلاش کنید")
+            stopWithError(liveText("اتصال اینترنت را بررسی کنید و دوباره تلاش کنید", "Check the connection and try again"))
         }
     }
 
     private fun connect() {
-        val source = recovery.current ?: return stopWithError("این شبکه منبع پخش ندارد")
+        val source = recovery.current ?: return stopWithError(liveText("این شبکه منبع پخش ندارد", "No source for this channel"))
         if (local==null && offline()) return waitForConnection()
         connectedAt = SystemClock.elapsedRealtime()
         recovery.resetStalls()
@@ -542,7 +544,7 @@ internal class Playback(
     private fun waitForVideo() {
         if (buffering) return
         buffering = true
-        publish(PlaybackState.STATE_BUFFERING, if (frame) "در حال دریافت تصویر…" else "در حال اتصال…")
+        publish(PlaybackState.STATE_BUFFERING, if (frame) liveText("در حال دریافت تصویر…", "Waiting for video…") else liveText("در حال اتصال…", "Connecting…"))
         later(if(local!=null) 20000 else recovery.timeout(SystemClock.elapsedRealtime())) {
             fail(transient = !recovery.hasNext)
         }
@@ -596,7 +598,7 @@ internal class Playback(
                 stalledAt = 0L
                 buffering = false
                 recovery.ready()
-                publish(PlaybackState.STATE_PAUSED, "منتظر آزاد شدن صدا…")
+                publish(PlaybackState.STATE_PAUSED, liveText("منتظر آزاد شدن صدا…", "Waiting for audio…"))
             }
             player.isPlaying && (frame || audioOnly()) -> if (buffering || timer == null) {
                 val now = SystemClock.elapsedRealtime()
@@ -633,7 +635,7 @@ internal class Playback(
                 player.prepare()
                 return
             }
-            app.note("ادامه از پخش مستقیم")
+            app.note(liveText("ادامه از پخش مستقیم", "Resuming live TV"))
             timeShift(0)
             return
         }
@@ -644,10 +646,10 @@ internal class Playback(
             recovery.current?.let { health.failed(it, errorCode) }
         }
         if (!recovery.advance(SystemClock.elapsedRealtime(), transient) { health.recentSuccess(listOf(it)) }) {
-            stopWithError("پخش این شبکه ممکن نشد. دوباره تلاش کنید یا شبکه را عوض کنید.")
+            stopWithError(liveText("پخش این شبکه ممکن نشد. دوباره تلاش کنید یا شبکه را عوض کنید.", "Playback failed. Retry or switch channels."))
             return
         }
-        publish(PlaybackState.STATE_BUFFERING, "تلاش دوباره برای اتصال…")
+        publish(PlaybackState.STATE_BUFFERING, liveText("تلاش دوباره برای اتصال…", "Reconnecting…"))
         later(250) { connect() }
     }
 

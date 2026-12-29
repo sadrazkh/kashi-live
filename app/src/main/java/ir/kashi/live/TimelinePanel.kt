@@ -24,14 +24,14 @@ internal class TimelinePanel(
 ): Panel {
     var record: ((Channel,Programme)->Unit)? = null
     private var recording = false
-    private val recordMode = ui.action("انتخاب ضبط",14) { toggleRecordMode() }
+    private val recordMode = ui.action(liveText("انتخاب ضبط", "Pick recording"),14) { toggleRecordMode() }
     private fun toggleRecordMode() {
         recording = !recording
         ui.style(recordMode, recording)
-        recordMode.text = if (recording) "لغو حالت ضبط" else "انتخاب ضبط"
-        hint.text = if (recording) "برای تنظیم ضبط، یک برنامه را انتخاب کنید." else normalHint
+        recordMode.text = if (recording) liveText("لغو حالت ضبط", "Exit recording") else liveText("انتخاب ضبط", "Pick recording")
+        hint.text = if (recording) liveText("برای تنظیم ضبط، یک برنامه را انتخاب کنید.", "Select a program to schedule recording.") else normalHint
     }
-    private val normalHint = "انتخاب شبکه برای پخش و برنامهٔ آینده برای یادآوری"
+    private val normalHint = liveText("انتخاب شبکه برای پخش و برنامهٔ آینده برای یادآوری", "Select a channel to watch or a future program for a reminder")
     private val hint = ui.label(normalHint,14,color=MUTED)
     var keyboard: ((EditText) -> Unit)? = null
     var mode = GuideMode.ALL
@@ -40,11 +40,11 @@ internal class TimelinePanel(
     fun freshness(stamp:Long) {
         val age = (System.currentTimeMillis()-stamp).coerceAtLeast(0)/60_000
         updated.text = when {
-            stamp == 0L -> "بدون جدول ذخیره‌شده"
-            age < 1 -> "به‌روزرسانی همین حالا"
-            age < 60 -> "دریافت  $age دقیقه پیش"
-            age < 1440 -> "دریافت  ${age/60} ساعت پیش"
-            else -> "دریافت  ${age/1440} روز پیش"
+            stamp == 0L -> liveText("بدون جدول ذخیره‌شده", "No saved guide")
+            age < 1 -> liveText("به‌روزرسانی همین حالا", "Updated just now")
+            age < 60 -> (if (LiveLanguage.english) "Updated $age min ago" else "دریافت  $age دقیقه پیش")
+            age < 1440 -> (if (LiveLanguage.english) "Updated ${age/60} hr ago" else "دریافت  ${age/60} ساعت پیش")
+            else -> (if (LiveLanguage.english) "Updated ${age/1440} d ago" else "دریافت  ${age/1440} روز پیش")
         }.faDigits()
     }
     private val modes: List<TextView> = GuideMode.entries.map { option ->
@@ -65,31 +65,31 @@ internal class TimelinePanel(
     private val reminders = Reminders(ui.activity.applicationContext)
     private var hasMore = false
     private val zone = ZoneId.systemDefault()
-    private val stamp = DateTimeFormatter.ofPattern("EEEE HH:mm",Locale("fa")).withZone(zone)
+    private val stamp = DateTimeFormatter.ofPattern("EEEE HH:mm",LiveLanguage.locale).withZone(zone)
     private val time = DateTimeFormatter.ofPattern("HH:mm",Locale.ROOT).withZone(zone)
     private val status = ui.label("",15,true,GREEN).apply { gravity = Gravity.CENTER }
     private val pageNumber = ui.label("",15,true)
     var refresh: () -> Unit = {}
-    private val fetch = ui.action("تازه‌سازی",14) { refresh() }
+    private val fetch = ui.action(liveText("تازه‌سازی", "Refresh"),14) { refresh() }
     fun checking(busy: Boolean) {
-        fetch.text = if (busy) "دریافت…" else "تازه‌سازی"
+        fetch.text = if (busy) liveText("دریافت…", "Loading…") else liveText("تازه‌سازی", "Refresh")
         enable(fetch,!busy)
     }
 
-    private val previous = ui.action("صفحهٔ قبل") { if (page > 0) { page--; reload() } }
-    private val next = ui.action("صفحهٔ بعد") { page++; reload() }
+    private val previous = ui.action(liveText("صفحهٔ قبل", "Previous")) { if (page > 0) { page--; reload() } }
+    private val next = ui.action(liveText("صفحهٔ بعد", "Next")) { page++; reload() }
     private val maxHour = DeviceProfile.of(ui.activity).guideHours - 1
     var onlyFavorites = false
         private set
-    private val savedOnly: TextView = ui.action("علاقه‌ها",14) {
+    private val savedOnly: TextView = ui.action(liveText("علاقه‌ها", "Favorites"),14) {
         onlyFavorites = !onlyFavorites
         styleSaved()
         if (mode == GuideMode.SAVED) select(GuideMode.ALL) else shift(0)
     }
     private fun styleSaved() = ui.style(savedOnly,onlyFavorites)
-    private val earlier = ui.action("یک ساعت قبل") { shift(hour-1) }
-    private val later = ui.action("یک ساعت بعد") { shift(hour+1) }
-    private val now = ui.action("اکنون") { select(GuideMode.ALL) }
+    private val earlier = ui.action(liveText("یک ساعت قبل", "Back 1 hr")) { shift(hour-1) }
+    private val later = ui.action(liveText("یک ساعت بعد", "Next hr")) { shift(hour+1) }
+    private val now = ui.action(liveText("اکنون", "Now")) { select(GuideMode.ALL) }
     private val search = EditText(ui.activity).apply {
         setSingleLine()
         filters = arrayOf(InputFilter.LengthFilter(90))
@@ -98,7 +98,7 @@ internal class TimelinePanel(
         setHintTextColor(MUTED)
         setTextSize(TypedValue.COMPLEX_UNIT_PX,ui.d(16).toFloat())
         setPadding(ui.d(16),0,ui.d(16),0)
-        hint = "جست‌وجوی برنامه، فیلم یا مسابقه"
+        hint = liveText("جست‌وجوی برنامه، فیلم یا مسابقه", "Search programs, movies or sports")
         background = ui.shape(CARD)
         setOnFocusChangeListener { _, focused ->
             background = ui.shape(CARD,14,if (focused) GOLD else ACTIVE)
@@ -147,10 +147,10 @@ internal class TimelinePanel(
         setBackgroundColor(BG)
         setPadding(ui.d(30),ui.d(20),ui.d(30),ui.d(20))
         put(ui.line().apply {
-            put(ui.label("جدول پخش",24,true),ui.d(160),FILL)
+            put(ui.label(liveText("جدول پخش", "TV guide"),24,true),ui.d(160),FILL)
             put(search,0,FILL,1f)
-            put(ui.action("پاک کردن") { search.text.clear(); search.requestFocus() },ui.d(94),FILL,gap=ui.d(9))
-            put(ui.action("بازگشت",15,dismiss),ui.d(96),FILL,gap=ui.d(9))
+            put(ui.action(liveText("پاک کردن", "Clear")) { search.text.clear(); search.requestFocus() },ui.d(94),FILL,gap=ui.d(9))
+            put(ui.action(liveText("بازگشت", "Back"),15,dismiss),ui.d(96),FILL,gap=ui.d(9))
         },FILL,ui.d(46))
         put(ui.line().apply {
             put(earlier,ui.d(122),FILL)
@@ -223,7 +223,7 @@ internal class TimelinePanel(
     }
     fun reload() {
         waiting = true
-        status.text = "در حال خواندن جدول…"
+        status.text = liveText("در حال خواندن جدول…", "Loading guide…")
         enable(earlier,hour>0)
         val limit = hours()
         hour = hour.coerceAtMost(limit)
@@ -240,20 +240,20 @@ internal class TimelinePanel(
         val t = System.currentTimeMillis()
         val at = stamp.format(Instant.ofEpochMilli(if(mode==GuideMode.TONIGHT) mode.evening(t) else start())).faDigits()
         status.text = when {
-            rows.isEmpty() && onlyFavorites -> "برنامه‌ای در علاقه‌ها پیدا نشد"
-            rows.isEmpty() && mode == GuideMode.LIVE_SPORTS -> "در جدول فعلی مسابقه‌ای پیدا نشد"
-            rows.isEmpty() -> if (search.length() == 0) "جدول خالی است. تازه‌سازی یا ورود فایل از تنظیمات" else "برنامه‌ای با این نام پیدا نشد"
+            rows.isEmpty() && onlyFavorites -> liveText("برنامه‌ای در علاقه‌ها پیدا نشد", "Nothing found in favorites")
+            rows.isEmpty() && mode == GuideMode.LIVE_SPORTS -> liveText("در جدول فعلی مسابقه‌ای پیدا نشد", "No games found in this guide")
+            rows.isEmpty() -> if (search.length() == 0) liveText("جدول خالی است. تازه‌سازی یا ورود فایل از تنظیمات", "No listings. Refresh or import a guide in Settings") else liveText("برنامه‌ای با این نام پیدا نشد", "No matches")
             mode != GuideMode.ALL -> mode.label + "   ·   " + at
-            hour == 0 -> "از اکنون   ·   $at"
-            else -> "از $at"
+            hour == 0 -> (if (LiveLanguage.english) "From now   ·   $at" else "از اکنون   ·   $at")
+            else -> (if (LiveLanguage.english) "From $at" else "از $at")
         }
-        pageNumber.text = "صفحهٔ ${page+1}".faDigits()
+        pageNumber.text = (if (LiveLanguage.english) "Page ${page+1}" else "صفحهٔ ${page+1}").faDigits()
         enable(previous,page>0)
         enable(next,more)
         buttons.forEachIndexed { i,row ->
             val entry = rows.getOrNull(i)
             val channel = entry?.first
-            val name = channel?.let { it.fa.ifBlank { it.name } }.orEmpty()
+            val name = channel?.let { it.displayName }.orEmpty()
             row.forEachIndexed { c,key ->
                 val p = entry?.second?.getOrNull(c-1)
                 key.visibility = if (channel != null && (c==0 || p!=null)) View.VISIBLE else View.INVISIBLE
@@ -263,12 +263,12 @@ internal class TimelinePanel(
                 key.text = if (p == null) name else {
                     val whenText = if (current) {
                         val pct = (t-p.start)*100/(p.end-p.start)
-                        "اکنون  $pct٪  ·  ${(p.end-t+59999)/60000} دقیقه مانده"
+                        (if (LiveLanguage.english) "Now  $pct%  ·  ${(p.end-t+59999)/60000} min left" else "اکنون  $pct٪  ·  ${(p.end-t+59999)/60000} دقیقه مانده")
                     } else stamp.format(Instant.ofEpochMilli(p.start))+" – "+time.format(Instant.ofEpochMilli(p.end))
                     (if (saved) "✓  " else "") + p.title+"\n"+whenText.faDigits()
                 }
-                key.contentDescription = if (p == null) "پخش $name"
-                    else (if(current) "پخش " else if(saved) "لغو یادآوری " else "یادآوری ") + name + "، " + key.text
+                key.contentDescription = if (p == null) (if (LiveLanguage.english) "Play $name" else "پخش $name")
+                    else (if(current) liveText("پخش ", "Play ") else if(saved) liveText("لغو یادآوری ", "Cancel reminder ") else liveText("یادآوری ", "Remind me ")) + name + liveText("، ", ", ") + key.text
             }
         }
         if (focusResults) returnToSearch(true)

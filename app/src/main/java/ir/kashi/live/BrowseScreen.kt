@@ -36,25 +36,28 @@ internal class BrowseScreen(
     private fun d(n: Int) = ui.d(n)
     private val context = ui.activity
     var openSports: () -> Unit = {}
-    private val sports = ui.action("دسته‌بندی",15) { openSports() }
+    private val sports = ui.action(liveText("دسته‌بندی", "Categories"),15) { openSports() }
     fun focusSports() { sports.requestFocus() }
     var recordings: (() -> Unit)? = null
-    private val libraryButton = ui.action("ضبط‌های من",14) { recordings?.invoke() }
+    private val libraryButton = ui.action(liveText("ضبط‌های من", "My recordings"),14) { recordings?.invoke() }
+    fun recording(active: Boolean) {
+        libraryButton.text = if (active) liveText("● در حال ضبط", "● Recording") else liveText("ضبط‌های من", "My recordings")
+    }
     fun focusRecordings() { libraryButton.requestFocus() }
     private val filters = listOf(
-        "" to "همهٔ شبکه‌ها", "favorites" to "علاقه‌مندی‌ها", "mine" to "فهرست من", "recent" to "تازه دیده‌اید",
-        "fas" to "فارسی", "eng" to "انگلیسی", "tur" to "ترکی", "aze" to "آذری",
-        "documentary" to "مستند", "football" to "فوتبال",
-        "iran_movies" to "فیلم ایرانی", "iran_series" to "سریال ایرانی",
-        "ara" to "عربی", "news" to "خبری", "sports" to "ورزشی", "movies" to "فیلم",
-        "series" to "سریال", "music" to "موسیقی", "kids" to "کودک", "education" to "آموزشی",
-        "gem" to "شبکه‌های جم", "persiana" to "پرشیانا"
+        "" to liveText("همهٔ شبکه‌ها", "All channels"), "favorites" to liveText("علاقه‌مندی‌ها", "Favorites"), "mine" to liveText("فهرست من", "My list"), "recent" to liveText("تازه دیده‌اید", "Recently watched"),
+        "fas" to liveText("فارسی", "Persian"), "eng" to liveText("انگلیسی", "English"), "tur" to liveText("ترکی", "Turkish"), "aze" to liveText("آذری", "Azerbaijani"),
+        "documentary" to liveText("مستند", "Documentary"), "football" to liveText("فوتبال", "Football"),
+        "iran_movies" to liveText("فیلم ایرانی", "Iranian films"), "iran_series" to liveText("سریال ایرانی", "Iranian series"),
+        "ara" to liveText("عربی", "Arabic"), "news" to liveText("خبری", "News"), "sports" to liveText("ورزشی", "Sports"), "movies" to liveText("فیلم", "Movies"),
+        "series" to liveText("سریال", "Series"), "music" to liveText("موسیقی", "Music"), "kids" to liveText("کودک", "Kids"), "education" to liveText("آموزشی", "Education"),
+        "gem" to liveText("شبکه‌های جم", "GEM TV"), "persiana" to liveText("پرشیانا", "Persiana")
     )
     private var secondPage = false
-    private val switchPage = ui.action("دسته‌های بیشتر",14) { showCategories(!secondPage,true) }
+    private val switchPage = ui.action(liveText("دسته‌های بیشتر", "More categories"),14) { showCategories(!secondPage,true) }
     private fun showCategories(second:Boolean,focus:Boolean) {
         secondPage = second
-        switchPage.text = if (second) "دسته‌های اصلی" else "دسته‌های بیشتر"
+        switchPage.text = if (second) liveText("دسته‌های اصلی", "Main categories") else liveText("دسته‌های بیشتر", "More categories")
         tabs.values.forEachIndexed { index,tab ->
             tab.visibility = if (index < 4 || (index >= 12) == second) View.VISIBLE else View.GONE
         }
@@ -66,13 +69,13 @@ internal class BrowseScreen(
     }
     private val tabs = linkedMapOf<String, TextView>()
     private val cards = List(8) { ChannelCard(it) }
-    private val heading = ui.label("همهٔ شبکه‌ها", 18, true)
-    private var normalTitle: CharSequence = "همهٔ شبکه‌ها"
+    private val heading = ui.label(liveText("همهٔ شبکه‌ها", "All channels"), 18, true)
+    private var normalTitle: CharSequence = liveText("همهٔ شبکه‌ها", "All channels")
     private val pageName = ui.label("", 14, color = MUTED)
     var editing = false
         private set
     private val groupButton = ui.action(folders[0],14,onGroup)
-    private val edit: TextView = ui.action("چیدمان",14) {
+    private val edit: TextView = ui.action(liveText("چیدمان", "Organize"),14) {
         if (editing) doneEditing()
         else {
             editing = true
@@ -82,8 +85,8 @@ internal class BrowseScreen(
     }
 
     private fun updateEditButton() {
-        heading.text = if (editing) "شبکه‌ای برای چیدمان انتخاب کنید" else normalTitle
-        edit.text = if (editing) "پایان ویرایش" else "چیدمان"
+        heading.text = if (editing) liveText("شبکه‌ای برای چیدمان انتخاب کنید", "Choose a channel to move") else normalTitle
+        edit.text = if (editing) liveText("پایان ویرایش", "Done") else liveText("چیدمان", "Organize")
         ui.style(edit, editing)
     }
 
@@ -92,20 +95,20 @@ internal class BrowseScreen(
         updateEditButton()
     }
 
-    private val suggestions = listOf("ورزش" to "ورزش الان", "فیلم" to "فیلم الان", "خبر" to "اخبار الان").map { (label,query) ->
-        ui.action("$label الان",13) {
+    private val suggestions = listOf(liveText("ورزش", "Sports") to liveText("ورزش الان", "sports now"), liveText("فیلم", "Movies") to liveText("فیلم الان", "movies now"), liveText("خبر", "News") to liveText("اخبار الان", "news now")).map { (label,query) ->
+        ui.action((if (LiveLanguage.english) "$label now" else "$label الان"),13) {
             input.setText(query)
             input.setSelection(input.length())
             input.requestFocus()
         }
     }
     private val counter = ui.label("", 14, color = MUTED)
-    private val previous = ui.action("صفحهٔ قبل", 14) { onPage(-1) }
-    private val next = ui.action("صفحهٔ بعد", 14) { onPage(1) }
-    private val countries = ui.action("کشورها", 15, onCountries)
-    private val timeline = ui.action("الان چی پخش می‌شه؟", 14, onTimeline)
-    private val settings = ui.action("تنظیمات", 15, onSettings)
-    private val message = ui.label("در حال آماده‌سازی فهرست…", 18, color = MUTED).apply {
+    private val previous = ui.action(liveText("صفحهٔ قبل", "Previous"), 14) { onPage(-1) }
+    private val next = ui.action(liveText("صفحهٔ بعد", "Next"), 14) { onPage(1) }
+    private val countries = ui.action(liveText("کشورها", "Countries"), 15, onCountries)
+    private val timeline = ui.action(liveText("الان چی پخش می‌شه؟", "What's on now?"), 14, onTimeline)
+    private val settings = ui.action(liveText("تنظیمات", "Settings"), 15, onSettings)
+    private val message = ui.label(liveText("در حال آماده‌سازی فهرست…", "Loading channels…"), 18, color = MUTED).apply {
         gravity = Gravity.CENTER
         setSingleLine(false)
         maxLines = 4
@@ -114,7 +117,7 @@ internal class BrowseScreen(
     private val searchBox = ui.line()
     val input = EditText(context).apply {
         id = View.generateViewId()
-        hint = "نام شبکه یا عبارتی مثل «اخبار فارسی»"
+        hint = liveText("نام شبکه یا عبارتی مثل «اخبار فارسی»", "Channel name or search, e.g. Persian news")
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         setSingleLine()
         filters = arrayOf(InputFilter.LengthFilter(96))
@@ -124,7 +127,7 @@ internal class BrowseScreen(
         setPadding(d(6), 0, d(10), 0)
         typeface = ui.regular
         gravity = Gravity.CENTER_VERTICAL or Gravity.START
-        textDirection = View.TEXT_DIRECTION_FIRST_STRONG_RTL
+        textDirection = LiveLanguage.textDirection
         setTextSize(TypedValue.COMPLEX_UNIT_PX, d(17).toFloat())
         setTextColor(TEXT)
         setHintTextColor(MUTED)
@@ -155,12 +158,12 @@ internal class BrowseScreen(
             }
         }
     }
-    private val clear = ui.action("پاک کردن", 14) {
+    private val clear = ui.action(liveText("پاک کردن", "Clear"), 14) {
         input.text.clear()
         input.requestFocus()
     }
-    private val keyboard = ui.action("صفحه‌کلید", 15, onKeyboard)
-    private val voice = onSpeak?.let { ui.action("گفتاری", 15, it) }
+    private val keyboard = ui.action(liveText("صفحه‌کلید", "Keyboard"), 15, onKeyboard)
+    private val voice = onSpeak?.let { ui.action(liveText("گفتاری", "Voice"), 15, it) }
     val view: View = ui.line(true).apply {
         setBackgroundColor(BG)
         clipChildren = false
@@ -192,11 +195,11 @@ internal class BrowseScreen(
         clear.isEnabled = enabled
         clear.isFocusable = enabled
         clear.alpha = if (enabled) 1f else .45f
-        input.nextFocusLeftId = voice?.id ?: if (enabled) clear.id else keyboard.id
-        voice?.nextFocusLeftId = if (enabled) clear.id else keyboard.id
-        voice?.nextFocusRightId = input.id
-        clear.nextFocusRightId = voice?.id ?: input.id
-        keyboard.nextFocusRightId = if (enabled) clear.id else voice?.id ?: input.id
+        input.focusEnd = voice?.id ?: if (enabled) clear.id else keyboard.id
+        voice?.focusEnd = if (enabled) clear.id else keyboard.id
+        voice?.focusStart = input.id
+        clear.focusStart = voice?.id ?: input.id
+        keyboard.focusStart = if (enabled) clear.id else voice?.id ?: input.id
     }
 
     private fun styleSearch() {
@@ -209,7 +212,7 @@ internal class BrowseScreen(
                 setImageResource(R.drawable.icon)
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }, d(47), d(47))
-            put(ui.label("کاشی لایو", 22, true), 0, FILL, 1f, d(6))
+            put(ui.label(liveText("کاشی لایو", "Kashi Live"), 22, true), 0, FILL, 1f, d(6))
         }
         put(mark, d(164), FILL)
         searchBox.apply {
@@ -306,22 +309,22 @@ internal class BrowseScreen(
         val searching = input.text.isNotBlank()
         suggestions.forEach { it.visibility = if (!searching && filter.isEmpty()) View.VISIBLE else View.GONE }
         val country = filter.startsWith("country:")
-        val title = if (country) countryName(filter.substringAfter(':')) else tabs[filter]?.text ?: ChannelGroups.label(filter) ?: "همهٔ شبکه‌ها"
+        val title = if (country) countryName(filter.substringAfter(':')) else tabs[filter]?.text ?: ChannelGroups.label(filter) ?: liveText("همهٔ شبکه‌ها", "All channels")
         ui.style(countries, country)
         normalTitle = when {
             !searching -> title
-            filter.isEmpty() -> "نتایج جست‌وجو"
-            else -> "جست‌وجو در $title"
+            filter.isEmpty() -> liveText("نتایج جست‌وجو", "Search results")
+            else -> (if (LiveLanguage.english) "Search in $title" else "جست‌وجو در $title")
         }
-        heading.text = if (editing) "شبکه‌ای برای چیدمان انتخاب کنید" else normalTitle
+        heading.text = if (editing) liveText("شبکه‌ای برای چیدمان انتخاب کنید", "Choose a channel to move") else normalTitle
         val saved = filter == "favorites"
         groupButton.visibility = if (saved) View.VISIBLE else View.GONE
         groupButton.text = folders[group]
-        groupButton.contentDescription = "تغییر گروه، " + folders[group]
+        groupButton.contentDescription = liveText("تغییر گروه، ", "Change group, ") + folders[group]
         edit.visibility = if (saved && channels.isNotEmpty()) View.VISIBLE else View.GONE
         if (!saved || channels.isEmpty()) doneEditing()
         counter.visibility = if (saved) View.GONE else View.VISIBLE
-        counter.text = if (count > 0) "کل فهرست  ·  ${String.format(Locale.US, "%,d", count).replace(',', '٬').faDigits()} شبکه" else ""
+        counter.text = if (count > 0) (if (LiveLanguage.english) "Total channels  ·  ${String.format(Locale.US, "%,d", count)}" else "کل فهرست  ·  ${String.format(Locale.US, "%,d", count).replace(',', '٬').faDigits()} شبکه") else ""
         tabs.forEach { (key, tab) ->
             tab.isSelected = key == filter
             styleTab(tab)
@@ -336,22 +339,24 @@ internal class BrowseScreen(
         message.visibility = if (empty) View.VISIBLE else View.GONE
         if (empty) message.text = when {
             searching && ProgrammeQuery.parse(input.text.toString()).liveOnly ->
-                "در جدول‌های موجود برنامهٔ زندهٔ مطابقی پیدا نشد. جدول پخش را تازه‌سازی کنید."
-            searching && filter.isNotEmpty() -> "در این بخش چیزی پیدا نشد. «همهٔ شبکه‌ها» را انتخاب کنید."
-            searching -> "شبکه‌ای پیدا نشد. بخش کوتاه‌تری از نام را بنویسید."
-            filter == "mine" -> "در تنظیمات، «فهرست و جدول پخش» را باز کنید و فایل M3U خود را انتخاب کنید."
-            saved && group > 0 -> "این گروه خالی است. در «همهٔ علاقه‌ها» از دکمهٔ چیدمان استفاده کنید."
-            filter == "favorites" -> "برای افزودن شبکه، هنگام پخش دکمهٔ علاقه‌مندی را بزنید."
-            filter == "recent" -> "شبکه‌هایی که تماشا می‌کنید اینجا می‌آیند."
-            else -> "در این بخش شبکه‌ای پیدا نشد."
+                liveText("در جدول‌های موجود برنامهٔ زندهٔ مطابقی پیدا نشد. جدول پخش را تازه‌سازی کنید.", "No live matches. Try refreshing the guide.")
+            searching && filter.isNotEmpty() -> liveText("در این بخش چیزی پیدا نشد. «همهٔ شبکه‌ها» را انتخاب کنید.", "No matches here. Try All channels.")
+            searching -> liveText("شبکه‌ای پیدا نشد. بخش کوتاه‌تری از نام را بنویسید.", "No matches. Try a shorter channel name.")
+            filter == "mine" -> liveText("در تنظیمات، «فهرست و جدول پخش» را باز کنید و فایل M3U خود را انتخاب کنید.", "In Settings, open Lists and guide and select your M3U file.")
+            saved && group > 0 -> liveText("این گروه خالی است. در «همهٔ علاقه‌ها» از دکمهٔ چیدمان استفاده کنید.", "Empty group. Choose Organize under All favorites.")
+            filter == "favorites" -> liveText("برای افزودن شبکه، هنگام پخش دکمهٔ علاقه‌مندی را بزنید.", "Select Add favorite while watching to save a channel.")
+            filter == "sampled" -> liveText("برای بررسی منبع، هنگام پخش «ضبط» و سپس «آزمایش ضبط» را بزنید.", "While watching, select Record and then Test recording.")
+            filter == "guide24" -> liveText("جدول تازه‌ای موجود نیست. جدول پخش را تازه کنید.", "No listings in the next 24 hours. Refresh the guide.")
+            filter == "recent" -> liveText("شبکه‌هایی که تماشا می‌کنید اینجا می‌آیند.", "Channels you watch will appear here.")
+            else -> liveText("در این بخش شبکه‌ای پیدا نشد.", "No channels here.")
         }
-        pageName.text = if (empty) "" else "صفحهٔ ${(page + 1).toString().faDigits()}"
+        pageName.text = if (empty) "" else (if (LiveLanguage.english) "Page ${page + 1}" else "صفحهٔ ${(page + 1).toString().faDigits()}")
         enablePager(previous, page > 0)
         enablePager(next, more)
         val first = cards.first().tile
         val fallback = tabs[filter]?.takeIf { it.visibility == View.VISIBLE } ?: tabs.values.first()
         val firstId = if (empty) fallback.id else first.id
-        input.nextFocusRightId = fallback.id
+        input.focusStart = fallback.id
         input.nextFocusDownId = if (saved && empty) groupButton.id else firstId
         sports.nextFocusUpId = if(empty) input.id else cards.lastOrNull { it.tile.visibility==View.VISIBLE }?.tile?.id ?: input.id
         clear.nextFocusDownId = if (channels.size >= 2) cards[1].tile.id else firstId
@@ -372,16 +377,16 @@ internal class BrowseScreen(
                 page > 0 -> previous.id
                 else -> settings.id
             }
-            tile.nextFocusRightId = if (i % 2 == 1) cards[i - 1].tile.id else fallback.id
-            tile.nextFocusLeftId = if (i % 2 == 0 && i + 1 < channels.size) cards[i + 1].tile.id else tile.id
+            tile.focusStart = if (i % 2 == 1) cards[i - 1].tile.id else fallback.id
+            tile.focusEnd = if (i % 2 == 0 && i + 1 < channels.size) cards[i + 1].tile.id else tile.id
         }
-        tabs.values.forEach { it.nextFocusLeftId = if (saved && empty) groupButton.id else if (empty) input.id else firstId }
+        tabs.values.forEach { it.focusEnd = if (saved && empty) groupButton.id else if (empty) input.id else firstId }
         groupButton.nextFocusDownId = if (empty) settings.id else firstId
         edit.nextFocusDownId = firstId
         switchPage.nextFocusDownId = countries.id
-        switchPage.nextFocusLeftId = firstId
-        libraryButton.nextFocusLeftId = firstId
-        countries.nextFocusRightId = fallback.id
+        switchPage.focusEnd = firstId
+        libraryButton.focusEnd = firstId
+        countries.focusStart = fallback.id
         countries.nextFocusUpId = if (empty) input.id else cards[(channels.lastIndex / 2) * 2].tile.id
         when {
             oldCard >= 0 && oldCard >= channels.size -> focusCard(channels.lastIndex)
@@ -488,11 +493,11 @@ internal class BrowseScreen(
             if (tile.visibility != View.VISIBLE) return
             val (count,success) = data[idOnCard] ?: (0 to 0L)
             number.text = (if (success > 0) "✓" else "") + number.text.toString().removePrefix("✓")
-            paths.text = "$count منبع".faDigits()
+            paths.text = (if (LiveLanguage.english) "Sources: $count" else "$count منبع").faDigits()
             paths.visibility = if (count > 1) View.VISIBLE else View.GONE
             val detail = listOfNotNull(paths.text.takeIf { count > 1 },
-                if (success > 0) "پخش موفق اخیر" else null).joinToString("، ")
-            if (detail.isNotEmpty()) tile.contentDescription = tile.contentDescription.toString()+"، "+detail
+                if (success > 0) liveText("پخش موفق اخیر", "Played recently") else null).joinToString(liveText("، ", ", "))
+            if (detail.isNotEmpty()) tile.contentDescription = tile.contentDescription.toString()+liveText("، ", ", ")+detail
         }
 
         fun display(rows: Map<String,List<Programme>>, now: Long) {
@@ -500,12 +505,12 @@ internal class BrowseScreen(
             val data = rows[idOnCard].orEmpty()
             val live = data.firstOrNull { now in it.start until it.end }
             val next = data.firstOrNull { it.start > now }
-            info.text = live?.let { "${(it.end-now+59999)/60000} دقیقه  ·  ${it.title}".faDigits() } ?: metadata
+            info.text = live?.let { (if (LiveLanguage.english) "${(it.end-now+59999)/60000} min  ·  ${it.title}" else "${(it.end-now+59999)/60000} دقیقه  ·  ${it.title}").faDigits() } ?: metadata
             upcoming.visibility = if (next == null) View.GONE else View.VISIBLE
-            upcoming.text = next?.let { "بعدی  ·  " + it.label(now).faDigits() }.orEmpty()
+            upcoming.text = next?.let { liveText("بعدی  ·  ", "Next  ·  ") + it.label(now).faDigits() }.orEmpty()
             progress.visibility = if (live == null) View.GONE else View.VISIBLE
             if (live != null) progress.progress = ((now-live.start)*1000/(live.end-live.start)).toInt()
-            tile.contentDescription = listOfNotNull(description,live?.title,next?.title).joinToString("، ")
+            tile.contentDescription = listOfNotNull(description,live?.title,next?.title).joinToString(liveText("، ", ", "))
         }
 
         fun bind(c: Channel, favorite: Boolean) {
@@ -513,18 +518,18 @@ internal class BrowseScreen(
             paths.visibility = View.GONE
             progress.visibility = View.GONE
             upcoming.visibility = View.GONE
-            title.text = c.fa.ifBlank { c.name }
+            title.text = c.displayName
             val lang = c.langs.substringBefore(',')
             val language = languageNames[lang] ?: lang.uppercase(Locale.ROOT)
             val country = when (c.country) {
-                "UK", "GB" -> "بریتانیا"
-                "US" -> "آمریکا"
-                "AE" -> "امارات"
+                "UK", "GB" -> liveText("بریتانیا", "United Kingdom")
+                "US" -> liveText("آمریکا", "United States")
+                "AE" -> liveText("امارات", "UAE")
                 else -> Locale("", c.country).getDisplayCountry(persian)
             }
             info.text = listOfNotNull(language, country, categories[c.cats.substringBefore(',')])
                 .filter { it.isNotBlank() }.joinToString("  ·  ")
-            if (c.id.startsWith("m3u:")) info.text = c.cats.ifBlank { "فهرست من" }
+            if (c.id.startsWith("m3u:")) info.text = c.cats.ifBlank { liveText("فهرست من", "My list") }
             val words = c.name.split(' ').filter { it.isNotBlank() }
             val initials = if (words.size > 1) words.take(3).joinToString("") { it.take(1) } else c.name.take(2)
             badge.text = when {
@@ -538,8 +543,8 @@ internal class BrowseScreen(
             if(seen.isNotEmpty()) info.text=seen
             metadata = info.text.toString()
             mark.visibility = if (favorite) View.VISIBLE else View.GONE
-            tile.contentDescription = listOfNotNull(title.text, info.text, if (favorite) "علاقه‌مندی" else null)
-                .joinToString("، ")
+            tile.contentDescription = listOfNotNull(title.text, info.text, if (favorite) liveText("علاقه‌مندی", "Favorite") else null)
+                .joinToString(liveText("، ", ", "))
             description = tile.contentDescription.toString()
         }
     }
@@ -558,16 +563,14 @@ internal class BrowseScreen(
         }
     }
 
-    private companion object {
-        val persian = Locale("fa")
-        val tints = intArrayOf(GREEN, 0xffffd39b.toInt(), 0xffc6bcff.toInt(), 0xfff0b6d6.toInt(),
-            0xffacdafe.toInt(), 0xffccdba5.toInt())
-        val languageNames = mapOf("fas" to "فارسی", "eng" to "انگلیسی", "ara" to "عربی",
-            "tur" to "ترکی", "spa" to "اسپانیایی", "hin" to "هندی", "rus" to "روسی",
-            "fra" to "فرانسوی", "ita" to "ایتالیایی", "por" to "پرتغالی", "deu" to "آلمانی",
-            "zho" to "چینی", "kur" to "کردی", "aze" to "آذری", "urd" to "اردو")
-        val categories = mapOf("news" to "خبری", "sports" to "ورزشی", "movies" to "فیلم",
-            "kids" to "کودک", "music" to "موسیقی", "general" to "عمومی",
-            "entertainment" to "سرگرمی", "culture" to "فرهنگی", "documentary" to "مستند")
-    }
+    private val persian get() = LiveLanguage.locale
+    private val tints = intArrayOf(GREEN, 0xffffd39b.toInt(), 0xffc6bcff.toInt(), 0xfff0b6d6.toInt(),
+        0xffacdafe.toInt(), 0xffccdba5.toInt())
+    private val languageNames = mapOf("fas" to liveText("فارسی", "Persian"), "eng" to liveText("انگلیسی", "English"), "ara" to liveText("عربی", "Arabic"),
+        "tur" to liveText("ترکی", "Turkish"), "spa" to liveText("اسپانیایی", "Spanish"), "hin" to liveText("هندی", "Hindi"), "rus" to liveText("روسی", "Russian"),
+        "fra" to liveText("فرانسوی", "French"), "ita" to liveText("ایتالیایی", "Italian"), "por" to liveText("پرتغالی", "Portuguese"), "deu" to liveText("آلمانی", "German"),
+        "zho" to liveText("چینی", "Chinese"), "kur" to liveText("کردی", "Kurdish"), "aze" to liveText("آذری", "Azerbaijani"), "urd" to liveText("اردو", "Urdu"))
+    private val categories = mapOf("news" to liveText("خبری", "News"), "sports" to liveText("ورزشی", "Sports"), "movies" to liveText("فیلم", "Movies"),
+        "kids" to liveText("کودک", "Kids"), "music" to liveText("موسیقی", "Music"), "general" to liveText("عمومی", "General"),
+        "entertainment" to liveText("سرگرمی", "Entertainment"), "culture" to liveText("فرهنگی", "Culture"), "documentary" to liveText("مستند", "Documentary"))
 }

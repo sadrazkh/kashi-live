@@ -3,9 +3,11 @@ package ir.kashi.live
 import java.time.Instant
 import java.time.ZoneId
 
-internal enum class GuideMode(val label:String) {
-    ALL("همه"), NOW("در حال پخش"), TODAY("امروز"), TONIGHT("امشب"), TOMORROW("فردا"), FILMS("شروع فیلم‌ها"),
-    SPORTS("مسابقات امروز"), LIVE_SPORTS("ورزش اکنون"), SAVED("بعدیِ علاقه‌ها"), SPORT_NEXT("ورزش فردا");
+internal enum class GuideMode(private val faLabel: String, private val enLabel: String) {
+    ALL("همه", "All"), NOW("در حال پخش", "On now"), TODAY("امروز", "Today"), TONIGHT("امشب", "Tonight"), TOMORROW("فردا", "Tomorrow"), FILMS("شروع فیلم‌ها", "Movies starting"),
+    SPORTS("مسابقات امروز", "Sports today"), LIVE_SPORTS("ورزش اکنون", "Live sports"), SAVED("بعدیِ علاقه‌ها", "Favorites next"), SPORT_NEXT("ورزش فردا", "Sports tomorrow");
+
+    val label get() = liveText(faLabel, enLabel)
 
     fun until(now:Long,zone:ZoneId=ZoneId.systemDefault()):Long = when (this) {
         NOW, LIVE_SPORTS -> now+1

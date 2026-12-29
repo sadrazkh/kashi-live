@@ -1,5 +1,9 @@
 # Kashi Live delivery plan
 
+## Version 0.18.0 delivery and acceptance
+
+Keep Live scoped to the standalone repository. Exercise Persian and English navigation, persisted choices, phone text input and a switch back to Persian. Test temporary and saved recordings separately. Check every exported part and the originals after failure. Track automatic schedules independently of previously published or manually reviewed listings. The coverage target is 81 distinct Persian services per 24-hour horizon, maintained over 42 four-hour windows. Keep the signed build below 2,000,000 bytes and compile against Media3 1.4.1 in isolation. See [verification](VERIFICATION.md) for remaining hardware and coverage work.
+
 ## Version 0.12.0 delivery and acceptance
 
 Keep the Android preview below 2 MB with no additional runtime dependencies. Confirm per-station track recovery, local caption timing across picker cancellation and channel changes, bounded search history and independent GEM playlist monitoring. Check compatibility against Media3 1.4.1 separately. Report fresh XMLTV coverage at one instant. Accept only identified, public second sources that pass live checks. Document missing data and device tests in [verification](VERIFICATION.md).

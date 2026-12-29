@@ -92,26 +92,26 @@ internal class RecordBook(private val app:Context) {
     }.getOrDefault(false)
 
     fun add(item:Capture,url:String?=null,now:Long=System.currentTimeMillis()):String = synchronized(lock) {
-        if (item.until <= now || item.until-item.from !in 1..6*HOUR_MS) return "مدت ضبط باید حداکثر شش ساعت باشد"
+        if (item.until <= now || item.until-item.from !in 1..6*HOUR_MS) return liveText("مدت ضبط باید حداکثر شش ساعت باشد", "Recordings can last up to six hours")
         val entries = all()
-        if (entries.size >= 256) return "فهرست پر است. یک مورد قدیمی را حذف کنید"
+        if (entries.size >= 256) return liveText("فهرست پر است. یک مورد قدیمی را حذف کنید", "List full. Remove an old item")
         if (entries.any { it.state in listOf(Capture.WAITING,Capture.ACTIVE) &&
-                item.from < it.until && item.until > it.from }) return "این زمان با ضبط دیگری تداخل دارد"
+                item.from < it.until && item.until > it.from }) return liveText("این زمان با ضبط دیگری تداخل دارد", "Another recording overlaps")
         put(item)
         val immediate = item.from <= now
         if (!(if (immediate) start(item,url) else arm(item))) {
             forget(item)
-            return "اندروید شروع ضبط را نپذیرفت"
+            return liveText("اندروید شروع ضبط را نپذیرفت", "Android blocked recording")
         }
-        if (immediate) "درخواست ضبط ارسال شد" else if (exact()) "ضبط زمان‌بندی شد"
-        else "زمان‌بندی تقریبی است. در ضبط‌های من دسترسی زمان دقیق را فعال کنید"
+        if (immediate) liveText("درخواست ضبط ارسال شد", "Recording requested") else if (exact()) liveText("ضبط زمان‌بندی شد", "Recording scheduled")
+        else liveText("زمان‌بندی تقریبی است. در ضبط‌های من دسترسی زمان دقیق را فعال کنید", "Approximate start. Enable exact timing in My recordings")
     }
 
     fun finish(job:Capture) = synchronized(lock) {
         put(job)
         job.next(System.currentTimeMillis())?.let {
             val result = add(it)
-            if (get(it.id)==null) put(job.copy(note=job.note+" · تکرار ثبت نشد، "+result))
+            if (get(it.id)==null) put(job.copy(note=job.note+liveText(" · تکرار ثبت نشد، ", " · Repeat not scheduled, ")+result))
         }
         Unit
     }
@@ -121,9 +121,9 @@ internal class RecordBook(private val app:Context) {
         val now = System.currentTimeMillis()
         for (job in all()) when {
             job.state==Capture.ACTIVE && job.id != RecordService.running ->
-                finish(job.copy(state=Capture.PARTIAL,ended=now,note="ضبط متوقف شد"))
+                finish(job.copy(state=Capture.PARTIAL,ended=now,note=liveText("ضبط متوقف شد", "Recording stopped")))
             job.state==Capture.WAITING && job.until <= now ->
-                finish(job.copy(state=Capture.PARTIAL,note="زمان ضبط گذشت"))
+                finish(job.copy(state=Capture.PARTIAL,note=liveText("زمان ضبط گذشت", "Recording window passed")))
             job.state==Capture.WAITING && job.from > now -> arm(job)
             resume && job.state==Capture.WAITING && job.from < now-60000 && job.id != RecordService.running -> start(job)
         }
@@ -137,6 +137,7 @@ internal class RecordBook(private val app:Context) {
 
 class RecordAlarm:BroadcastReceiver() {
     override fun onReceive(context:Context, intent:Intent) {
+        LiveLanguage.load(context)
         val book = RecordBook(context)
         if (intent.action != RecordBook.FIRE) {
             // Boot may only restore future alarms. It cannot start a transfer.
@@ -146,6 +147,6 @@ class RecordAlarm:BroadcastReceiver() {
         val job = book.get(intent.data?.lastPathSegment ?: return) ?: return
         if (job.state != Capture.WAITING) return
         if (job.until<=System.currentTimeMillis() || !book.start(job))
-            book.finish(job.copy(state=Capture.PARTIAL,note="شروع خودکار ممکن نشد"))
+            book.finish(job.copy(state=Capture.PARTIAL,note=liveText("شروع خودکار ممکن نشد", "Automatic start failed")))
     }
 }

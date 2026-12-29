@@ -3,10 +3,12 @@ package ir.kashi.live
 import android.app.ActivityManager
 import android.content.Context
 
-internal enum class DeviceProfile(val bufferMiB:Int, val logoKiB:Int, val logoEdge:Int, val guideHours:Int, val label:String) {
-    LOW(4,512,72,24,"اقتصادی"),
-    NORMAL(8,1024,96,48,"معمولی"),
-    HIGH(12,2048,128,72,"قدرتمند");
+internal enum class DeviceProfile(val bufferMiB:Int, val logoKiB:Int, val logoEdge:Int, val guideHours:Int, private val faLabel: String, private val enLabel: String) {
+    LOW(4,512,72,24,"اقتصادی", "Low"),
+    NORMAL(8,1024,96,48,"معمولی", "Normal"),
+    HIGH(12,2048,128,72,"قدرتمند", "High");
+
+    val label get() = liveText(faLabel, enLabel)
 
     companion object {
         @Volatile private var cached: DeviceProfile? = null

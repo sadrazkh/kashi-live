@@ -126,6 +126,19 @@ class MainActivity : Activity() {
     private var captionTarget:PlayerScreen?=null
     private var captionResult:LocalCaptions?=null
     private var captionReady=false
+    // Reuse the existing source restoration path for both file pickers.
+    internal fun selectRecordStorage() {
+        val target=player
+        if (target!=null && !target.preparePicker()) return
+        captionTarget=target
+        runCatching {
+            startActivityForResult(Intent(this,RecordingsActivity::class.java).putExtra("storage",true),86)
+        }.onFailure {
+            deliverCaption(null)
+            note(liveText("انتخاب‌گر فایل در دسترس نیست", "File picker unavailable"))
+        }
+    }
+
     private fun selectCaption(target:PlayerScreen) {
         captionTarget=target
         for (action in listOf(Intent.ACTION_OPEN_DOCUMENT,Intent.ACTION_GET_CONTENT)) {
@@ -134,7 +147,7 @@ class MainActivity : Activity() {
                 return
             } catch (_:RuntimeException) { }
         }
-        note("انتخاب‌گر فایل در دسترس نیست")
+        note(liveText("انتخاب‌گر فایل در دسترس نیست", "File picker unavailable"))
         deliverCaption(null)
     }
     private fun deliverCaption(file:LocalCaptions?) {
@@ -160,6 +173,10 @@ class MainActivity : Activity() {
     private var ready = false
     internal var prepareScreen: (PlayerScreen) -> Unit = {}
 
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(LiveLanguage.localized(base))
+    }
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         ui = TvUi(this)
@@ -167,7 +184,7 @@ class MainActivity : Activity() {
         logos = LogoLoader(applicationContext).apply { enabled = library.logos }
         root = FrameLayout(this).apply {
             setBackgroundColor(BG)
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            layoutDirection = LiveLanguage.direction
         }
         home = BrowseScreen(ui, onQuery = {
             if (ready) request(0, debounce = true)
@@ -337,8 +354,8 @@ class MainActivity : Activity() {
                         (panel as? TimelinePanel)?.reload()
                     }
                     if (force && panel is TimelinePanel && started) {
-                        val note = if (result > 0) "$result برنامه دریافت شد".faDigits()
-                            else "جدول تازه دریافت نشد. اطلاعات قبلی حفظ شد."
+                        val note = if (result > 0) (if (LiveLanguage.english) "Listings received: $result" else "$result برنامه دریافت شد").faDigits()
+                            else liveText("جدول تازه دریافت نشد. اطلاعات قبلی حفظ شد.", "No new guide. Previous data kept.")
                         Toast.makeText(this,note,Toast.LENGTH_SHORT).show()
                     }
                 }
@@ -515,9 +532,23 @@ class MainActivity : Activity() {
     }
 
     // Worker-owned snapshot keeps programme changes from retargeting a highlighted card.
+    private var availability: Pair<String,List<String>>? = null
     private var liveHits: List<Channel>? = null
     private var liveKey: Pair<String,String>? = null
     private fun rows(db: Catalog, query: String, scope: String, ids: List<String>?, offset: Int, replay: Boolean = false): List<Channel> {
+        if (scope=="guide24" || scope=="sampled") {
+            // Freeze ordering while paging and when starting a selected result.
+            if (availability?.first!=scope || (!replay && offset==0)) {
+                val now=System.currentTimeMillis()
+                val keys=if (scope=="guide24") guide.stations(now,now+24*HOUR_MS)
+                else RecordProbe.tested(applicationContext,now) { id ->
+                    if(id.startsWith("m3u:")) playlist.sources(id)
+                    else db.sources(id).let { playlist.alternatives(id,links?.sources(id,it) ?: it) }
+                }
+                availability=scope to keys.distinct()
+            }
+            return rows(db,query,"",availability!!.second,offset,replay)
+        }
         if (query.isNotBlank()) TrackQuery.parse(query)?.let { filter ->
             val matches=filter.ids(applicationContext,ids)
             val result=matches.chunked(96).asSequence().flatMap { chunk ->
@@ -639,12 +670,12 @@ class MainActivity : Activity() {
                         pageRows = emptyList()
                         keyboard?.suggest(emptyList())
                         if (player != null) leavePlayer()
-                        home.showError("فهرست باز نشد. فضای خالی دستگاه را بررسی کنید و دوباره تلاش کنید.")
+                        home.showError(liveText("فهرست باز نشد. فضای خالی دستگاه را بررسی کنید و دوباره تلاش کنید.", "Could not open channels. Check available space and try again."))
                         return@post
                     }
                     if (play != null && play !in batch.rows.take(PAGE).indices) {
                         if (player == null) leavePlayer()
-                        Toast.makeText(this,"این شماره در فهرست نیست",Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this,liveText("این شماره در فهرست نیست", "Channel number not found"),Toast.LENGTH_SHORT).show()
                         return@post
                     }
                     if (play != null && player != null && page*PAGE+selected != targetPage*PAGE+play)
@@ -714,7 +745,7 @@ class MainActivity : Activity() {
             next in pageRows.indices -> request(page, play = next)
             next < 0 && page > 0 -> request(page - 1, play = PAGE - 1)
             next >= pageRows.size && more -> request(page + 1, play = 0)
-            else -> Toast.makeText(this, "به انتهای فهرست رسیدید", Toast.LENGTH_SHORT).show()
+            else -> Toast.makeText(this, liveText("به انتهای فهرست رسیدید", "End of list"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -752,7 +783,7 @@ class MainActivity : Activity() {
             it.jump = { number -> jumpTo(number-1) }
             it.recall = {
                 previousIndex?.let(::jumpTo)
-                    ?: Toast.makeText(this,"هنوز شبکه‌ای عوض نشده",Toast.LENGTH_SHORT).show()
+                    ?: Toast.makeText(this,liveText("هنوز شبکه‌ای عوض نشده", "No previous channel"),Toast.LENGTH_SHORT).show()
             }
             it.schedule = ::openSchedule
             it.browseWhilePlaying = ::openQuickList
@@ -854,7 +885,7 @@ class MainActivity : Activity() {
         if(importing!=null) return
         val stop=AtomicBoolean()
         importing=stop
-        updateImports("در حال بررسی فهرست آنلاین…")
+        updateImports(liveText("در حال بررسی فهرست آنلاین…", "Checking online list…"))
         kotlin.concurrent.thread(name="online-playlist",isDaemon=true) {
             val result=runCatching { OnlineList.refresh(applicationContext,address,stop::get) }
             main.post {
@@ -863,9 +894,9 @@ class MainActivity : Activity() {
                 if(files!==screen) return@post
                 if(result.isSuccess && address.isEmpty()) screen.address.text.clear()
                 updateImports(when {
-                    result.isFailure -> "دریافت انجام نشد. نشانی و اتصال را بررسی کنید. فهرست قبلی حفظ شد."
-                    address.isEmpty() -> "اتصال فهرست آنلاین قطع شد."
-                    else -> ("فهرست ذخیره شد. "+result.getOrThrow()+" شبکهٔ آنلاین در فهرست من").faDigits()
+                    result.isFailure -> liveText("دریافت انجام نشد. نشانی و اتصال را بررسی کنید. فهرست قبلی حفظ شد.", "Download failed. Check the URL and connection. Previous list kept.")
+                    address.isEmpty() -> liveText("اتصال فهرست آنلاین قطع شد.", "Online list disconnected.")
+                    else -> (liveText("فهرست ذخیره شد. ", "List saved. ")+result.getOrThrow()+liveText(" شبکهٔ آنلاین در فهرست من", " online channels in My list")).faDigits()
                 })
             }
         }
@@ -904,14 +935,14 @@ class MainActivity : Activity() {
                 return
             } catch (_: RuntimeException) { /* Try the alternate system picker. */ }
         }
-        updateImports("روی این دستگاه برنامه‌ای برای انتخاب فایل پیدا نشد.")
+        updateImports(liveText("روی این دستگاه برنامه‌ای برای انتخاب فایل پیدا نشد.", "No file picker on this device."))
     }
 
     private fun importFile(kind: FileKind, uri: android.net.Uri?) {
         if (importing != null || files == null) return
         val stop = AtomicBoolean(false)
         importing = stop
-        updateImports("در حال بررسی…")
+        updateImports(liveText("در حال بررسی…", "Checking…"))
         val resolver = applicationContext.contentResolver
         kotlin.concurrent.thread(name = "file-import", isDaemon = true) {
             val result = runCatching {
@@ -936,14 +967,14 @@ class MainActivity : Activity() {
                 if(result.isSuccess && (kind==FileKind.REPLACE_PLAYLIST || kind==FileKind.PLAYLIST && uri==null))
                     files?.address?.text?.clear()
                 val note = when {
-                    result.isSuccess && uri == null -> "داده‌های ${kind.title} حذف شد."
-                    result.isSuccess && kind == FileKind.GUIDE -> "${result.getOrThrow()} برنامه ذخیره شد."
-                    result.getOrNull() == 0 -> "همهٔ لینک‌های معتبر از قبل در «فهرست من» بودند."
-                    result.isSuccess -> "${result.getOrThrow()} شبکه به «فهرست من» وارد شد."
-                    stop.get() -> "لغو شد. داده‌های قبلی حفظ شد."
-                    result.exceptionOrNull() is TooManyChannels -> "سقف هر فایل و فهرست من ۱۰٬۰۰۰ شبکه است. فهرست قبلی حفظ شد."
-                    kind == FileKind.GUIDE -> "جدول معتبر و به‌روز پیدا نشد. تاریخ و شناسهٔ شبکه‌ها را بررسی کنید."
-                    else -> "فهرست خوانده نشد. قالب M3U و لینک‌های HTTPS را بررسی کنید."
+                    result.isSuccess && uri == null -> (if (LiveLanguage.english) "Removed ${kind.title} data." else "داده‌های ${kind.title} حذف شد.")
+                    result.isSuccess && kind == FileKind.GUIDE -> (if (LiveLanguage.english) "Listings saved: ${result.getOrThrow()}" else "${result.getOrThrow()} برنامه ذخیره شد.")
+                    result.getOrNull() == 0 -> liveText("همهٔ لینک‌های معتبر از قبل در «فهرست من» بودند.", "All valid links are already in My list.")
+                    result.isSuccess -> (if (LiveLanguage.english) "Channels added to My list: ${result.getOrThrow()}" else "${result.getOrThrow()} شبکه به «فهرست من» وارد شد.")
+                    stop.get() -> liveText("لغو شد. داده‌های قبلی حفظ شد.", "Canceled. Previous data kept.")
+                    result.exceptionOrNull() is TooManyChannels -> liveText("سقف هر فایل و فهرست من ۱۰٬۰۰۰ شبکه است. فهرست قبلی حفظ شد.", "Limit of 10,000 channels per file and in My list. Previous list kept.")
+                    kind == FileKind.GUIDE -> liveText("جدول معتبر و به‌روز پیدا نشد. تاریخ و شناسهٔ شبکه‌ها را بررسی کنید.", "No current guide found. Check dates and channel IDs.")
+                    else -> liveText("فهرست خوانده نشد. قالب M3U و لینک‌های HTTPS را بررسی کنید.", "Could not read playlist. Check M3U format and HTTPS links.")
                 }
                 updateImports(note.faDigits())
             }
@@ -1025,7 +1056,7 @@ class MainActivity : Activity() {
 
     private fun openCountries() {
         if (countryCodes.isEmpty()) {
-            Toast.makeText(this,"فهرست هنوز آماده نیست",Toast.LENGTH_SHORT).show()
+            Toast.makeText(this,liveText("فهرست هنوز آماده نیست", "List not ready"),Toast.LENGTH_SHORT).show()
             return
         }
         openPanel(CountryPanel(ui, countryCodes, filter.removePrefix("country:"), { code ->
@@ -1039,8 +1070,8 @@ class MainActivity : Activity() {
     }
 
     private fun openSettings() {
-        fun ms(t: Long?) = t?.let { "$it میلی‌ثانیه" } ?: "—"
-        val stats = "آخرین جست‌وجو  ${ms(searchMs)}     ·     اولین تصویر  ${ms(firstFrameMs)}     ·     $starts پخش موفق"
+        fun ms(t: Long?) = t?.let { (if (LiveLanguage.english) "$it ms" else "$it میلی‌ثانیه") } ?: "—"
+        val stats = (if (LiveLanguage.english) "Last search  ${ms(searchMs)}     ·     First frame  ${ms(firstFrameMs)}     ·     Successful starts  $starts" else "آخرین جست‌وجو  ${ms(searchMs)}     ·     اولین تصویر  ${ms(firstFrameMs)}     ·     $starts پخش موفق")
         val next = SettingsPanel(ui, library, stats.faDigits(), ::refresh, ::closePanel, ::showImports)
         next.showState(updating != null, lastUpdate)
         openPanel(next)
@@ -1056,7 +1087,7 @@ class MainActivity : Activity() {
                         Guide(app).coverage(catalog,active,System.currentTimeMillis())
                     }
                 }
-            }.getOrDefault("خواندن وضعیت شبکه‌ها ممکن نشد")
+            }.getOrDefault(liveText("خواندن وضعیت شبکه‌ها ممکن نشد", "Channel status unavailable"))
             main.post { if (!isDestroyed && panel === settings) settings.showCoverage(summary) }
         }
     }
@@ -1065,7 +1096,7 @@ class MainActivity : Activity() {
         val settings = panel as? SettingsPanel ?: return
         updating?.let {
             it.set(true)
-            settings.showState(true,lastUpdate,"در حال لغو…")
+            settings.showState(true,lastUpdate,liveText("در حال لغو…", "Canceling…"))
             return
         }
         sync?.set(true)
@@ -1108,15 +1139,15 @@ class MainActivity : Activity() {
                             adoptMirror()
                         }
                         val message = when {
-                            result.isSuccess && reset -> "نسخهٔ اولیه بازگردانده شد"
-                            backup?.getOrNull() == true && (result.isFailure || satellite?.isFailure == true) -> "پشتیبان‌ها به‌روز شدند. بررسی سایر لینک‌ها کامل نشد."
-                            backup?.isFailure == true && result.isSuccess -> "بررسی پشتیبان‌ها کامل نشد. لینک‌های قبلی حفظ شدند."
-                            satellite?.getOrNull() == true && result.isFailure -> "فهرست تکمیلی به‌روز شد. بررسی سایر لینک‌ها کامل نشد."
-                            satellite?.isFailure == true && result.isSuccess -> "لینک‌ها بررسی شدند. دریافت فهرست تکمیلی کامل نشد."
-                            satellite?.getOrNull() == true -> "فهرست تکمیلی به‌روز شد و لینک‌ها بررسی شدند."
-                            result.isSuccess -> "بررسی انجام شد. ${result.getOrNull()} شبکه با نسخهٔ اولیه تفاوت دارد.".faDigits()
-                            stop.get() -> "لغو شد. فهرست قبلی حفظ شد."
-                            else -> "دریافت کامل نشد. فهرست قبلی حفظ شد."
+                            result.isSuccess && reset -> liveText("نسخهٔ اولیه بازگردانده شد", "Original list restored")
+                            backup?.getOrNull() == true && (result.isFailure || satellite?.isFailure == true) -> liveText("پشتیبان‌ها به‌روز شدند. بررسی سایر لینک‌ها کامل نشد.", "Backups updated. Other checks incomplete.")
+                            backup?.isFailure == true && result.isSuccess -> liveText("بررسی پشتیبان‌ها کامل نشد. لینک‌های قبلی حفظ شدند.", "Backup checks incomplete. Previous links kept.")
+                            satellite?.getOrNull() == true && result.isFailure -> liveText("فهرست تکمیلی به‌روز شد. بررسی سایر لینک‌ها کامل نشد.", "Extra channels updated. Other checks incomplete.")
+                            satellite?.isFailure == true && result.isSuccess -> liveText("لینک‌ها بررسی شدند. دریافت فهرست تکمیلی کامل نشد.", "Links checked. Extra channel update incomplete.")
+                            satellite?.getOrNull() == true -> liveText("فهرست تکمیلی به‌روز شد و لینک‌ها بررسی شدند.", "Extra channels updated and links checked.")
+                            result.isSuccess -> (if (LiveLanguage.english) "Checked. Changes from original list: ${result.getOrNull()}" else "بررسی انجام شد. ${result.getOrNull()} شبکه با نسخهٔ اولیه تفاوت دارد.").faDigits()
+                            stop.get() -> liveText("لغو شد. فهرست قبلی حفظ شد.", "Canceled. Previous list kept.")
+                            else -> liveText("دریافت کامل نشد. فهرست قبلی حفظ شد.", "Download incomplete. Previous list kept.")
                         }
                         (panel as? SettingsPanel)?.let { it.showState(false,time,message); loadCoverage(it) }
                     }
@@ -1127,8 +1158,8 @@ class MainActivity : Activity() {
 
     private fun speechIntent() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
         .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-        .putExtra(RecognizerIntent.EXTRA_LANGUAGE,"fa-IR")
-        .putExtra(RecognizerIntent.EXTRA_PROMPT,"نام شبکه را بگویید")
+        .putExtra(RecognizerIntent.EXTRA_LANGUAGE,if (LiveLanguage.english) "en-US" else "fa-IR")
+        .putExtra(RecognizerIntent.EXTRA_PROMPT,liveText("نام شبکه را بگویید", "Say a channel name"))
         .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,1)
 
     @Suppress("DEPRECATION")
@@ -1137,7 +1168,7 @@ class MainActivity : Activity() {
         try {
             startActivityForResult(speechIntent(),72)
         } catch (_: RuntimeException) {
-            Toast.makeText(this,"ورودی گفتاری در دسترس نیست",Toast.LENGTH_SHORT).show()
+            Toast.makeText(this,liveText("ورودی گفتاری در دسترس نیست", "Voice input unavailable"),Toast.LENGTH_SHORT).show()
             home.input.requestFocus()
         }
     }
@@ -1145,6 +1176,7 @@ class MainActivity : Activity() {
     @Deprecated("Standard activity result callback on TV")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode,resultCode,data)
+        if(requestCode==86) { deliverCaption(null); return }
         if(requestCode==73) {
             val target=captionTarget ?: return
             val uri=data?.data
@@ -1154,7 +1186,7 @@ class MainActivity : Activity() {
                 val file=runCatching { resolver.openInputStream(uri)?.use { LocalCaptions.parse(it) } }.getOrNull()
                 main.post {
                     if(!isDestroyed && captionTarget===target) {
-                        if(file==null) note("فایل خوانا نیست. زیرنویس UTF-8 با فرمت SRT یا VTT انتخاب کنید.")
+                        if(file==null) note(liveText("فایل خوانا نیست. زیرنویس UTF-8 با فرمت SRT یا VTT انتخاب کنید.", "Unreadable file. Choose UTF-8 SRT or VTT subtitles."))
                         deliverCaption(file)
                     }
                 }
@@ -1263,8 +1295,15 @@ class MainActivity : Activity() {
         }
     }
 
+    private val recordingIndicator: (Boolean) -> Unit = { active ->
+        home.recording(active)
+        player?.recording(active)
+    }
+
     override fun onStart() {
         super.onStart()
+        RecordService.observers.add(recordingIndicator)
+        recordingIndicator(RecordService.running != null)
         started = true
         if(captionReady) deliverCaption(captionResult)
         worker.execute { RecordBook(applicationContext).restore() }
@@ -1273,6 +1312,7 @@ class MainActivity : Activity() {
     }
 
     override fun onStop() {
+        RecordService.observers.remove(recordingIndicator)
         requestedCard = null
         started = false
         main.removeCallbacks(tick)

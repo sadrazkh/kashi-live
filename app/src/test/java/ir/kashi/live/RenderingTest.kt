@@ -39,6 +39,39 @@ class RenderingTest {
         }
     }
 
+    @Test fun renderLiveLanguages() {
+        val app=org.robolectric.RuntimeEnvironment.getApplication()
+        val prefs=app.getSharedPreferences("kashi-live-ui",0)
+        for (lang in listOf("en","fa")) {
+            prefs.edit().putString("language",lang).apply()
+            LiveLanguage.load(app)
+            val controller=Robolectric.buildActivity(Activity::class.java).setup()
+            try {
+                val activity=controller.get()
+                val ui=TvUi(activity)
+                val browse=BrowseScreen(ui,{},{},{},{},{})
+                activity.setContentView(browse.view)
+                Catalog(activity).use {
+                    browse.render(it.search("", "", 8),"",0,true,it.count(),emptySet())
+                    browse.input.requestFocus()
+                    render(browse.view,"home-$lang")
+                }
+                val groups=SportsPanel(ui,{_,_->},{_,_->},{})
+                activity.setContentView(groups.view)
+                groups.focus()
+                render(groups.view,"groups-$lang")
+                val settings=SettingsPanel(ui,Library(activity),"",{}, {})
+                activity.setContentView(settings.view)
+                settings.focus()
+                render(settings.view,"settings-$lang")
+            } finally {
+                controller.pause().stop().destroy()
+                prefs.edit().clear().apply()
+                LiveLanguage.load(app)
+            }
+        }
+    }
+
     @Test fun renderTvViews() {
         val controller = Robolectric.buildActivity(Activity::class.java).setup()
         val activity = controller.get()

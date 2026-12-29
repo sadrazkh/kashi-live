@@ -6,6 +6,21 @@ import satellite16 as sat
 
 
 class SatelliteTest(unittest.TestCase):
+    def test_fight_requires_full_album_and_matching_date(self):
+        now = datetime(2026,12,28,6,tzinfo=sat.TEHRAN)
+        url = "https://cdn1.telesco.pe/file/"+"a"*40+".jpg"
+        page = 'data-post="EPGnews/77"> #جدول_پخش شبکه پرشیانا فایت دوشنبه 7 دی 1405'
+        for i in range(77,80):
+            page += f"""<a class="tgme_widget_message_photo_wrap" href="https://t.me/EPGnews/{i}"
+                        style="background-image:url('{url}')"></a>"""
+        page += '<time datetime="2026-12-27T20:34:00+00:00">'
+        self.assertEqual(list(sat.posts(page,now.timestamp())),[("PersianaFight.fr",now.date(),78,url)])
+        for marker in ("1405","7 دی","/79","پرشیانا فایت"):
+            self.assertFalse(list(sat.posts(page.replace(marker,""),now.timestamp())))
+        image = Mock(size=(640,800))
+        with patch.object(sat,"ocr",side_effect=["December 28","SPORT"]):
+            self.assertFalse(list(sat.events("PersianaFight.fr",now.date(),image,None,None,0)))
+
     def test_date_and_identity(self):
         now = int(datetime(2026,12,29,1,tzinfo=sat.TEHRAN).timestamp())
         url = "https://cdn1.telesco.pe/file/"+"a"*40+".jpg"

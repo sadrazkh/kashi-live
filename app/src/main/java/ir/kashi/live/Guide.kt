@@ -26,9 +26,9 @@ internal data class Programme(val title: String, val start: Long, val end: Long)
         val local = Instant.ofEpochMilli(start).atZone(zone)
         val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
         val prefix = when {
-            now in start until end -> "اکنون"
-            today == local.toLocalDate() -> "امروز"
-            today.plusDays(1) == local.toLocalDate() -> "فردا"
+            now in start until end -> liveText("اکنون", "Now")
+            today == local.toLocalDate() -> liveText("امروز", "Today")
+            today.plusDays(1) == local.toLocalDate() -> liveText("فردا", "Tomorrow")
             else -> local.format(day)
         }
         return "$prefix ${local.format(time)}  ·  $title"
@@ -36,7 +36,7 @@ internal data class Programme(val title: String, val start: Long, val end: Long)
 
     private companion object {
         val time = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
-        val day = DateTimeFormatter.ofPattern("EEEE", Locale("fa"))
+        val day get() = DateTimeFormatter.ofPattern("EEEE", LiveLanguage.locale)
     }
 }
 
@@ -168,16 +168,16 @@ internal class Guide(context: Context, private val region: String? = null) {
             links.sources(c.id,catalog.sources(c.id))
                 .groupBy { it.lang to it.feed }.values.any { group -> group.distinctBy { it.url }.size > 1 }
         }
-        return "فارسی " + ids.size + "   ·   دارای جدول " + fresh.size + "   ·   اکنون " + live.size +
-            "   ·   اکنون و بعدی " + live.count { it in next } + "   ·   منقضی " + expired.size +
-            "   ·   پشتیبان عمومی " + backups
+        return liveText("فارسی ", "Persian ") + ids.size + liveText("   ·   دارای جدول ", "   ·   With guide ") + fresh.size + liveText("   ·   اکنون ", "   ·   Now ") + live.size +
+            liveText("   ·   اکنون و بعدی ", "   ·   Now & next ") + live.count { it in next } + liveText("   ·   منقضی ", "   ·   Expired ") + expired.size +
+            liveText("   ·   پشتیبان عمومی ", "   ·   Backups ") + backups
     }
 
-    fun stations(now:Long):List<String> {
+    fun stations(now:Long, until:Long=Long.MAX_VALUE):List<String> {
         val found = linkedMapOf<String,Long>()
         readAll { db ->
-            db.rawQuery("SELECT id,min(start) FROM guide WHERE stop>? GROUP BY id ORDER BY 2,id LIMIT 2048",
-                arrayOf(now.toString())).use { rows ->
+            db.rawQuery("SELECT id,min(start) FROM guide WHERE stop>? AND start<? GROUP BY id ORDER BY 2,id LIMIT 2048",
+                arrayOf(now.toString(),until.toString())).use { rows ->
                 while (rows.moveToNext()) {
                     val id = rows.getString(0)
                     found[id] = minOf(found[id] ?: Long.MAX_VALUE,rows.getLong(1))
@@ -513,7 +513,8 @@ private fun readGuide(
     var start = 0L
     var end = 0L
     var title = ""
-    var persian = false
+    val preferred = LiveLanguage.locale.language
+    var preferredTitle = false
     val text = StringBuilder()
     fun attr(name: String) = parser.getAttributeValue(null, name)
     fun channelKey(name: String) = attr(name)?.trim()?.takeIf { it.length in 1..160 }.orEmpty()
@@ -552,7 +553,7 @@ private fun readGuide(
                     }
                     3 -> {
                         text.setLength(0)
-                        persian = attr("lang")?.substringBefore('-')?.lowercase(Locale.ROOT) == "fa"
+                        preferredTitle = attr("lang")?.substringBefore('-')?.lowercase(Locale.ROOT) == preferred
                     }
                 }
             }
@@ -566,12 +567,12 @@ private fun readGuide(
                 3 -> when (parser.name) {
                     "display-name" -> if (key.isNotEmpty()) channels.alias(key, text.toString())
                     "title","sub-title" -> if (id != null && text.isNotBlank() &&
-                        (if (channels.broadcastNames) parser.name == "sub-title" else parser.name == "title" && (title.isEmpty() || persian))) {
+                        (if (channels.broadcastNames) parser.name == "sub-title" else parser.name == "title" && (title.isEmpty() || preferredTitle))) {
                         for (i in text.indices) {
                             val c = text[i]
                             if (c.isISOControl() || c in '\u202a'..'\u202e' || c in '\u2066'..'\u2069') text[i] = ' '
                         }
-                        title = text.toString().trim()
+                        title = text.toString().trim().ifBlank { title }
                     }
                 }
                 2 -> if (id != null && title.isNotBlank()) save(id, start, end, title)

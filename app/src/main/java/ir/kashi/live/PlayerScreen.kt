@@ -59,13 +59,13 @@ internal class PlayerScreen(
 
     val view = FrameLayout(ui.activity).apply {
         setBackgroundColor(Color.BLACK)
-        layoutDirection = View.LAYOUT_DIRECTION_RTL
+        layoutDirection = LiveLanguage.direction
     }
     private val surface = SurfaceView(ui.activity).apply {
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
     private val picture = View(ui.activity).apply {
-        contentDescription = "نمایش کنترل پخش"
+        contentDescription = liveText("نمایش کنترل پخش", "Show controls")
         isFocusable = true
         isFocusableInTouchMode = true
         setOnClickListener { if (checking) endChecks(false) else if (panel.isShown) hidePanel() else openPanel() }
@@ -101,7 +101,7 @@ internal class PlayerScreen(
     private val detail = ui.label("", 15, false, MUTED).apply {
         gravity = Gravity.END or Gravity.CENTER_VERTICAL
     }
-    private val badge = ui.label("زنده", 14, true, TEXT).apply {
+    private val badge = ui.label(liveText("زنده", "Live"), 14, true, TEXT).apply {
         gravity = Gravity.CENTER
         background = ui.shape(0xffb8324f.toInt(), 9)
     }
@@ -112,7 +112,12 @@ internal class PlayerScreen(
         visibility = View.GONE
     }
     private val actions = ui.line()
-    private val settings = button("تنظیمات") { openSettings() }
+    private val recordKey = button(liveText("ضبط", "Record")) { record() }
+    fun recording(active: Boolean) {
+        recordKey.text = if (active) liveText("● ضبط", "● REC") else liveText("ضبط", "Record")
+        recordKey.contentDescription = if (active) liveText("ضبط فعال است", "Recording in progress") else recordKey.text
+    }
+    private val settings = button(liveText("تنظیمات", "Settings")) { openSettings() }
     private val help = ui.label("", 15, false, TEXT).apply {
         gravity = Gravity.CENTER
         visibility = View.GONE
@@ -130,9 +135,9 @@ internal class PlayerScreen(
     private var picker=false
     private val captions=CaptionOverlay(ui,caption,{ !closed && panel.visibility!=View.VISIBLE && !browsing },{engine})
     private val versions = ui.line().apply { visibility = View.GONE }
-    private val play = button("مکث") { engine?.toggle() }
-    private val choose = button("منبع پخش") { chooseSource() }
-    private val save = button("علاقه‌مندی") { channel?.let { markFavorite(toggleFavorite(it)) } }
+    private val play = button(liveText("مکث", "Pause")) { engine?.toggle() }
+    private val choose = button(liveText("منبع پخش", "Source")) { chooseSource() }
+    private val save = button(liveText("علاقه‌مندی", "Favorite")) { channel?.let { markFavorite(toggleFavorite(it)) } }
     private val dismiss = Runnable { hidePanel() }
     private val dismissPeek = Runnable { peek.visibility = View.GONE }
 
@@ -154,16 +159,16 @@ internal class PlayerScreen(
             put(badge, ui.d(58), ui.d(30))
             put(title, 0, FILL, 3f, ui.d(12))
             put(detail, 0, FILL, 2f, ui.d(12))
-            put(button("جدول پخش") { channel?.let { schedule?.invoke(it) } }, ui.d(112),ui.d(40),gap=ui.d(8))
-            put(button("مرور شبکه‌ها") { browseWhilePlaying?.invoke() }, ui.d(140),ui.d(40),gap=ui.d(12))
+            put(button(liveText("جدول پخش", "TV guide")) { channel?.let { schedule?.invoke(it) } }, ui.d(112),ui.d(40),gap=ui.d(8))
+            put(button(liveText("مرور شبکه‌ها", "Browse channels")) { browseWhilePlaying?.invoke() }, ui.d(140),ui.d(40),gap=ui.d(12))
         }
         panel.put(header, FILL, ui.d(48))
         panel.put(ui.line().apply {
             put(format,ui.d(132),FILL)
-            put(button("ضبط") { record() },ui.d(88),FILL,gap=ui.d(6))
-            put(button("بازپخش") { replay() },ui.d(100),FILL,gap=ui.d(6))
+            put(recordKey.also { recording(RecordService.running != null) },ui.d(88),FILL,gap=ui.d(6))
+            put(button(liveText("بازپخش", "Timeshift")) { replay() },ui.d(100),FILL,gap=ui.d(6))
             put(broadcast,0,FILL,1f,ui.d(8))
-            put(button("آخرین شبکه") { recall?.invoke() },ui.d(136),FILL,gap=ui.d(10))
+            put(button(liveText("آخرین شبکه", "Last channel")) { recall?.invoke() },ui.d(136),FILL,gap=ui.d(10))
         },FILL,ui.d(36))
         panel.put(progress,FILL,ui.d(6))
         panel.put(streamLine,FILL,ui.d(24))
@@ -173,13 +178,13 @@ internal class PlayerScreen(
         panel.put(versions, FILL, ui.d(73), gap = ui.d(10))
         view.addView(panel, FrameLayout.LayoutParams(FILL, FIT, Gravity.BOTTOM))
         with(actions) {
-            put(button("فهرست") { exit() }, 0, FILL, 0.9f)
-            put(button("شبکهٔ قبلی") { change(-1) }, 0, FILL, 1.1f, ui.d(8))
+            put(button(liveText("فهرست", "List")) { exit() }, 0, FILL, 0.9f)
+            put(button(liveText("شبکهٔ قبلی", "Previous channel")) { change(-1) }, 0, FILL, 1.1f, ui.d(8))
             put(play, 0, FILL, 1f, ui.d(8))
-            put(button("شبکهٔ بعدی") { change(1) }, 0, FILL, 1.1f, ui.d(8))
+            put(button(liveText("شبکهٔ بعدی", "Next channel")) { change(1) }, 0, FILL, 1.1f, ui.d(8))
             put(save, 0, FILL, 1.55f, ui.d(8))
             put(choose, 0, FILL, 1.15f, ui.d(8))
-            put(button("تلاش دوباره") { engine?.retry() }, 0, FILL, 1.15f, ui.d(8))
+            put(button(liveText("تلاش دوباره", "Retry")) { engine?.retry() }, 0, FILL, 1.15f, ui.d(8))
             put(settings, 0, FILL, 1f, ui.d(8))
         }
     }
@@ -202,16 +207,16 @@ internal class PlayerScreen(
         val capture=live.shift
         val dialog=android.app.AlertDialog.Builder(ui.activity)
         if(capture==null) {
-            dialog.setTitle("بازپخش موقت روی حافظهٔ داخلی")
-                .setItems(arrayOf("۵ دقیقه","۱۵ دقیقه","۳۰ دقیقه","۶۰ دقیقه")) { _,index ->
+            dialog.setTitle(liveText("بازپخش موقت روی حافظهٔ داخلی", "Temporary timeshift on internal storage"))
+                .setItems(arrayOf(liveText("۵ دقیقه", "5 min"),liveText("۱۵ دقیقه", "15 min"),liveText("۳۰ دقیقه", "30 min"),liveText("۶۰ دقیقه", "60 min"))) { _,index ->
                     if(!closed) live.timeShift(listOf(5,15,30,60)[index])
                 }
-                .setNegativeButton("بازگشت",null).show()
+                .setNegativeButton(liveText("بازگشت", "Back"),null).show()
         } else {
             val seconds=(capture.window?.length ?: 0L)/1000
             val size=(capture.window?.bytes ?: 0L)/MIB
-            dialog.setTitle("بازپخش  ·  ${seconds/60} دقیقه و ${seconds%60} ثانیه  ·  $size مگابایت".faDigits())
-                .setItems(arrayOf("۳۰ ثانیه عقب","۳۰ ثانیه جلو","بازگشت به زنده","ذخیرهٔ بازپخش","خاموش و پاک کردن بازپخش")) { _,i ->
+            dialog.setTitle((if (LiveLanguage.english) "Timeshift  ·  ${seconds/60} min ${seconds%60} sec  ·  $size MB" else "بازپخش  ·  ${seconds/60} دقیقه و ${seconds%60} ثانیه  ·  $size مگابایت").faDigits())
+                .setItems(arrayOf(liveText("۳۰ ثانیه عقب", "Back 30 sec"),liveText("۳۰ ثانیه جلو", "Forward 30 sec"),liveText("بازگشت به زنده", "Go live"),liveText("ذخیرهٔ بازپخش", "Save timeshift"),liveText("خاموش و پاک کردن بازپخش", "Stop and clear timeshift"))) { _,i ->
                     if(!closed && live.shift===capture) when(i) {
                         0 -> live.rewind(-30000)
                         1 -> live.rewind(30000)
@@ -219,7 +224,7 @@ internal class PlayerScreen(
                         3 -> channel?.let { capture.save(it) }
                         4 -> live.timeShift(0)
                     }
-                }.setNegativeButton("بازگشت",null).show()
+                }.setNegativeButton(liveText("بازگشت", "Back"),null).show()
         }
     }
 
@@ -235,8 +240,8 @@ internal class PlayerScreen(
         currentProgramme = live
         refreshDetails()
         val next = events.firstOrNull { it.start > now }
-        broadcast.text = listOfNotNull(live?.let { "${it.title}  ·  ${(it.end-now+59999)/60000} دقیقه مانده" },
-            next?.let { "بعدی  ·  ${it.title}" }).joinToString("       ").faDigits()
+        broadcast.text = listOfNotNull(live?.let { (if (LiveLanguage.english) "${it.title}  ·  ${(it.end-now+59999)/60000} min left" else "${it.title}  ·  ${(it.end-now+59999)/60000} دقیقه مانده") },
+            next?.let { (if (LiveLanguage.english) "Next  ·  ${it.title}" else "بعدی  ·  ${it.title}") }).joinToString("       ").faDigits()
         broadcast.visibility = if (broadcast.text.isBlank()) View.INVISIBLE else View.VISIBLE
     }
 
@@ -257,7 +262,7 @@ internal class PlayerScreen(
         captions.reset()
         this.channel = channel
         this.sources = sources.distinctBy { it.url }
-        title.text = channel.fa.ifBlank { channel.name }
+        title.text = channel.displayName
         noted = false
         markFavorite(favorite(channel))
         choose.visibility = if (this.sources.size > 1) View.VISIBLE else View.GONE
@@ -270,7 +275,7 @@ internal class PlayerScreen(
     }
 
     private fun markFavorite(marked: Boolean) {
-        save.text = if (marked) "★  حذف از علاقه‌ها" else "☆  افزودن به علاقه‌ها"
+        save.text = if (marked) liveText("★  حذف از علاقه‌ها", "★  Remove favorite") else liveText("☆  افزودن به علاقه‌ها", "☆  Add favorite")
         ui.style(save, marked)
     }
 
@@ -282,8 +287,8 @@ internal class PlayerScreen(
             live.onResolution { if (!closed) refreshFormat(it) }
             live.onVerified { source,ms,stalls,audio ->
                 if (checking && source == sources.getOrNull(checkIndex)) {
-                    val size = if (audio) "فقط صدا" else live.resolution.ifBlank { "تصویر" }
-                    finishCheck("$size  ·  $ms میلی‌ثانیه  ·  $stalls وقفه".faDigits())
+                    val size = if (audio) liveText("فقط صدا", "Audio only") else live.resolution.ifBlank { liveText("تصویر", "Video") }
+                    finishCheck((if (LiveLanguage.english) "$size  ·  $ms ms  ·  Stalls: $stalls" else "$size  ·  $ms میلی‌ثانیه  ·  $stalls وقفه").faDigits())
                 }
             }
             live.quality(limit)
@@ -302,20 +307,20 @@ internal class PlayerScreen(
         refreshFormat(engine?.resolution.orEmpty())
         status.text = message
         status.visibility = if (hasPicture) View.GONE else View.VISIBLE
-        play.text = if (playing) "مکث" else "پخش"
+        play.text = if (playing) liveText("مکث", "Pause") else liveText("پخش", "Play")
         badge.text = when {
-            hasPicture && engine?.shift!=null -> "مرور"
-            hasPicture -> "زنده"
-            playing -> "اتصال"
-            else -> "توقف"
+            hasPicture && engine?.shift!=null -> liveText("مرور", "Browse")
+            hasPicture -> liveText("زنده", "Live")
+            playing -> liveText("اتصال", "Connect")
+            else -> liveText("توقف", "Stop")
         }
         detail.text = engine?.activeSource?.let { source ->
             val index = sources.indexOf(source) + 1
-            val number = if (index > 0 && sources.size > 1) "منبع $index از ${sources.size}".faDigits() else ""
+            val number = if (index > 0 && sources.size > 1) (if (LiveLanguage.english) "Source $index of ${sources.size}" else "منبع $index از ${sources.size}").faDigits() else ""
             listOf(number, sourceInfo(source)).filter { it.isNotBlank() }.joinToString("    •    ")
         }.orEmpty()
         if (checking) {
-            if (!playing) finishCheck("پخش ناموفق")
+            if (!playing) finishCheck(liveText("پخش ناموفق", "Playback failed"))
             return
         }
         if (layer == Layer.SOURCES && !sourceActions.hasFocus()) currentActions()
@@ -377,15 +382,15 @@ internal class PlayerScreen(
 
     private fun sourceInfo(source: Source): String {
         val language = when (source.lang) {
-            "fas" -> "فارسی"
-            "eng" -> "انگلیسی"
-            "ara" -> "عربی"
-            "tur" -> "ترکی"
-            "fra" -> "فرانسوی"
-            "spa" -> "اسپانیایی"
-            "deu" -> "آلمانی"
-            "rus" -> "روسی"
-            "kur" -> "کردی"
+            "fas" -> liveText("فارسی", "Persian")
+            "eng" -> liveText("انگلیسی", "English")
+            "ara" -> liveText("عربی", "Arabic")
+            "tur" -> liveText("ترکی", "Turkish")
+            "fra" -> liveText("فرانسوی", "French")
+            "spa" -> liveText("اسپانیایی", "Spanish")
+            "deu" -> liveText("آلمانی", "German")
+            "rus" -> liveText("روسی", "Russian")
+            "kur" -> liveText("کردی", "Kurdish")
             else -> source.lang.uppercase(Locale.ROOT)
         }
         val edition = source.feed.takeUnless { it in setOf("SD", "HD", "FHD", "UHD", "Main") }
@@ -397,7 +402,7 @@ internal class PlayerScreen(
     private var checkIndex = 0
     private var restoreIndex = 0
     private val results = mutableListOf<String>()
-    private val checkTimeout = Runnable { if (checking) finishCheck("پخش پایدار تأیید نشد") }
+    private val checkTimeout = Runnable { if (checking) finishCheck(liveText("پخش پایدار تأیید نشد", "Stable playback unconfirmed")) }
     private fun checkSources() {
         if (checking || closed || sources.isEmpty()) return
         restoreIndex = sources.indexOf(engine?.activeSource).coerceAtLeast(0)
@@ -410,14 +415,14 @@ internal class PlayerScreen(
     private fun trySource() {
         if (!checking || closed) return
         peek.visibility = View.VISIBLE
-        peek.text = "آزمایش منبع ${checkIndex+1} از ${sources.size}    ·    بازگشت برای توقف".faDigits()
+        peek.text = (if (LiveLanguage.english) "Testing source ${checkIndex+1} of ${sources.size}    ·    Back to stop" else "آزمایش منبع ${checkIndex+1} از ${sources.size}    ·    بازگشت برای توقف").faDigits()
         view.removeCallbacks(dismissPeek)
         view.postDelayed(checkTimeout,23_000)
         engine?.start(title.text.toString(),listOf(sources[checkIndex]))
     }
     private fun finishCheck(result:String) {
         if (!checking || checkIndex != results.size) return
-        results.add("منبع ${checkIndex+1}   ".faDigits()+result)
+        results.add((if (LiveLanguage.english) "Source ${checkIndex+1}   " else "منبع ${checkIndex+1}   ").faDigits()+result)
         view.removeCallbacks(checkTimeout)
         view.post {
             if (checking && !closed) {
@@ -431,9 +436,9 @@ internal class PlayerScreen(
         view.removeCallbacks(checkTimeout)
         peek.visibility=View.GONE
         tune(restoreIndex)
-        if (show) android.app.AlertDialog.Builder(ui.activity).setTitle("نتیجهٔ آزمایش پخش")
+        if (show) android.app.AlertDialog.Builder(ui.activity).setTitle(liveText("نتیجهٔ آزمایش پخش", "Playback test"))
             .setItems(results.toTypedArray()) { _,index -> if (!closed) tune(index) }
-            .setNegativeButton("بازگشت",null).show()
+            .setNegativeButton(liveText("بازگشت", "Back"),null).show()
     }
 
     private fun currentActions() {
@@ -443,38 +448,38 @@ internal class PlayerScreen(
         val index = sources.indexOf(source)
         if (index < 0) return
         val last = health.lastSuccess(listOf(source))
-        val clock = if (last == 0L) "بدون سابقهٔ موفق" else "آخرین پخش موفق  " +
+        val clock = if (last == 0L) liveText("بدون سابقهٔ موفق", "No successful playback") else liveText("آخرین پخش موفق  ", "Last success  ") +
             java.time.Instant.ofEpochMilli(last).atZone(java.time.ZoneId.systemDefault())
                 .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm",Locale.ROOT))
         sourceActions.visibility = View.VISIBLE
         val successful=sources.distinctBy { it.url }.count { health.recentSuccess(listOf(it)) }
         val tested=RecordProbe.verified(ui.activity,source.url)
         val other=sources.any { it!=source && it.feed==source.feed && it.lang==source.lang && RecordProbe.verified(ui.activity,it.url) }
-        val evidence=when { tested -> "نمونهٔ ضبط موفق";other -> "نمونهٔ پشتیبان موفق";else -> clock }
-        sourceActions.put(ui.label("منبع ${index+1} از ${sources.size}   ·   $evidence   ·   موفق در روز اخیر  $successful".faDigits(),14,true,GREEN),0,FILL,1f)
-        sourceActions.put(button("آزمایش منابع") {
-            android.app.AlertDialog.Builder(ui.activity).setTitle("آزمایش پخش روی این دستگاه")
-                .setMessage("منابع یکی‌یکی پخش می‌شوند. برای هر منبع تا ۲۳ ثانیه زمان و اینترنت مصرف می‌شود.")
-                .setNegativeButton("بازگشت",null).setPositiveButton("شروع") { _,_ -> checkSources() }.show()
+        val evidence=when { tested -> liveText("نمونهٔ ضبط موفق", "Recording sample passed");other -> liveText("نمونهٔ پشتیبان موفق", "Backup sample passed");else -> clock }
+        sourceActions.put(ui.label((if (LiveLanguage.english) "Source ${index+1} of ${sources.size}   ·   $evidence   ·   Played in last day: $successful" else "منبع ${index+1} از ${sources.size}   ·   $evidence   ·   موفق در روز اخیر  $successful").faDigits(),14,true,GREEN),0,FILL,1f)
+        sourceActions.put(button(liveText("آزمایش منابع", "Test sources")) {
+            android.app.AlertDialog.Builder(ui.activity).setTitle(liveText("آزمایش پخش روی این دستگاه", "Test playback on this device"))
+                .setMessage(liveText("منابع یکی‌یکی پخش می‌شوند. برای هر منبع تا ۲۳ ثانیه زمان و اینترنت مصرف می‌شود.", "Tests each source in sequence. Uses data for up to 23 seconds per source."))
+                .setNegativeButton(liveText("بازگشت", "Back"),null).setPositiveButton(liveText("شروع", "Start")) { _,_ -> checkSources() }.show()
         },ui.d(138),FILL,gap=ui.d(6))
         val pin = health.preferred(id,source)
-        sourceActions.put(button(if (pin) "لغو اولویت" else "اولویت دادن") {
+        sourceActions.put(button(if (pin) liveText("لغو اولویت", "Clear preference") else liveText("اولویت دادن", "Prefer")) {
             if (engine?.activeSource != source) { chooseSource(); return@button }
             val ok = health.togglePin(id,source)
             currentActions()
             sourceActions.getChildAt(2)?.requestFocus()
             help.text = when {
-                !ok -> "برای ذخیرهٔ انتخاب، سابقهٔ پخش را فعال کنید."
-                pin -> "اولویت این منبع برداشته شد."
-                else -> "این منبع برای پخش بعدی در همین زبان و نسخه در اولویت است."
+                !ok -> liveText("برای ذخیرهٔ انتخاب، سابقهٔ پخش را فعال کنید.", "Enable watch history to save your choice.")
+                pin -> liveText("اولویت این منبع برداشته شد.", "Source preference removed.")
+                else -> liveText("این منبع برای پخش بعدی در همین زبان و نسخه در اولویت است.", "Preferred for subsequent playback in this language and edition.")
             }
             help.visibility = View.VISIBLE
         },ui.d(143),FILL)
-        sourceActions.put(button("گزارش خرابی") {
+        sourceActions.put(button(liveText("گزارش خرابی", "Report issue")) {
             if (engine?.activeSource != source) { chooseSource(); return@button }
             health.report(id,source)
             val alternate = sources.indexOfFirst { it.url != source.url && it.lang == source.lang && it.feed == source.feed }
-            val note = if (alternate < 0) "منبع جایگزین هم‌زبان پیدا نشد" else "تلاش با منبع جایگزین"
+            val note = if (alternate < 0) liveText("منبع جایگزین هم‌زبان پیدا نشد", "No backup in the same language") else liveText("تلاش با منبع جایگزین", "Try backup")
             android.widget.Toast.makeText(ui.activity,note,android.widget.Toast.LENGTH_SHORT).show()
             openPanel()
             if (alternate >= 0) tune(alternate)
@@ -494,13 +499,13 @@ internal class PlayerScreen(
         selectedPage = page
         versions.removeAllViews()
         val first = page * PAGE
-        versions.put(button("بازگشت") { back() }, ui.d(88), FILL)
-        if (page > 0) versions.put(button("قبلی") {
+        versions.put(button(liveText("بازگشت", "Back")) { back() }, ui.d(88), FILL)
+        if (page > 0) versions.put(button(liveText("قبلی", "Previous")) {
             showSources(selectedPage - 1, first - 1)
         }, ui.d(76), FILL, gap = ui.d(8))
         for (i in first until minOf(first + PAGE, sources.size)) {
             val source = sources[i]
-            val name = listOf("منبع " + (i + 1).toString().faDigits(),health.evidence(source))
+            val name = listOf(liveText("منبع ", "Source ") + (i + 1).toString().faDigits(),health.evidence(source))
                 .filter { it.isNotEmpty() }.joinToString(" · ")
             val host = if (channel?.id?.startsWith("m3u:") == true) null
                 else runCatching { java.net.URI(source.url).host }.getOrNull()
@@ -515,14 +520,14 @@ internal class PlayerScreen(
                 }
                 if (replay != null && station != null && (replay.window?.length ?: 0) > 0) {
                     android.app.AlertDialog.Builder(ui.activity)
-                        .setTitle("بازپخش پیش از تغییر منبع ذخیره شود؟")
-                        .setPositiveButton("ذخیره و تغییر") { _,_ ->
+                        .setTitle(liveText("بازپخش پیش از تغییر منبع ذخیره شود؟", "Save timeshift before switching sources?"))
+                        .setPositiveButton(liveText("ذخیره و تغییر", "Save and switch")) { _,_ ->
                             if (!closed && engine?.shift === replay && channel == station) {
                                 if (replay.save(station)) switch()
                             }
                         }
-                        .setNeutralButton("فقط تغییر منبع") { _,_ -> switch() }
-                        .setNegativeButton("بازگشت",null).show()
+                        .setNeutralButton(liveText("فقط تغییر منبع", "Switch only")) { _,_ -> switch() }
+                        .setNegativeButton(liveText("بازگشت", "Back"),null).show()
                 } else switch()
             }.apply {
                 setSingleLine(false)
@@ -533,7 +538,7 @@ internal class PlayerScreen(
             versions.put(option, 0, FILL, 1f, ui.d(8))
             if (i == focusIndex) option.requestFocus()
         }
-        if (first + PAGE < sources.size) versions.put(button("بعدی") {
+        if (first + PAGE < sources.size) versions.put(button(liveText("بعدی", "Next")) {
             showSources(selectedPage + 1, first + PAGE)
         }, ui.d(76), FILL, gap = ui.d(8))
     }
@@ -544,19 +549,19 @@ internal class PlayerScreen(
         actions.visibility = View.GONE
         versions.visibility = View.VISIBLE
         versions.removeAllViews()
-        help.text = info.ifEmpty { "انتخاب صدا و زیرنویس برای هر شبکه ذخیره می‌شود." }
+        help.text = info.ifEmpty { liveText("انتخاب صدا و زیرنویس برای هر شبکه ذخیره می‌شود.", "Audio and subtitle choices are saved per channel.") }
         help.visibility = View.VISIBLE
-        versions.put(button("بازگشت") { back() }, ui.d(112), FILL)
+        versions.put(button(liveText("بازگشت", "Back")) { back() }, ui.d(112), FILL)
         listOf(
-            Layer.LIMIT to "کیفیت  ·  ${limit.label}",
-            Layer.AUDIO to "زبان صدا",
-            Layer.SUBTITLES to "زیرنویس"
+            Layer.LIMIT to (if (LiveLanguage.english) "Quality  ·  ${limit.label}" else "کیفیت  ·  ${limit.label}"),
+            Layer.AUDIO to liveText("زبان صدا", "Audio language"),
+            Layer.SUBTITLES to liveText("زیرنویس", "Subtitles")
         ).forEach { (item, label) ->
             val tab = button(label) { openOptions(item) }
             versions.put(tab, 0, FILL, 1f, ui.d(12))
             if (focus == item) tab.requestFocus()
         }
-        versions.put(button("هماهنگی صدا") {
+        versions.put(button(liveText("هماهنگی صدا", "Audio sync")) {
             LanguageSettings.timing(ui.activity) { engine?.timing(it) }
         },0,FILL,1f,ui.d(8))
     }
@@ -573,35 +578,35 @@ internal class PlayerScreen(
             else -> engine?.options(item == Layer.SUBTITLES).orEmpty()
         }
         val options=if(item==Layer.SUBTITLES && pickCaption!=null) {
-            val builtIn=available.ifEmpty { listOf(StreamOption("خاموش",true) {}) }
+            val builtIn=available.ifEmpty { listOf(StreamOption(liveText("خاموش", "Off"),true) {}) }
             val choices=builtIn.map { option ->
                 StreamOption(option.label,option.active && !captions.external) {
                     captions.reset()
                     option.select()
                 }
             }
-            choices+listOf(StreamOption("فایل زیرنویس",captions.external) { selectFile() },
-                StreamOption("ظاهر و زمان",false) { captions.settings() })
+            choices+listOf(StreamOption(liveText("فایل زیرنویس", "Subtitle file"),captions.external) { selectFile() },
+                StreamOption(liveText("ظاهر و زمان", "Style & timing"),false) { captions.settings() })
         } else available
         if (options.isEmpty()) {
-            help.text = if (item == Layer.SUBTITLES) "برای این پخش زیرنویس متنی موجود نیست."
-                else "در حال حاضر صدای قابل انتخاب موجود نیست."
+            help.text = if (item == Layer.SUBTITLES) liveText("برای این پخش زیرنویس متنی موجود نیست.", "No text subtitles available.")
+                else liveText("در حال حاضر صدای قابل انتخاب موجود نیست.", "No selectable audio available.")
             help.announceForAccessibility(help.text)
             return
         }
         layer = item
         help.text = when (item) {
-            Layer.LIMIT -> "سقف کیفیت دلخواه را انتخاب کنید. پخش تک‌کیفیتی با کیفیت خود شبکه ادامه می‌یابد."
-            Layer.AUDIO -> "صدای این پخش را انتخاب کنید."
-            else -> if(pickCaption!=null && available.size<=2) "مسیر متنی شناسایی نشد. می‌توانید فایل SRT یا VTT باز کنید."
-                else "زیرنویس متنی این پخش را انتخاب کنید."
+            Layer.LIMIT -> liveText("سقف کیفیت دلخواه را انتخاب کنید. پخش تک‌کیفیتی با کیفیت خود شبکه ادامه می‌یابد.", "Select a quality limit. Single-quality streams use the original resolution.")
+            Layer.AUDIO -> liveText("صدای این پخش را انتخاب کنید.", "Select audio for this stream.")
+            else -> if(pickCaption!=null && available.size<=2) liveText("مسیر متنی شناسایی نشد. می‌توانید فایل SRT یا VTT باز کنید.", "No text tracks found. Open an SRT or VTT file.")
+                else liveText("زیرنویس متنی این پخش را انتخاب کنید.", "Choose text subtitles for this stream.")
         }
         val size = if (item == Layer.LIMIT) 5 else PAGE
         fun show(index: Int) {
             versions.removeAllViews()
             val first = index / size * size
-            versions.put(button("بازگشت") { back() }, ui.d(88), FILL)
-            if (first > 0) versions.put(button("قبلی") { show(first - 1) }, ui.d(76), FILL, gap = ui.d(8))
+            versions.put(button(liveText("بازگشت", "Back")) { back() }, ui.d(88), FILL)
+            if (first > 0) versions.put(button(liveText("قبلی", "Previous")) { show(first - 1) }, ui.d(76), FILL, gap = ui.d(8))
             for (i in first until minOf(first + size, options.size)) {
                 val option = options[i]
                 val key = button(option.label) {
@@ -612,7 +617,7 @@ internal class PlayerScreen(
                 versions.put(key, 0, FILL, 1f, ui.d(8))
                 if (i == index) key.requestFocus()
             }
-            if (first + size < options.size) versions.put(button("بعدی") {
+            if (first + size < options.size) versions.put(button(liveText("بعدی", "Next")) {
                 show(first + size)
             }, ui.d(76), FILL, gap = ui.d(8))
         }
@@ -620,14 +625,18 @@ internal class PlayerScreen(
     }
 
     private fun selectFile() {
-        if(closed || picker) return
+        if (preparePicker()) pickCaption?.invoke()
+    }
+
+    fun preparePicker(): Boolean {
+        if(closed || picker) return false
         if(engine?.shift!=null) {
-            ui.activity.note("ابتدا بازپخش موقت را متوقف کنید")
-            return
+            ui.activity.note(liveText("ابتدا بازپخش موقت را متوقف کنید", "Stop timeshift first"))
+            return false
         }
         picker=true
         resumeSource=sources.indexOf(engine?.activeSource).coerceAtLeast(0)
-        pickCaption?.invoke()
+        return true
     }
 
     fun pausePicker() {
@@ -643,7 +652,7 @@ internal class PlayerScreen(
         if(engine==null) tune(resumeSource)
         if(file!=null) {
             captions.reset(file)
-            ui.activity.note("شروع فایل از این لحظه")
+            ui.activity.note(liveText("شروع فایل از این لحظه", "Start the file here"))
         }
         hidePanel()
     }
@@ -681,7 +690,7 @@ internal class PlayerScreen(
                 if (digit == null) submit.run() else {
                     if (digits.length == 5) digits = ""
                     digits += digit
-                    peek.text = "شمارهٔ شبکه   " + digits.faDigits()
+                    peek.text = liveText("شمارهٔ شبکه   ", "Channel number   ") + digits.faDigits()
                     peek.visibility = View.VISIBLE
                     view.postDelayed(submit,1500)
                 }

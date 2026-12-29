@@ -19,20 +19,42 @@ internal object RecordProbe {
         return time>0 && System.currentTimeMillis()-time in 0..24*HOUR_MS
     }
     fun label(context:Context,url:String):String {
-        if (!HlsRecorder.accepts(url)) return "نشانی ناسازگار"
+        if (!HlsRecorder.accepts(url)) return liveText("نشانی ناسازگار", "Incompatible URL")
         val stamp=context.getSharedPreferences("probe",0).getLong(key(url),0)
         return when {
-            System.currentTimeMillis()-kotlin.math.abs(stamp) !in 0..24*HOUR_MS -> "بررسی نشده"
-            stamp>0 -> "نمونهٔ صدا و تصویر تأیید شد"
-            else -> "نمونه تأیید نشد"
+            System.currentTimeMillis()-kotlin.math.abs(stamp) !in 0..24*HOUR_MS -> liveText("بررسی نشده", "Untested")
+            stamp>0 -> liveText("نمونهٔ صدا و تصویر تأیید شد", "Audio/video sample passed")
+            else -> liveText("نمونه تأیید نشد", "Sample unconfirmed")
         }
     }
-    fun show(activity:Activity,url:String) {
-        if(!HlsRecorder.accepts(url)) {activity.note("نشانی برای ضبط پشتیبانی نمی‌شود");return}
-        if(!busy.compareAndSet(false,true)) {activity.note("یک آزمایش در حال اجراست");return}
+    /** Only remember the station and the route-specific digest, never a stream URL. */
+    internal fun save(context:Context, channel:String, url:String, success:Boolean, now:Long) {
+        val prefs=context.getSharedPreferences("probe",0)
+        val edit=prefs.edit()
+        if(prefs.all.size>=256) edit.clear()
+        val digest=key(url)
+        if(success) edit.putString("id:$digest",channel) else edit.remove("id:$digest")
+        edit.putLong(digest,if(success) now else -now).apply()
+    }
+
+    fun tested(context:Context, now:Long, sources:(String)->List<Source>):List<String> {
+        val prefs=context.getSharedPreferences("probe",0).all
+        return prefs.entries.asSequence().filter { it.key.startsWith("id:") }
+            .mapNotNull { it.value as? String }.distinct().filter { id ->
+                sources(id).any { source ->
+                    val digest=key(source.url)
+                    val stamp=prefs[digest] as? Long
+                    stamp!=null && stamp>0 && now-stamp in 0..24*HOUR_MS && prefs["id:$digest"]==id
+                }
+            }.toList()
+    }
+
+    fun show(activity:Activity,channel:String,url:String) {
+        if(!HlsRecorder.accepts(url)) {activity.note(liveText("نشانی برای ضبط پشتیبانی نمی‌شود", "Recording unsupported for this URL"));return}
+        if(!busy.compareAndSet(false,true)) {activity.note(liveText("یک آزمایش در حال اجراست", "Test already running"));return}
         val cancel=AtomicBoolean()
-        val dialog=AlertDialog.Builder(activity).setTitle("آزمایش ضبط")
-            .setMessage("در حال بررسی نمونهٔ صدا و تصویر…").setNegativeButton("توقف"){_,_->cancel.set(true)}
+        val dialog=AlertDialog.Builder(activity).setTitle(liveText("آزمایش ضبط", "Test recording"))
+            .setMessage(liveText("در حال بررسی نمونهٔ صدا و تصویر…", "Checking audio/video sample…")).setNegativeButton(liveText("توقف", "Stop")){_,_->cancel.set(true)}
             .setOnCancelListener {cancel.set(true)}.show()
         kotlin.concurrent.thread(name="probe-recording") {
             val probe=runCatching {
@@ -66,10 +88,7 @@ internal object RecordProbe {
             }.isSuccess
             busy.set(false)
             if(!cancel.get()) {
-                val prefs=activity.getSharedPreferences("probe",0)
-                val edit=prefs.edit()
-                if(prefs.all.size>=256) edit.clear()
-                edit.putLong(key(url),System.currentTimeMillis()*(if(probe) 1 else -1)).apply()
+                save(activity,channel,url,probe,System.currentTimeMillis())
             }
             activity.runOnUiThread {
                 if(!activity.isDestroyed && !activity.isFinishing) {

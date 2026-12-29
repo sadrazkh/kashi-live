@@ -38,11 +38,27 @@ class RecordingsActivity:Activity() {
             main.postDelayed(this,4000)
         }
     }
+    private var highlight: String? = null
+    private var exportId:String?=null
+    override fun onSaveInstanceState(outState:Bundle) {
+        outState.putInt("tab",tab)
+        outState.putInt("page",page)
+        outState.putString("exportId",exportId)
+        super.onSaveInstanceState(outState)
+    }
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(LiveLanguage.localized(base))
+    }
+
     override fun onCreate(bundle:Bundle?) {
         super.onCreate(bundle)
         body = ui.line(true)
         book.restore()
+        tab=bundle?.getInt("tab")?.coerceIn(0,4) ?: 0
+        page=bundle?.getInt("page") ?: 0
+        exportId=bundle?.getString("exportId")
         render()
+        if(bundle==null && intent.getBooleanExtra("storage",false)) storage()
     }
     override fun onStart() {
         super.onStart()
@@ -63,66 +79,80 @@ class RecordingsActivity:Activity() {
         body.setBackgroundColor(BG)
         body.setPadding(ui.d(25),ui.d(20),ui.d(25),ui.d(18))
         val top = ui.line()
-        top.put(ui.label("ضبط‌های من",23,true,GOLD),0,FILL,1f)
-        top.put(ui.action("سقف فضا",14) { budget() },ui.d(100),FILL,gap=ui.d(6))
-        top.put(ui.action("منابع جدول",14) { feeds() },ui.d(125),FILL,gap=ui.d(8))
-        if (!book.exact() && Build.VERSION.SDK_INT>=31) top.put(ui.action("زمان دقیق",14) {
+        top.put(ui.label(liveText("ضبط‌های من", "My recordings"),23,true,GOLD),0,FILL,1f)
+        top.put(ui.action(liveText("سقف فضا", "Storage limit"),14) { budget() },ui.d(112),FILL,gap=ui.d(6))
+        top.put(ui.action(liveText("منابع جدول", "Guide feeds"),14) { feeds() },ui.d(125),FILL,gap=ui.d(8))
+        if (!book.exact() && Build.VERSION.SDK_INT>=31) top.put(ui.action(liveText("زمان دقیق", "Exact timing"),14) {
             runCatching { startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:$packageName"))) }
-                .onFailure { note("تنظیم زمان دقیق در دسترس نیست") }
+                .onFailure { note(liveText("تنظیم زمان دقیق در دسترس نیست", "Exact timing unavailable")) }
         },ui.d(120),FILL,gap=ui.d(8))
-        top.put(ui.action("محل ذخیره",14) { storage() },ui.d(116),FILL,gap=ui.d(8))
-        top.put(ui.action("بازگشت",14) { finish() },ui.d(95),FILL,gap=ui.d(8))
+        top.put(ui.action(liveText("محل ذخیره", "Save to"),14) { storage() },ui.d(116),FILL,gap=ui.d(8))
+        top.put(ui.action(liveText("بازگشت", "Back"),14) { finish() },ui.d(95),FILL,gap=ui.d(8))
         body.put(top,FILL,ui.d(44))
         val tabs = ui.line()
-        listOf("همه","در حال ضبط","زمان‌بندی","تکمیل‌شده","ناتمام").forEachIndexed { i,t ->
+        listOf(liveText("همه", "All"),liveText("در حال ضبط", "Recording"),liveText("زمان‌بندی", "Scheduled"),liveText("تکمیل‌شده", "Completed"),liveText("ناتمام", "Incomplete")).forEachIndexed { i,t ->
             val key = ui.action(t) { tab=i;page=0;render() }.apply { contentDescription=t }
             ui.style(key,i==tab)
             tabs.put(key,0,FILL,1f,if(i==0) 0 else ui.d(7))
         }
         body.put(tabs,FILL,ui.d(40),gap=ui.d(12))
-        val destination = if (book.folder.isEmpty()) "داخلی  ·  ${noBackupFilesDir.usableSpace/1_048_576} مگابایت آزاد".faDigits() else "پوشهٔ انتخابی"
-        body.put(ui.label("$destination      ·      دکمهٔ ضبط در پخش زنده یا «انتخاب ضبط» در جدول پخش",14,color=MUTED),FILL,ui.d(37))
+        val destination = recordLocation(book.folder)
+        body.put(ui.label((if (LiveLanguage.english) "$destination      ·      Select Record on live TV or Pick recording in the guide" else "$destination      ·      دکمهٔ ضبط در پخش زنده یا «انتخاب ضبط» در جدول پخش"),14,color=MUTED),FILL,ui.d(37))
         shown = book.all()
         val list = shown.filter { tab==0 || it.state==listOf("",Capture.ACTIVE,Capture.WAITING,Capture.DONE,Capture.PARTIAL)[tab] }
             .sortedWith(compareBy<Capture> { when(it.state) { Capture.ACTIVE -> 0; Capture.WAITING -> 1; else -> 2 } }
                 .thenBy { if(it.state==Capture.WAITING) it.from else -it.from })
+        intent.getStringExtra("saved")?.let { id ->
+            highlight=id
+            page=list.indexOfFirst { it.id==id }.coerceAtLeast(0)/4
+            intent.removeExtra("saved")
+        }
         page = page.coerceIn(0,maxOf(0,(list.size-1)/4))
         val grid = ui.line(true)
         val keys = mutableListOf<View>()
-        if (list.isEmpty()) grid.put(ui.label("در این بخش هنوز ضبطی ندارید",19,true,MUTED).apply { gravity=Gravity.CENTER },FILL,FILL)
+        var requested: View? = null
+        if (list.isEmpty()) grid.put(ui.label(liveText("در این بخش هنوز ضبطی ندارید", "No recordings here yet"),19,true,MUTED).apply { gravity=Gravity.CENTER },FILL,FILL)
         list.drop(page*4).take(4).forEach { item ->
             val row = ui.line().apply { background=ui.shape(CARD) }
             val info = ui.line(true)
             val status = when (item.state) {
-                Capture.ACTIVE -> "در حال ضبط"
-                Capture.WAITING -> when(item.repeatDays) { 1 -> "روزانه";7 -> "هفتگی";else -> "زمان‌بندی" }
-                Capture.DONE -> "ذخیره شد"
-                else -> "ناتمام"
+                Capture.ACTIVE -> liveText("در حال ضبط", "Recording")
+                Capture.WAITING -> when(item.repeatDays) { 1 -> liveText("روزانه", "Daily");7 -> liveText("هفتگی", "Weekly");else -> liveText("زمان‌بندی", "Scheduled") }
+                Capture.DONE -> liveText("ذخیره شد", "Saved")
+                else -> liveText("ناتمام", "Incomplete")
             }
             val length = ((if (item.ended>item.began && item.began>0) item.ended-item.began else item.until-item.from)+59999)/60000
             val prefix=if(item.keep) "★ " else ""
             val text = "$prefix$status   ·   ${item.station}   ·   ${item.title}"
             info.put(ui.label(text,16,true,if(item.state==Capture.ACTIVE) GOLD else TEXT),FILL,ui.d(30))
-            val detail = listOf(item.from.whenLabel(),"$length دقیقه",if(item.bytes>0) "${item.bytes/1048576} مگابایت" else "",item.note)
+            val detail = listOf(item.from.whenLabel(),(if (LiveLanguage.english) "$length min" else "$length دقیقه"),if(item.bytes>0) (if (LiveLanguage.english) "${item.bytes/1048576} MB" else "${item.bytes/1048576} مگابایت") else "",item.note)
                 .filter { it.isNotEmpty() }.joinToString("   ·   ").faDigits()
             info.put(ui.label(detail,13,color=MUTED),FILL,ui.d(25))
             row.put(info,0,FILL,1f,ui.d(16))
             fun key(label:String, action:()->Unit) {
-                val v = ui.action(label,14,action).apply { contentDescription="$label، $text، "+item.from.whenLabel() }
+                val v = ui.action(label,14,action).apply { contentDescription=listOf(label,text,item.from.whenLabel()).joinToString(liveText("، ", ", ")) }
+                if (item.id==highlight && requested==null) requested=v
                 keys.add(v)
-                row.put(v,ui.d(108),ui.d(45),gap=ui.d(7))
+                row.put(v,ui.d(if (item.state==Capture.WAITING) 152 else 100),ui.d(45),gap=ui.d(7))
             }
             when(item.state) {
-                Capture.ACTIVE -> key("توقف") { RecordService.stop(this,item.id);note("در حال پایان ضبط") }
-                Capture.WAITING -> key("لغو ضبط") { confirm(item) }
+                Capture.ACTIVE -> key(liveText("توقف", "Stop")) { RecordService.stop(this,item.id);note(liveText("در حال پایان ضبط", "Finishing recording")) }
+                Capture.WAITING -> key(liveText("لغو ضبط", "Cancel recording")) { confirm(item) }
                 else -> {
-                    if (item.uri.isNotEmpty()) key(if(item.position>0) "ادامهٔ پخش" else "پخش") { movie(item) }
-                    if(item.uri.isNotEmpty()) key(if(item.keep) "رفع قفل" else "محافظت") {
+                    if (item.uri.isNotEmpty()) key(if(item.position>0) liveText("ادامهٔ پخش", "Resume") else liveText("پخش", "Play")) { movie(item) }
+                    if(item.uri.isNotEmpty()) key(if(item.keep) liveText("رفع قفل", "Unlock") else liveText("محافظت", "Protect")) {
                         val latest=book.get(item.id)
                         if(latest==item) book.put(item.copy(keep=!item.keep))
                         render()
                     }
-                    key("حذف") { confirm(item) }
+                    if(item.uri.startsWith("file:")) key(liveText("کپی", "Copy")) {
+                        exportId=item.id
+                        runCatching {
+                            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
+                                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION),91)
+                        }.onFailure { note(liveText("انتخاب پوشه در این دستگاه در دسترس نیست", "Folder picker unavailable")) }
+                    }
+                    key(liveText("حذف", "Delete")) { confirm(item) }
                 }
             }
             grid.put(row,FILL,0,1f,ui.d(6))
@@ -130,23 +160,24 @@ class RecordingsActivity:Activity() {
         if (list.isNotEmpty()) repeat(4-minOf(4,list.size-page*4)) { grid.put(View(this),FILL,0,1f,ui.d(6)) }
         body.put(grid,FILL,0,1f)
         val bottom = ui.line()
-        bottom.put(ui.label("صفحهٔ ${page+1}   ·   ${list.size} مورد".faDigits(),14),0,FILL,1f)
-        if(page>0) bottom.put(ui.action("صفحهٔ قبل"){page--;render()},ui.d(140),FILL)
-        if((page+1)*4<list.size) bottom.put(ui.action("صفحهٔ بعد"){page++;render()},ui.d(140),FILL,gap=ui.d(8))
+        bottom.put(ui.label((if (LiveLanguage.english) "Page ${page+1}   ·   Items: ${list.size}" else "صفحهٔ ${page+1}   ·   ${list.size} مورد").faDigits(),14),0,FILL,1f)
+        if(page>0) bottom.put(ui.action(liveText("صفحهٔ قبل", "Previous")){page--;render()},ui.d(140),FILL)
+        if((page+1)*4<list.size) bottom.put(ui.action(liveText("صفحهٔ بعد", "Next")){page++;render()},ui.d(140),FILL,gap=ui.d(8))
         body.put(bottom,FILL,ui.d(40),gap=ui.d(9))
         if(body.parent==null) setContentView(body)
-        (keys.find { it.contentDescription==focused } ?: tabs.getChildAt(tab)).requestFocus()
+        (requested ?: keys.find { it.contentDescription==focused } ?: tabs.getChildAt(tab)).requestFocus()
+        highlight=null
     }
     private fun confirm(item:Capture) {
-        if (item.keep) { note("ابتدا قفل ضبط را بردارید");return }
-        val question=if(item.state==Capture.WAITING) "زمان‌بندی این ضبط لغو شود؟" else "فایل ضبط‌شده حذف شود؟"
+        if (item.keep) { note(liveText("ابتدا قفل ضبط را بردارید", "Unlock the recording first"));return }
+        val question=if(item.state==Capture.WAITING) liveText("زمان‌بندی این ضبط لغو شود؟", "Cancel this scheduled recording?") else liveText("فایل ضبط‌شده حذف شود؟", "Delete the recording?")
         AlertDialog.Builder(this).setTitle(question).setMessage(item.title)
-            .setNegativeButton("بازگشت",null).setPositiveButton("تأیید") { _,_ ->
+            .setNegativeButton(liveText("بازگشت", "Back"),null).setPositiveButton(liveText("تأیید", "Confirm")) { _,_ ->
                 if (book.get(item.id)?.state!=item.state) { render(); return@setPositiveButton }
                 kotlin.concurrent.thread {
                     val ok = RecordingStore(applicationContext).removeItem(item)
                     runOnUiThread {
-                        if(!ok) note("حذف نشد. دسترسی پوشه را بررسی کنید")
+                        if(!ok) note(liveText("حذف نشد. دسترسی پوشه را بررسی کنید", "Could not delete. Check folder access"))
                         render()
                     }
                 }
@@ -157,40 +188,61 @@ class RecordingsActivity:Activity() {
         val space=if (book.folder.isEmpty()) {
             val free=(noBackupFilesDir.usableSpace/MIB-96).coerceAtLeast(0)
             val minutes=free*8388608/2500000/60
-            "  ·  حدود $minutes دقیقه جا در کیفیت معمولی"
+            (if (LiveLanguage.english) "  ·  Approx. $minutes min at normal quality" else "  ·  حدود $minutes دقیقه جا در کیفیت معمولی")
         } else ""
-        val cap=if (book.cap==0L) "نامحدود" else "${book.cap/MIB/1024} گیگابایت"
-        val options=arrayOf("بدون سقف","۱ گیگابایت","۴ گیگابایت","۸ گیگابایت","۱۶ گیگابایت","۳۲ گیگابایت",
-            if (book.clean) "خاموش کردن حذف خودکار" else "فعال کردن حذف خودکار…")
-        AlertDialog.Builder(this).setTitle("مصرف $used مگابایت از $cap$space".faDigits()).setItems(options) { _,i ->
+        val cap=if (book.cap==0L) liveText("نامحدود", "Unlimited") else (if (LiveLanguage.english) "${book.cap/MIB/1024} GB" else "${book.cap/MIB/1024} گیگابایت")
+        val options=arrayOf(liveText("بدون سقف", "No limit"),liveText("۱ گیگابایت", "1 GB"),liveText("۴ گیگابایت", "4 GB"),liveText("۸ گیگابایت", "8 GB"),liveText("۱۶ گیگابایت", "16 GB"),liveText("۳۲ گیگابایت", "32 GB"),
+            if (book.clean) liveText("خاموش کردن حذف خودکار", "Disable auto-delete") else liveText("فعال کردن حذف خودکار…", "Enable auto-delete…"))
+        AlertDialog.Builder(this).setTitle((if (LiveLanguage.english) "$used MB used · Limit $cap$space" else "مصرف $used مگابایت از $cap$space").faDigits()).setItems(options) { _,i ->
             if(i<6) { book.cap=listOf(0,1,4,8,16,32)[i]*1024*MIB;budget() }
-            else if(book.clean) {book.clean=false;note("حذف خودکار خاموش شد")}
-            else AlertDialog.Builder(this).setTitle("حذف خودکار ضبط‌های قدیمی؟")
-                .setMessage("اگر سقف یا فضای آزاد کافی نباشد، فایل‌های کامل و بدون قفل از قدیمی‌ترین مورد برای همیشه حذف می‌شوند. شامل حافظهٔ جانبی هم می‌شود.")
-                .setNegativeButton("بازگشت",null).setPositiveButton("فعال‌سازی"){_,_->book.clean=true}.show()
-        }.setNegativeButton("بازگشت",null).show()
+            else if(book.clean) {book.clean=false;note(liveText("حذف خودکار خاموش شد", "Auto-delete off"))}
+            else AlertDialog.Builder(this).setTitle(liveText("حذف خودکار ضبط‌های قدیمی؟", "Auto-delete older recordings?"))
+                .setMessage(liveText("اگر سقف یا فضای آزاد کافی نباشد، فایل‌های کامل و بدون قفل از قدیمی‌ترین مورد برای همیشه حذف می‌شوند. شامل حافظهٔ جانبی هم می‌شود.", "When space runs low or the limit is reached, completed unlocked recordings are permanently deleted, oldest first. Includes external storage."))
+                .setNegativeButton(liveText("بازگشت", "Back"),null).setPositiveButton(liveText("فعال‌سازی", "Enable")){_,_->book.clean=true}.show()
+        }.setNegativeButton(liveText("بازگشت", "Back"),null).show()
     }
     private fun storage() {
-        AlertDialog.Builder(this).setTitle("محل ضبط‌های بعدی").setItems(arrayOf("حافظهٔ داخلی برنامه","انتخاب پوشه یا حافظهٔ USB")) { _,i ->
-            if (i==0) {book.folder="";render()} else runCatching {
+        AlertDialog.Builder(this).setTitle(liveText("محل ضبط‌های بعدی", "Save future recordings to")).setItems(arrayOf(liveText("حافظهٔ داخلی برنامه", "Private app storage"),liveText("انتخاب پوشه یا حافظهٔ USB", "Choose folder or USB"))) { _,i ->
+            if (i==0) {book.folder="";if(intent.getBooleanExtra("storage",false)) finish() else render()} else runCatching {
                 startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or
                     Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),90)
-            }.onFailure { note("انتخاب پوشه در این دستگاه در دسترس نیست") }
-        }.show()
+            }.onFailure { note(liveText("انتخاب پوشه در این دستگاه در دسترس نیست", "Folder picker unavailable")) }
+        }.setOnCancelListener { if(intent.getBooleanExtra("storage",false)) finish() }.show()
     }
     @Deprecated("TV document picker")
     override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
         super.onActivityResult(requestCode,resultCode,data)
-        if (requestCode!=90 || resultCode!=RESULT_OK) return
+        if (requestCode==91) {
+            val id=exportId
+            exportId=null
+            if(resultCode!=RESULT_OK) return
+            val folder=data?.data?.toString() ?: return
+            val item=id?.let(book::get) ?: return note(liveText("ضبط پیدا نشد", "Recording missing"))
+            val app=applicationContext
+            note(liveText("در حال کپی و بررسی تمام بخش‌ها", "Copying and verifying all parts"))
+            kotlin.concurrent.thread {
+                val ok=runCatching { RecordingStore(app).export(item,folder) }.getOrDefault(false)
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    app.note(if(ok) liveText("کپی تأیید شد  ·  ", "Copy verified  ·  ")+app.recordLocation(folder)
+                        else liveText("کپی انجام نشد. دسترسی، فضا و اتصال حافظه را بررسی کنید", "Copy failed. Check access, space and drive connection"))
+                }
+            }
+            return
+        }
+        if (requestCode!=90) return
+        if (resultCode!=RESULT_OK) {
+            if(intent.getBooleanExtra("storage",false)) finish()
+            return
+        }
         val uri = data?.data ?: return
         runCatching {
             contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
             book.folder=uri.toString()
-            render()
-        }.onFailure { note("دسترسی پایدار به این پوشه ممکن نیست") }
+            if(intent.getBooleanExtra("storage",false)) finish() else render()
+        }.onFailure { note(liveText("دسترسی پایدار به این پوشه ممکن نیست", "Persistent folder access unavailable")) }
     }
     private fun feeds() {
-        if(updating) {note("در حال دریافت جدول");return}
+        if(updating) {note(liveText("در حال دریافت جدول", "Downloading guide"));return}
         val field=EditText(this).apply {
             hint="https://example.org/guide.xml.gz"
             setText(ExtraGuide.urls(this@RecordingsActivity))
@@ -198,20 +250,20 @@ class RecordingsActivity:Activity() {
             maxLines=4
             textDirection=View.TEXT_DIRECTION_LTR
         }
-        AlertDialog.Builder(this).setTitle("تا سه نشانی جدول پخش")
-            .setMessage("نشانی‌های HTTPS را با فاصله جدا کنید. برای حذف، کادر را خالی کنید.")
-            .setView(field).setNegativeButton("بازگشت",null).setPositiveButton("ذخیره و دریافت") { _,_ ->
+        AlertDialog.Builder(this).setTitle(liveText("تا سه نشانی جدول پخش", "Up to three guide URLs"))
+            .setMessage(liveText("نشانی‌های HTTPS را با فاصله جدا کنید. برای حذف، کادر را خالی کنید.", "Separate HTTPS URLs with spaces. Clear to remove."))
+            .setView(field).setNegativeButton(liveText("بازگشت", "Back"),null).setPositiveButton(liveText("ذخیره و دریافت", "Save and download")) { _,_ ->
                 val urls = field.text.toString()
                 updating=true
                 kotlin.concurrent.thread {
                     val message=runCatching {
-                        if (!ExtraGuide.set(applicationContext,urls)) "نشانی معتبر نیست"
-                        else if(urls.isBlank()) "نشانی‌ها حذف شدند"
+                        if (!ExtraGuide.set(applicationContext,urls)) liveText("نشانی معتبر نیست", "Invalid URL")
+                        else if(urls.isBlank()) liveText("نشانی‌ها حذف شدند", "URLs removed")
                         else {
                             val n=ExtraGuide.update(applicationContext,true,cancel::get)
-                            if (n>0) "$n برنامه دریافت شد".faDigits() else "جدول تازه پیدا نشد"
+                            if (n>0) (if (LiveLanguage.english) "Listings received: $n" else "$n برنامه دریافت شد").faDigits() else liveText("جدول تازه پیدا نشد", "No new guide found")
                         }
-                    }.getOrDefault("دریافت جدول ناموفق بود")
+                    }.getOrDefault(liveText("دریافت جدول ناموفق بود", "Guide download failed"))
                     runOnUiThread {updating=false;if(!isDestroyed) note(message)}
                 }
             }.show()
@@ -237,22 +289,22 @@ class RecordingsActivity:Activity() {
         playing=item
         RecordingStore.watching=item.id
         controls.put(ui.label(item.title,16,true),0,FILL,1f)
-        controls.put(ui.action("۳۰ ثانیه عقب"){engine.seekTo((engine.currentPosition-30000).coerceAtLeast(0))},ui.d(142),FILL)
-        val pause=ui.action("مکث") {}
+        controls.put(ui.action(liveText("۳۰ ثانیه عقب", "Back 30 sec")){engine.seekTo((engine.currentPosition-30000).coerceAtLeast(0))},ui.d(142),FILL)
+        val pause=ui.action(liveText("مکث", "Pause")) {}
         pause.setOnClickListener { if(engine.isPlaying) engine.pause() else engine.play() }
         controls.put(pause,ui.d(90),FILL,gap=ui.d(6))
-        controls.put(ui.action("۳۰ ثانیه جلو"){engine.seekTo(engine.currentPosition+30000)},ui.d(142),FILL,gap=ui.d(6))
+        controls.put(ui.action(liveText("۳۰ ثانیه جلو", "Forward 30 sec")){engine.seekTo(engine.currentPosition+30000)},ui.d(142),FILL,gap=ui.d(6))
         fun showTracks(text:Boolean) {
             val options=tracks.options(text) { caption.visibility=View.GONE }
-            AlertDialog.Builder(this).setTitle(if(text) "زیرنویس ضبط" else "زبان صدا")
+            AlertDialog.Builder(this).setTitle(if(text) liveText("زیرنویس ضبط", "Recorded subtitles") else liveText("زبان صدا", "Audio language"))
                 .setSingleChoiceItems(options.map { it.label }.toTypedArray(),options.indexOfFirst { it.active }) { dialog,i ->
                     if(player===engine) options[i].select()
                     dialog.dismiss()
                 }.show()
         }
-        controls.put(ui.action("صدا"){showTracks(false)},ui.d(86),FILL,gap=ui.d(6))
-        controls.put(ui.action("زیرنویس"){showTracks(true)},ui.d(102),FILL,gap=ui.d(6))
-        controls.put(ui.action("بازگشت"){closeMovie()},ui.d(98),FILL,gap=ui.d(6))
+        controls.put(ui.action(liveText("صدا", "Audio")){showTracks(false)},ui.d(86),FILL,gap=ui.d(6))
+        controls.put(ui.action(liveText("زیرنویس", "Subtitles")){showTracks(true)},ui.d(102),FILL,gap=ui.d(6))
+        controls.put(ui.action(liveText("بازگشت", "Back")){closeMovie()},ui.d(98),FILL,gap=ui.d(6))
         frame.addView(controls,FrameLayout.LayoutParams(FILL,ui.d(50),Gravity.BOTTOM))
         setContentView(frame)
         pause.requestFocus()
@@ -265,12 +317,12 @@ class RecordingsActivity:Activity() {
                 caption.text=cueGroup.cues.mapNotNull { it.text }.joinToString("\n")
                 caption.visibility=if(caption.text.isBlank()) View.GONE else View.VISIBLE
             }
-            override fun onIsPlayingChanged(isPlaying:Boolean) { pause.text=if(isPlaying) "مکث" else "پخش" }
+            override fun onIsPlayingChanged(isPlaying:Boolean) { pause.text=if(isPlaying) liveText("مکث", "Pause") else liveText("پخش", "Play") }
             override fun onPlaybackStateChanged(state:Int) {
                 if (state==Player.STATE_ENDED && player===engine) { playing=null;book.put(item.copy(position=0,part=0));closeMovie() }
             }
             override fun onPlayerError(error:androidx.media3.common.PlaybackException) {
-                if (player===engine) {note("فایل قابل پخش نیست یا در دسترس نیست");closeMovie()}
+                if (player===engine) {note(liveText("فایل قابل پخش نیست یا در دسترس نیست", "File unavailable or unplayable"));closeMovie()}
             }
         })
         val files=item.files().map { MediaItem.fromUri(Uri.parse(it)) }

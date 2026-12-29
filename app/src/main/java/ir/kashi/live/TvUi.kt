@@ -36,7 +36,7 @@ internal fun View.remoteTarget() {
     }
 }
 
-internal fun String.faDigits() = map { if (it in '0'..'9') '۰' + (it - '0') else it }.joinToString("")
+internal fun String.faDigits() = if (LiveLanguage.english) this else map { if (it in '0'..'9') '۰' + (it - '0') else it }.joinToString("")
 
 internal fun LinearLayout.put(v: View, w: Int, h: Int, weight: Float = 0f, gap: Int = 0) {
     addView(v, LinearLayout.LayoutParams(w, h, weight).also {
@@ -59,7 +59,7 @@ internal class TvUi(val activity: Activity) {
         }
     fun line(vertical: Boolean = false) = LinearLayout(activity).apply {
         orientation = if (vertical) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
-        layoutDirection = View.LAYOUT_DIRECTION_RTL
+        layoutDirection = LiveLanguage.direction
         gravity = Gravity.CENTER_VERTICAL
     }
     fun label(value: String, size: Int = 16, bold: Boolean = false, color: Int = TEXT) =
@@ -69,7 +69,7 @@ internal class TvUi(val activity: Activity) {
             setTextSize(TypedValue.COMPLEX_UNIT_PX, d(size).toFloat())
             setTextColor(color)
             gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            textDirection = View.TEXT_DIRECTION_FIRST_STRONG_RTL
+            textDirection = LiveLanguage.textDirection
             setSingleLine()
             ellipsize = TextUtils.TruncateAt.END
             includeFontPadding = false

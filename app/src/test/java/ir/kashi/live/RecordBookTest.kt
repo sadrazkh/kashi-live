@@ -194,4 +194,36 @@ class RecordBookTest {
         assertEquals(input.length(),count)
         assertArrayEquals(input.readBytes(),output.readBytes())
     }
+    @Test fun successfulSamplesMustStillMatchRouteAndSource() {
+        val source=Source("https://stream.example.org/live.m3u8","","","")
+        val now=System.currentTimeMillis()
+        RecordProbe.save(app,"TV",source.url,true,now)
+        assertEquals(listOf("TV"),RecordProbe.tested(app,now) { listOf(source) })
+        assertTrue(RecordProbe.tested(app,now) { emptyList() }.isEmpty())
+        assertTrue(RecordProbe.tested(app,now+25*HOUR_MS) { listOf(source) }.isEmpty())
+        val old=Names.elsewhere
+        try {
+            Names.elsewhere={true}
+            assertTrue(RecordProbe.tested(app,now) { listOf(source) }.isEmpty())
+        } finally { Names.elsewhere=old }
+        RecordProbe.save(app,"TV",source.url,false,now)
+        assertTrue(RecordProbe.tested(app,now) { listOf(source) }.isEmpty())
+    }
+
+    @Test fun readablePartNamesAndSafeFailedExport() {
+        val app=RuntimeEnvironment.getApplication()
+        val book=RecordBook(app)
+        val store=RecordingStore(app)
+        val job=Capture("key","TV/1","News:../live",0L,60000L,state=Capture.DONE)
+        assertTrue(job.recordName(2,true).contains("TV_1-News_live"))
+        assertTrue(job.recordName(2,true).endsWith("-002.mp4"))
+        val (uri,out)=store.open(job,"",false,1)
+        out.use { it.write(123) }
+        val saved=job.copy(uri=uri,bytes=1)
+        book.put(saved)
+        assertFalse(store.export(saved,"content://invalid"))
+        assertEquals(saved,book.get(saved.id))
+        assertEquals(1L,File(android.net.Uri.parse(uri).path!!).length())
+        assertTrue(store.removeItem(saved))
+    }
 }

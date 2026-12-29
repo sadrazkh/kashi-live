@@ -3,8 +3,10 @@ package ir.kashi.live
 import android.view.View
 import android.widget.TextView
 
-internal enum class FileKind(val code: Int, val title: String) {
-    PLAYLIST(74, "فهرست من"), GUIDE(75, "جدول پخش"), REPLACE_PLAYLIST(76, "فهرست من")
+internal enum class FileKind(val code: Int, private val faLabel: String, private val enLabel: String) {
+    PLAYLIST(74, "فهرست من", "My list"), GUIDE(75, "جدول پخش", "TV guide"), REPLACE_PLAYLIST(76, "فهرست من", "My list");
+
+    val title get() = liveText(faLabel, enLabel)
 }
 
 internal class ImportPanel(
@@ -19,14 +21,14 @@ internal class ImportPanel(
         maxLines = 2
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
     }
-    private val stop = ui.action("لغو عملیات",15,cancel).apply { visibility = View.GONE }
+    private val stop = ui.action(liveText("لغو عملیات", "Cancel"),15,cancel).apply { visibility = View.GONE }
     private val rows = listOf(FileKind.PLAYLIST, FileKind.GUIDE)
     private val choose = rows.associateWith { kind ->
-        ui.action(if (kind == FileKind.GUIDE) "انتخاب فایل XMLTV" else "انتخاب فایل M3U",16) {
+        ui.action(if (kind == FileKind.GUIDE) liveText("انتخاب فایل XMLTV", "Choose XMLTV") else liveText("انتخاب فایل M3U", "Choose M3U"),16) {
             if (!busy) { reset(); pick(kind) }
         }
     }
-    private val replace = ui.action("جایگزینی فهرست",15) {
+    private val replace = ui.action(liveText("جایگزینی فهرست", "Replace list"),15) {
         if (!busy) { reset(); pick(FileKind.REPLACE_PLAYLIST) }
     }
     var editAddress: (android.widget.EditText)->Unit = {}
@@ -48,13 +50,13 @@ internal class ImportPanel(
         if(!initialized && address.length()==0) address.setText(value)
         initialized=true
     }
-    private val download=ui.action("دریافت و ذخیره",14) {
+    private val download=ui.action(liveText("دریافت و ذخیره", "Download and save"),14) {
         if(!busy && address.text.isNotBlank()) refreshAddress(address.text.toString())
-        else if(!busy) status.text="نشانی مستقیم و عمومی فهرست را وارد کنید."
+        else if(!busy) status.text=liveText("نشانی مستقیم و عمومی فهرست را وارد کنید.", "Enter a direct public playlist URL.")
     }
-    private val disconnect=ui.action("قطع اتصال",14) {
-        if(!busy) android.app.AlertDialog.Builder(ui.activity).setMessage("نشانی و شبکه‌های فهرست آنلاین حذف شوند؟")
-            .setPositiveButton("حذف") { _,_ -> refreshAddress("") }.setNegativeButton("لغو",null).show()
+    private val disconnect=ui.action(liveText("قطع اتصال", "Disconnect"),14) {
+        if(!busy) android.app.AlertDialog.Builder(ui.activity).setMessage(liveText("نشانی و شبکه‌های فهرست آنلاین حذف شوند؟", "Remove the online URL and its channels?"))
+            .setPositiveButton(liveText("حذف", "Delete")) { _,_ -> refreshAddress("") }.setNegativeButton(liveText("لغو", "Cancel"),null).show()
     }
     private val personal = Playlist(ui.activity)
     private val alternatives = ui.action("",15) {
@@ -64,11 +66,11 @@ internal class ImportPanel(
             showAlternatives()
         }
     }
-    private val match = ui.action("تطبیق نام‌ها",15) { if(!busy) review() }
+    private val match = ui.action(liveText("تطبیق نام‌ها", "Match names"),15) { if(!busy) review() }
     private fun review() {
         val activity=ui.activity
         enable(match,false)
-        status.text="در حال تطبیق نام شبکه‌ها…"
+        status.text=liveText("در حال تطبیق نام شبکه‌ها…", "Matching channels…")
         kotlin.concurrent.thread(name="match-stations",isDaemon=true) {
             val rows=runCatching {
                 Catalog(activity.applicationContext).use { personal.suggestions(it.search("","fas",2048)) }
@@ -78,34 +80,34 @@ internal class ImportPanel(
                 enable(match,!busy)
                 if(busy) return@runOnUiThread
                 if(rows.isNullOrEmpty()) {
-                    status.text=if(rows==null) "خواندن فهرست ممکن نشد" else "نام مشابه تازه‌ای در فهرست پیدا نشد."
+                    status.text=if(rows==null) liveText("خواندن فهرست ممکن نشد", "Could not read the list") else liveText("نام مشابه تازه‌ای در فهرست پیدا نشد.", "No new matches found.")
                     return@runOnUiThread
                 }
-                status.text="هر لینک را فقط به یک شبکه وصل کنید."
+                status.text=liveText("هر لینک را فقط به یک شبکه وصل کنید.", "Link each stream to one channel only.")
                 val existing=personal.approved()
                 val selected=BooleanArray(rows.size) { rows[it].key in existing }
-                val labels=rows.map { it.title+"  ←  "+it.channel.fa.ifBlank { it.channel.name }+"  ("+it.channel.id+")\n"+it.host }
+                val labels=rows.map { it.title+"  ←  "+it.channel.displayName+"  ("+it.channel.id+")\n"+it.host }
                 android.app.AlertDialog.Builder(activity)
-                    .setTitle("تأیید لینک‌های پشتیبان شخصی")
+                    .setTitle(liveText("تأیید لینک‌های پشتیبان شخصی", "Confirm personal backups"))
                     .setMultiChoiceItems(labels.toTypedArray(),selected) { dialog,i,checked ->
                         selected[i]=checked
                         if(checked) rows.indices.filter { it!=i && rows[it].item==rows[i].item }.forEach {
                             selected[it]=false
                             (dialog as android.app.AlertDialog).listView.setItemChecked(it,false)
                         }
-                    }.setNegativeButton("لغو",null)
-                    .setPositiveButton("ذخیره") { _,_ ->
+                    }.setNegativeButton(liveText("لغو", "Cancel"),null)
+                    .setPositiveButton(liveText("ذخیره", "Save")) { _,_ ->
                         val links=rows.filterIndexed { i,_ -> selected[i] }
                         personal.approve(links)
                         if(links.isNotEmpty()) personal.alternativesEnabled=true
                         showAlternatives()
-                        status.text=(links.size.toString()+" تطبیق ذخیره شد. منابع هم‌زبان و هم‌نسخه قابل استفاده‌اند.").faDigits()
+                        status.text=(links.size.toString()+liveText(" تطبیق ذخیره شد. منابع هم‌زبان و هم‌نسخه قابل استفاده‌اند.", " matches saved. Sources with the same language and edition can be used.")).faDigits()
                     }.show()
             }
         }
     }
     private val erase = rows.associateWith { kind ->
-        ui.action("حذف",15) {
+        ui.action(liveText("حذف", "Delete"),15) {
             if (busy) return@action
             if (confirming == kind) {
                 reset()
@@ -114,26 +116,26 @@ internal class ImportPanel(
         }
     }
     private val state = rows.associateWith { ui.label("",15,color=GREEN) }
-    private val back = ui.action("بازگشت",16,dismiss)
+    private val back = ui.action(liveText("بازگشت", "Back"),16,dismiss)
     override val view = ui.line(true).apply {
         setBackgroundColor(BG)
         setPadding(ui.d(70),ui.d(16),ui.d(70),ui.d(16))
         put(ui.line().apply {
-            put(ui.label("فهرست و جدول پخش",25,true),0,FILL,1f)
+            put(ui.label(liveText("فهرست و جدول پخش", "Lists and guide"),25,true),0,FILL,1f)
             put(back,ui.d(116),FILL)
         },FILL,ui.d(46))
         put(ui.line().apply {
-            put(ui.label("فهرست آنلاین",15,true,GOLD),ui.d(116),FILL)
+            put(ui.label(liveText("فهرست آنلاین", "Online list"),15,true,GOLD),ui.d(116),FILL)
             put(address,0,FILL,1f)
             put(download,ui.d(136),FILL,gap=ui.d(8))
             put(disconnect,ui.d(113),FILL,gap=ui.d(8))
         },FILL,ui.d(42),gap=ui.d(4))
-        put(ui.label("فقط نشانی عمومی و معتبر M3U بدون رمز. هر ۶ ساعت هنگام استفاده با اینترنت غیرحجمی.",14,color=MUTED),FILL,ui.d(25))
+        put(ui.label(liveText("فقط نشانی عمومی و معتبر M3U بدون رمز. هر ۶ ساعت هنگام استفاده با اینترنت غیرحجمی.", "Use a public M3U URL without credentials. Refreshes every 6 hours in use on unmetered networks."),14,color=MUTED),FILL,ui.d(25))
         for (kind in rows) {
             put(ui.label(kind.title,19,true,GOLD),FILL,ui.d(30),gap=ui.d(4))
             val detail = if (kind == FileKind.GUIDE)
-                "فایل XML یا GZ را انتخاب کنید. هنگام تماشا «جدول پخش» را بزنید."
-            else "فایل‌های M3U با لینک‌های مجاز HTTPS را یکی‌یکی اضافه کنید. لینک‌های تکراری نادیده گرفته می‌شوند."
+                liveText("فایل XML یا GZ را انتخاب کنید. هنگام تماشا «جدول پخش» را بزنید.", "Choose XML or GZ, then open TV guide while watching.")
+            else liveText("فایل‌های M3U با لینک‌های مجاز HTTPS را یکی‌یکی اضافه کنید. لینک‌های تکراری نادیده گرفته می‌شوند.", "Add M3U files with authorized HTTPS links one at a time. Duplicates are skipped.")
             put(ui.label(detail,16,color=MUTED),FILL,ui.d(32))
             put(ui.line().apply {
                 put(choose.getValue(kind),ui.d(202),FILL)
@@ -144,7 +146,7 @@ internal class ImportPanel(
             if (kind == FileKind.PLAYLIST) put(ui.line().apply {
                 put(alternatives,ui.d(260),FILL)
                 put(match,ui.d(138),FILL,gap=ui.d(10))
-                put(ui.label("شناسهٔ یکسان یا تطبیق تأییدشده",14,color=MUTED),
+                put(ui.label(liveText("شناسهٔ یکسان یا تطبیق تأییدشده", "Same ID or confirmed match"),14,color=MUTED),
                     0,FILL,1f,ui.d(16))
             },FILL,ui.d(48),gap=ui.d(10))
         }
@@ -152,7 +154,7 @@ internal class ImportPanel(
             put(status,0,FILL,1f)
             put(stop,ui.d(135),FILL,gap=ui.d(12))
         },FILL,ui.d(56),gap=ui.d(10))
-        put(ui.label("«جایگزینی فهرست» همهٔ شبکه‌های شخصی قبلی را حذف می‌کند. جدول پخش جدید جایگزین قبلی می‌شود.",14,color=MUTED),FILL,ui.d(38))
+        put(ui.label(liveText("«جایگزینی فهرست» همهٔ شبکه‌های شخصی قبلی را حذف می‌کند. جدول پخش جدید جایگزین قبلی می‌شود.", "Replace list removes all personal channels. New guide data replaces the old guide."),14,color=MUTED),FILL,ui.d(38))
     }
 
     init {
@@ -173,7 +175,7 @@ internal class ImportPanel(
         address.isEnabled=!busy
         status.text = note
         stop.visibility = if (loading) View.VISIBLE else View.GONE
-        choose.getValue(FileKind.PLAYLIST).text = if (playlist) "افزودن فایل M3U" else "انتخاب فایل M3U"
+        choose.getValue(FileKind.PLAYLIST).text = if (playlist) liveText("افزودن فایل M3U", "Add M3U file") else liveText("انتخاب فایل M3U", "Choose M3U")
         replace.visibility = if (playlist) View.VISIBLE else View.GONE
         enable(replace, playlist && !loading)
         showAlternatives()
@@ -181,7 +183,7 @@ internal class ImportPanel(
         enable(match, playlist && !loading)
         for (kind in rows) {
             val installed = if (kind == FileKind.GUIDE) guide else playlist
-            state.getValue(kind).text = if (installed) "روی دستگاه ذخیره شده" else "فایلی وارد نشده"
+            state.getValue(kind).text = if (installed) liveText("روی دستگاه ذخیره شده", "Saved locally") else liveText("فایلی وارد نشده", "No file imported")
             enable(choose.getValue(kind), !loading)
             enable(erase.getValue(kind), installed && !loading)
         }
@@ -190,7 +192,7 @@ internal class ImportPanel(
 
     private fun showAlternatives() {
         val enabled = personal.alternativesEnabled
-        alternatives.text = if (enabled) "منبع جایگزین از فهرست من · روشن" else "منبع جایگزین از فهرست من · خاموش"
+        alternatives.text = if (enabled) liveText("منبع جایگزین از فهرست من · روشن", "Backups from My list · On") else liveText("منبع جایگزین از فهرست من · خاموش", "Backups from My list · Off")
         ui.style(alternatives, enabled)
     }
 
@@ -201,14 +203,14 @@ internal class ImportPanel(
     }
 
     private fun reset() {
-        confirming?.let { erase.getValue(it).text = "حذف" }
+        confirming?.let { erase.getValue(it).text = liveText("حذف", "Delete") }
         confirming = null
     }
 
     private fun confirm(kind: FileKind) {
         reset()
         confirming = kind
-        erase.getValue(kind).text = "تأیید حذف"
+        erase.getValue(kind).text = liveText("تأیید حذف", "Confirm deletion")
     }
 
     override fun focus() { (if (busy) stop else choose.getValue(FileKind.PLAYLIST)).requestFocus() }

@@ -20,7 +20,7 @@ internal class TvKeyboard(
     private val en = if(urlMode) listOf("1234567890","qwertyuiop","asdfghjkl.","zxcvbnm-_/~:")
         else listOf("1234567890","qwertyuiop","asdfghjkl","zxcvbnm+-")
     private var uppercase=false
-    private var latin = urlMode || target.text.any { it in 'a'..'z' || it in 'A'..'Z' }
+    private var latin = urlMode || (LiveLanguage.english && target.text.isEmpty()) || target.text.any { it in 'a'..'z' || it in 'A'..'Z' }
     val view = ui.line(true).apply {
         setBackgroundColor(BG)
         setPadding(ui.d(72),ui.d(12),ui.d(72),ui.d(12))
@@ -55,33 +55,33 @@ internal class TvKeyboard(
         if(urlMode) uppercase=!uppercase else latin = !latin
         makeKeys()
     }
-    private val submit = ui.action(if(urlMode) "تأیید" else "دیدن نتایج",18) { finish(true) }.also { ui.style(it,true) }
+    private val submit = ui.action(if(urlMode) liveText("تأیید", "Confirm") else liveText("دیدن نتایج", "Show results"),18) { finish(true) }.also { ui.style(it,true) }
 
     private val picks = List(3) { i ->
         ui.action("", 16) { onPick?.invoke(i) }.apply { visibility = View.INVISIBLE }
     }
-    private val notice = ui.label("برای پیشنهاد شبکه، نام آن را بنویسید", 15, color = MUTED)
+    private val notice = ui.label(liveText("برای پیشنهاد شبکه، نام آن را بنویسید", "Type a name to see suggestions"), 15, color = MUTED)
         .apply { gravity = Gravity.CENTER }
 
     fun suggest(channels: List<Channel>?) {
         if (onPick == null) return
         val rows = if (field.text.isBlank()) emptyList() else channels
         notice.text = when {
-            field.text.isBlank() -> "برای پیشنهاد شبکه، نام آن را بنویسید"
-            rows == null -> "در حال جست‌وجو…"
-            else -> "شبکه‌ای پیدا نشد"
+            field.text.isBlank() -> liveText("برای پیشنهاد شبکه، نام آن را بنویسید", "Type a name to see suggestions")
+            rows == null -> liveText("در حال جست‌وجو…", "Searching…")
+            else -> liveText("شبکه‌ای پیدا نشد", "No channels found")
         }
         notice.visibility = if (rows.isNullOrEmpty()) View.VISIBLE else View.GONE
         picks.forEachIndexed { i, key ->
             val c = rows?.getOrNull(i)
             key.visibility = if (c == null) View.INVISIBLE else View.VISIBLE
-            key.text = c?.let { it.fa.ifBlank { it.name } }.orEmpty()
-            key.contentDescription = "پخش " + key.text
+            key.text = c?.let { it.displayName }.orEmpty()
+            key.contentDescription = liveText("پخش ", "Play ") + key.text
         }
     }
 
     init {
-        view.put(ui.label(if (onPick == null) target.hint.toString() else "جست‌وجوی شبکه",23,true),FILL,ui.d(46))
+        view.put(ui.label(if (onPick == null) target.hint.toString() else liveText("جست‌وجوی شبکه", "Channel search"),23,true),FILL,ui.d(46))
         view.put(field,FILL,ui.d(60),gap=ui.d(6))
         if (onPick != null) {
             val row = ui.line()
@@ -94,9 +94,9 @@ internal class TvKeyboard(
         view.put(keys,FILL,ui.d(244),gap=ui.d(10))
         val commands = ui.line()
         commands.put(switch,0,FILL,1.1f)
-        commands.put(ui.action("پاک کردن") { field.text.clear() },0,FILL,1f,ui.d(8))
-        commands.put(ui.action("فاصله",18) { insert(" ") },0,FILL,1.6f,ui.d(8))
-        commands.put(ui.action("حذف حرف") { erase() },0,FILL,1f,ui.d(8))
+        commands.put(ui.action(liveText("پاک کردن", "Clear")) { field.text.clear() },0,FILL,1f,ui.d(8))
+        commands.put(ui.action(liveText("فاصله", "Space"),18) { insert(" ") },0,FILL,1.6f,ui.d(8))
+        commands.put(ui.action(liveText("حذف حرف", "Delete")) { erase() },0,FILL,1f,ui.d(8))
         commands.put(submit,0,FILL,1.45f,ui.d(8))
         view.put(commands,FILL,ui.d(54),gap=ui.d(10))
         makeKeys()

@@ -59,6 +59,24 @@ class GuideTest {
         assertTrue(reader.schedule(id, now).isEmpty())
     }
 
+    @Test fun nextDayFilterAndBilingualTitles() {
+        val app=RuntimeEnvironment.getApplication()
+        val prefs=app.getSharedPreferences("kashi-live-ui",0)
+        try {
+            prefs.edit().putString("language","en").apply()
+            LiveLanguage.load(app)
+            guide.replace(sample.replace("<title>News</title>","<title lang='en'>News</title>").byteInputStream(), now)
+            assertEquals("News",guide.schedule(id,now).first().title)
+            assertTrue(id in guide.stations(now,now+24*HOUR_MS))
+            assertFalse(id in guide.stations(now,now-15*60_000L))
+            assertTrue(id in guide.stations(now+HOUR_MS))
+            assertFalse(id in guide.stations(now+75*60_000L))
+        } finally {
+            prefs.edit().clear().apply()
+            LiveLanguage.load(app)
+        }
+    }
+
     @Test fun badOrCancelledImportsPreserveLastGoodSchedule() {
         assertEquals(3, guide.replace(sample.byteInputStream(), now))
         for (xml in listOf(

@@ -318,3 +318,6 @@ WildNature.us|طبیعت وحشی
 HistoryModernMarvels.us|شگفتی‌های مدرن
 TrueHistoryChannel.us|تاریخ واقعی
 SpaceSeries.us|مجموعه فضایی
+TravelEscapes.us|تراول اسکیپس
+SportsFirst.us|اسپورتس فرست
+FREEVibesNature.us|فری وایبز طبیعت
