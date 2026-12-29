@@ -4,7 +4,7 @@ package ir.kashi.live
 internal object ChannelGroups {
     private val football = setOf(
         "PersianaSports.fr","PersianaSports2.fr","PersianaSports3.fr","PersianaSports4.fr",
-        "GoalTV.us","IRIB3.ir","VarzeshTV.ir","CBCSport.az","ASpor.tr","TRTSpor.tr","HTSporTV.tr","TV85.tr",
+        "FutbolNetwork.mx","GoalTV.us","IRIB3.ir","VarzeshTV.ir","CBCSport.az","ASpor.tr","TRTSpor.tr","HTSporTV.tr","TV85.tr",
         "FIFAPlus.uk","FIFAPlusWomen.uk","RealMadridTV.es","RealMadridTVEnglish.es",
         "InterTV.it","Inter247.it","BetisTV.es","LazioStyleChannel.it","SportitaliaSolocalcio.it","TUDN.us"
     )

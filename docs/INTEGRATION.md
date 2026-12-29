@@ -1,4 +1,8 @@
-# Kashi Live v0.24.1 integration notes
+# Kashi Live v0.25.0 integration notes
+
+Use the v0.25.0 tag and live_version 0.25.0. Standalone version code 27. Sync all Live sources and assets, including catalog.db and arrivals.txt. No new host callback, permission, service, activity or library. The expanded XMLTV collection and source checks run on GitHub Actions. Media3 1.4.1 remains supported.
+
+## Earlier integration changes in v0.24.1
 
 The standalone version code is 26. Use the v0.24.1 tag, the existing live_version string set to 0.24.1 and the complete Live assets. The corrected catalog.db records the SHA-256 of the committed farsi24.json bytes. The lineup and player code are unchanged from v0.24.0.
 

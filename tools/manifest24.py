@@ -37,13 +37,58 @@ def read(url):
         conn.close()
 
 
-def sample(url, fetch=read):
+def advertised(master):
+    """Record declarations only. Never return a variant URL or arbitrary tag values."""
+    sizes, audio, subs = set(), set(), set()
+    for line in master.splitlines():
+        if line.startswith("#EXT-X-STREAM-INF:"):
+            match = re.search(r"(?:[:,])RESOLUTION=(\d{1,5}x\d{1,5})(?:,|$)", line)
+            if match:
+                sizes.add(match[1])
+        elif line.startswith("#EXT-X-MEDIA:"):
+            kind = re.search(r"(?:[:,])TYPE=(AUDIO|SUBTITLES)(?:,|$)", line)
+            lang = re.search(r'(?:[:,])LANGUAGE="([a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})?)"',line)
+            if kind and lang:
+                (audio if kind[1]=="AUDIO" else subs).add(lang[1].lower())
+    return dict(resolutions=sorted(sizes)[:16],audio=sorted(audio)[:16],subtitles=sorted(subs)[:16])
+
+
+def history(rows, previous, now):
+    """Keep the last four 12-hour UTC slots per URL. Repeated runs cannot mask a failure."""
+    slot = now // 43200
+    saved = {}
+    for ref, values in previous.items():
+        if isinstance(values,dict) and re.fullmatch("[0-9a-f]{24}",ref):
+            kept = {str(i):values[str(i)] for i in range(slot-3,slot+1)
+                    if type(values.get(str(i))) is bool}
+            if kept:
+                saved[ref] = kept
+    for row in rows:
+        values = saved.setdefault(row["ref"],{})
+        values[str(slot)] = values.get(str(slot),True) and row["advanced"]
+        for hours in (24,48):
+            samples = [values[str(i)] for i in range(slot-hours//12+1,slot+1) if str(i) in values]
+            row[f"window{hours}h"] = dict(observed=len(samples),advancing=sum(samples),
+                                          expected=hours//12)
+    return saved
+
+
+def priority_paths():
+    # Include GEM primaries and newly reviewed routes independently of the daily rotation.
+    from gem12 import inventory
+    return inventory() + [row for name in ("routes25.json", "sport25.json")
+                          for row in json.loads(Path(__file__).with_name(name).read_bytes())]
+
+
+def sample(url, fetch=read, details=None):
     root = urlsplit(url).netloc
     for level in range(2):
         text = fetch(url)
         if not text.startswith("#EXTM3U") or any(tag in text for tag in (
                 "#EXT-X-SESSION-KEY:", "#EXT-X-KEY:", "#EXT-X-ENDLIST")):
             raise ValueError("not clear live HLS")
+        if level == 0 and details is not None:
+            details.update(advertised(text))
         match = re.search(r"^#EXT-X-MEDIA-SEQUENCE:(\d{1,20})\s*$", text, re.M)
         if match and "#EXTINF:" in text and any(s.strip() and not s.startswith("#") for s in text.splitlines()):
             return int(match[1])
@@ -58,7 +103,7 @@ def sample(url, fetch=read):
 
 def check(row):
     try:
-        return sample(row["url"])
+        return sample(row["url"], details=row.setdefault("advertised",{}))
     except (OSError, http.client.HTTPException, ValueError) as err:
         return str(err) if type(err) is ValueError else type(err).__name__
 
@@ -71,7 +116,7 @@ def audit(rows, pause=time.sleep, probe=check):
         after = list(pool.map(probe, rows))
     return [dict(id=r["id"], host=urlsplit(r["url"]).hostname,
                  ref=hashlib.sha256(r["url"].encode()).hexdigest()[:24], first=a, second=b,
-                 advanced=type(a) is int and type(b) is int and b > a)
+                 advertised=r.get("advertised",{}), advanced=type(a) is int and type(b) is int and b > a)
             for r,a,b in zip(rows, first, after)]
 
 
@@ -88,9 +133,22 @@ def rotation(day, limit=52):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--history", type=Path)
     opts = parser.parse_args()
     now = datetime.now(timezone.utc)
     # Keep a cohort for two UTC days so the twice-daily job can compare four windows.
-    rows = audit(rotation(now.toordinal()))
+    paths = rotation(now.toordinal()) + priority_paths()
+    rows = audit(list({r["url"]: r for r in paths}.values()))
+    previous = {}
+    if opts.history and opts.history.is_file() and opts.history.stat().st_size <= 128000:
+        try:
+            state = json.loads(opts.history.read_bytes())
+            if isinstance(state,dict):
+                previous = state
+        except ValueError:
+            pass
+    saved = history(rows,previous,int(now.timestamp()))
+    if opts.history:
+        opts.history.write_text(json.dumps(saved,sort_keys=True),encoding="utf8")
     opts.out.write_text(json.dumps(dict(utc=now.isoformat(),samples=rows),indent=2),encoding="utf8")
     print(sum(r["advanced"] for r in rows), "advancing playlists of", len(rows))

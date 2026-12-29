@@ -69,6 +69,22 @@ https://alt.net/other.m3u8"""
             with self.assertRaises(ValueError):
                 hls.sample(root,lambda u:files[u].replace("v.m3u8",link))
 
+    def test_language_and_resolution_evidence(self):
+        tags = ('#EXT-X-STREAM-INF:BANDWIDTH=2000,RESOLUTION=1920x1080\n'
+                '#EXT-X-MEDIA:TYPE=AUDIO,LANGUAGE="fa",URI="private"\n'
+                '#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="1",LANGUAGE="en-GB"')
+        self.assertEqual(hls.advertised(tags),dict(resolutions=["1920x1080"],audio=["fa"],subtitles=["en-gb"]))
+
+    def test_health_windows_count_gaps_and_conservative_retries(self):
+        state = {}
+        for slot,ok in [(10,True),(11,False),(11,True),(13,True)]:
+            row = dict(ref="a"*24,advanced=ok)
+            state = hls.history([row],state,slot*43200)
+        self.assertEqual(row["window48h"],dict(observed=3,advancing=2,expected=4))
+        self.assertEqual(row["window24h"],dict(observed=1,advancing=1,expected=2))
+        self.assertEqual(hls.history([],state,18*43200),{})
+        self.assertGreaterEqual(len(hls.priority_paths()),17)
+
     def test_rotation_and_advancement(self):
         rows=hls.rotation(1,3)
         self.assertEqual(len(rows),3)
@@ -87,6 +103,13 @@ https://alt.net/other.m3u8"""
                          [("NationalGeographic.uk",1798542000,1798545600,"Sea & Sky")])
         with self.assertRaises(ValueError):
             list(docs.uk_events(page,"natgeowild","20261229"))
+
+    def test_documentary_editions_are_isolated(self):
+        xml = (b'<tv><programme channel="BBCEarth.uk" start="20261229110000 +0000" '
+               b'stop="20261229120000 +0000"><title lang="en">Earth</title></programme></tv>')
+        now = 1798542000
+        self.assertEqual(list(docs.listings(io.BytesIO(xml),docs.stations("us"),now)),[])
+        self.assertEqual(len(list(docs.listings(io.BytesIO(xml),docs.stations("uk"),now))),1)
 
     def test_documentary_scope_and_previous(self):
         now = 1798542000

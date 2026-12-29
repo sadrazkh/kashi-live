@@ -12,6 +12,11 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.25.0 preview
+
+- Open **New channels** for Futbol Network and AyM Sports. IRIB 3 and Varzesh have two additional paths in total. The APK includes 6,759 stations, with 241 Persian and 287 sports entries. With all four packs and daily additions the count reaches 6,839.
+- [Weekly discovery and health reports](docs/STATUS25.md) add country playlists, station priorities, advertised track information and 24/48-hour sample counts. The documentary guide covers more regions. National Geographic UK and Wild UK still require matching personal streams. No independent GEM route was confirmed.
+
 ## Version 0.24.1 preview
 
 This patch fixes the catalog input checksum that failed verification on GitHub for v0.24.0. The rebuilt database matches the committed line endings of farsi24.json. Channel IDs, playback URLs, search terms and user settings are unchanged. Integrators can update the Live submodule to v0.24.1 and set live_version to 0.24.1. There are no new Android dependencies, components or permissions.

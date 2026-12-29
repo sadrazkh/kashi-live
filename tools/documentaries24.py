@@ -1,5 +1,6 @@
-"""Reduce the public US schedule to exact documentary IDs on the Actions runner."""
+"""Reduce public XMLTV schedules to exact documentary IDs on the Actions runner."""
 from contextlib import closing
+from concurrent.futures import ThreadPoolExecutor
 import gzip
 import sqlite3
 import xml.etree.ElementTree as ET
@@ -12,15 +13,19 @@ SOURCE = "https://dearbulut.github.io/iptv/epg/us.xml.gz"
 EXPANDED = 96 * 1024 * 1024
 
 
-def stations():
+# Archive codes and feed countries can differ, e.g. UK instead of GB.
+COUNTRIES = ("us","ca","uk","de","in","fr","nl","es","br","ru","sg","ch","za")
+
+
+def stations(country="us"):
     with closing(sqlite3.connect(DATABASE.as_uri()+"?mode=ro", uri=True)) as db:
         return {i:{name.casefold(), fa.casefold()} for i,name,fa in db.execute(
-            """SELECT id,name,fa FROM channel WHERE country='US'
+            """SELECT id,name,fa FROM channel WHERE country=?
             AND instr(','||cats||',', ',documentary,')
-            AND instr(','||langs||',', ',eng,')""")}
+            """,(country.upper(),))}
 
 
-def listings(stream, allowed, now):
+def listings(stream, allowed, now, region="us"):
     parser = ET.XMLPullParser(("start","end"))
     root = None
     size = 0
@@ -46,8 +51,10 @@ def listings(stream, allowed, now):
             channel = item.get("channel")
             if item.tag == "programme" and channel in allowed:
                 a,b = (stamp(item.get(k,"")) for k in ("start","stop"))
-                title = next((n.text for n in item.findall("title")
-                              if n.get("lang","en").lower() in ("en","eng","en-us") and n.text), "")
+                titles = [n for n in item.findall("title") if n.text]
+                title = next((n.text for n in titles if n.get("lang","en").lower().split("-")[0] in ("en","eng")), "")
+                if not title and titles and region != "us":
+                    title = titles[0].text
                 if a and b and b>now and a<now+48*3600 and title:
                     yield channel,a,b,title
             root.clear()
@@ -80,14 +87,22 @@ def uk_feed(slug, now, download):
 
 def extend(base, previous, now, download=fetch):
     import io
-    allowed = stations()
+    groups = {code:stations(code) for code in COUNTRIES}
+    allowed = {key:names for group in groups.values() for key,names in group.items()}
     inputs = []
-    try:
-        data = download(SOURCE, 16*1024*1024)
-        with gzip.GzipFile(fileobj=io.BytesIO(data)) as xml:
-            inputs.append(encode(listings(xml, allowed, now), allowed, now))
-    except (ValueError, OSError, EOFError, ET.ParseError) as ex:
-        print("Documentary update unavailable", type(ex).__name__)
+
+    def regional(code):
+        url = SOURCE.rsplit("/",1)[0]+"/"+code+".xml.gz"
+        try:
+            data = download(url, (16 if code=="us" else 4)*1024*1024)
+            with gzip.GzipFile(fileobj=io.BytesIO(data)) as xml:
+                return encode(listings(xml, groups[code], now, code), groups[code], now)
+        except (ValueError, OSError, EOFError, ET.ParseError) as ex:
+            print("Documentary update unavailable", code, type(ex).__name__)
+            return b"<tv/>"
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        inputs.extend(pool.map(regional, COUNTRIES))
     for slug, edition in UK.items():
         allowed[edition] = set()
         try:
