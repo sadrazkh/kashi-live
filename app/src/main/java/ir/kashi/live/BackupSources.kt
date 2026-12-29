@@ -17,6 +17,8 @@ internal class BackupSources(input: BufferedReader) {
         }
     }
 
+    fun keys() = byId.keys.toSet()
+
     fun append(id: String, original: List<Source>): List<Source> {
         val rows = byId[id] ?: return original
         if (original.isEmpty() || original.size >= 5) return original

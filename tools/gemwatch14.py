@@ -8,6 +8,9 @@ from gem12 import inventory
 
 
 DIRECTORIES = {
+    "StarDustyList": "https://raw.githubusercontent.com/stardustbro/StarDustyList/main/clean_playlist.m3u",
+    "IPTV-org Turkey": "https://iptv-org.github.io/iptv/countries/tr.m3u",
+    "Free-TV Iran": "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_iran.m3u8",
     "IPTV-org Iran": "https://iptv-org.github.io/iptv/countries/ir.m3u",
     "Vidarco Persian": "https://raw.githubusercontent.com/Vidarco/IPTV/main/output/iran-persian.m3u",
     "IPTV-org TR": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/tr_gem.m3u",
@@ -19,7 +22,9 @@ DIRECTORIES = {
 
 
 def key(title):
+    title = re.sub(r"^(?:IR|TR|FA|FARSI|PERSIAN)\s*[:|\-]\s*", "", title, flags=re.I)
     for _ in range(3):
+        title = re.sub(r"\s*\[(?:HD|FHD|SD|UHD|4K|\d{3,4}p)\]\s*$", "", title, flags=re.I)
         title = re.sub(r"\s*(?:\(\d{3,4}p\)|\b(?:HD|FHD|UHD|SD|TV|4K|1080p|720p))\s*$",
                        "", title, flags=re.I)
     return normalize(title)
@@ -35,15 +40,29 @@ def matches(body, reviewed):
             if canonical and stations.setdefault(canonical, station) != station:
                 stations[canonical] = None
     hint = None
+    seen = set()
     for line_no, raw in enumerate(body.splitlines(), 1):
         line = raw.strip()
-        if line.startswith("#EXTINF:"):
-            ident = re.search(r'\btvg-id="([^"]+)"', line)
+        if line.upper().startswith("#EXTINF:"):
+            hint = None
+            if len(line) > 4096:
+                continue
+            attrs = re.findall(r"""(?:^|\s)tvg-(id|name)\s*=\s*(["'])(.*?)\2""", line, re.I)
             title = re.sub(r'"[^"]*"', '', line).partition(",")[2]
-            hint = stations.get(key(title))
-            if ident and ident[1] in stations.values():
-                hint = ident[1] if hint in (None, ident[1]) else None
+            hints = {stations.get(key(title))}
+            for field, _, value in attrs:
+                if field.lower() == "id":
+                    value = re.sub(r"[.]tr(?:@main)?$", "", value, flags=re.I)
+                    if key(value).startswith("gem") and key(value) not in stations:
+                        hints.clear()
+                        break
+                hints.add(stations.get(key(value)))
+            hints.discard(None)
+            if len(hints) == 1:
+                hint = hints.pop()
             continue
+        if line.upper().startswith(("#EXTVLCOPT:", "#KODIPROP:", "#EXTHTTP:")):
+            hint = None
         if not line or line.startswith("#"):
             continue
         station, hint = hint, None
@@ -55,6 +74,9 @@ def matches(body, reviewed):
         if (host in known or not accepted(dict(url=line)) or host.endswith(".workers.dev")
                 or any(host.endswith("."+name) for name in known)):
             continue
+        if host == "abntv.live" or host.endswith(".abntv.live") or (station, host) in seen:
+            continue
+        seen.add((station, host))
         yield station, host, line_no
 
 

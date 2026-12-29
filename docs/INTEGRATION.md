@@ -1,4 +1,10 @@
-# Kashi Live v0.18.0 integration notes
+# Kashi Live v0.19.0 integration notes
+
+Use the tag version for live_version (standalone version code 20). Update Live sources together, retaining the host Media3 1.4.1 dependencies and existing resource mapping. No new permission, activity, service, library, asset, resource contract or callback is required. The CI media version override only affects standalone verification. No host files were modified.
+
+Test source switching, early playlist termination, storage ejection, interrupted copy and a language change during recording with the box and paired phone. The free-space query is optional and failures are ignored.
+
+## Earlier integration changes in v0.18.0
 
 Use the tag version for live_version (standalone code 19). Include all Live Kotlin files, including LiveLanguage.kt, and the updated catalog.db. Keep Media3 1.4.1 and the existing manifest declarations, activities, service, permissions, proxy contract and picker callbacks. Live needs no new host dependency, component or permission. The values-en app_name translation is for the standalone launcher only. Do not replace the host launcher label.
 

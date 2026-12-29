@@ -166,6 +166,19 @@ internal class Playlist(context: Context) {
     }
 
     /** Resolve against the current snapshot only, after catalog refresh. */
+    fun alternativeIds():Set<String> {
+        if(!alternativesEnabled) return emptySet()
+        val ids=approved().mapTo(mutableSetOf()) { it.substringBefore(' ') }
+        runCatching {
+            read { db ->
+                db.rawQuery("SELECT DISTINCT guide FROM item WHERE guide<>'' LIMIT 10000",null).use { rows ->
+                    while(rows.moveToNext()) ids.add(rows.getString(0))
+                }
+            }
+        }
+        return ids
+    }
+
     fun alternatives(channel: String, original: List<Source>): List<Source> {
         if (!alternativesEnabled || channel.isBlank() || channel.startsWith("m3u:") ||
             original.isEmpty() || original.size >= MAX_SOURCES) return original

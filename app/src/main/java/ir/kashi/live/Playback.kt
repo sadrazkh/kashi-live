@@ -26,6 +26,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.source.LoadEventInfo
+import androidx.media3.exoplayer.source.MediaLoadData
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import kotlin.math.roundToInt
 
@@ -47,6 +50,7 @@ internal class StreamOption(val label: String, val active: Boolean, val select: 
 internal interface LiveEngine {
     fun timing(ms:Int) {}
     val selectedLanguages:String get()=""
+    val downloadRate:String get()=""
     val activeSource: Source?
     val resolution: String get() = ""
     fun onVerified(receive: (Source,Long,Int,Boolean) -> Unit) {}
@@ -65,6 +69,12 @@ internal interface LiveEngine {
     val positionMs:Long get()=0
     val moving:Boolean get()=false
     fun onCaption(receive: (String) -> Unit) {}
+}
+
+/** Last completed media transfer, excluding short control requests. */
+internal fun measuredRate(bytes:Long, durationMs:Long):String {
+    if(bytes<16*1024 || durationMs<50) return ""
+    return java.lang.String.format(java.util.Locale.ROOT,"%.1f Mbps",bytes*0.008/durationMs)
 }
 
 /** Fit the decoded display aspect ratio, including non-square broadcast pixels. */
@@ -199,6 +209,9 @@ internal class Playback(
     private val sync=SyncRenderers(context)
     override fun timing(ms:Int) { sync.delayMs=ms }
     override val selectedLanguages get()=tracks.description()
+    private var lastTransfer=""
+    private var lastSample=0L
+    override val downloadRate get()=if(SystemClock.elapsedRealtime()-lastSample in 0L..15_000L) lastTransfer else ""
     private val player = ExoPlayer.Builder(context,sync)
         .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultHttpDataSource.Factory()
             .setConnectTimeoutMs(4_000).setReadTimeoutMs(6_000)))
@@ -208,7 +221,23 @@ internal class Playback(
             .build())
         .setAudioAttributes(AudioAttributes.DEFAULT, true)
         .setHandleAudioBecomingNoisy(true)
-        .build().apply { setVideoSurfaceView(surface) }
+        .build().apply {
+            setVideoSurfaceView(surface)
+            // Inspect only media already fetched by this player. No speed test traffic.
+            addAnalyticsListener(object:AnalyticsListener {
+                override fun onLoadCompleted(eventTime:AnalyticsListener.EventTime,loadEventInfo:LoadEventInfo,
+                                             mediaLoadData:MediaLoadData) {
+                    if (closed || local!=null || mediaLoadData.dataType!=C.DATA_TYPE_MEDIA ||
+                        loadEventInfo.uri.scheme !in listOf("https","http")) return
+                    val sample=measuredRate(loadEventInfo.bytesLoaded,loadEventInfo.loadDurationMs)
+                    if(sample.isNotBlank()) {
+                        lastTransfer=sample
+                        lastSample=SystemClock.elapsedRealtime()
+                        report(pictureSize)
+                    }
+                }
+            })
+        }
 
     private val app=context.applicationContext
     override var shift:TimeShift?=null
@@ -450,6 +479,7 @@ internal class Playback(
         caption("")
         if (!closed) { discontinuity(); tracks.reset(stationId) }
         pictureSize = ""
+        lastTransfer = ""
         if (!closed) report("")
         frames.reset()
         buffering = false
@@ -575,7 +605,10 @@ internal class Playback(
             if (!stable && sustained) {
                 val replaced = recovery.stable()
                 recovery.current?.let {
-                    if(local==null) health.stable(it,startupMs,stalls,bufferingMs,replaced)
+                    if(local==null) {
+                        health.stable(it,startupMs,stalls,bufferingMs,replaced)
+                        health.rememberPicture(stationId,player.videoSize.height)
+                    }
                     verified?.invoke(it,startupMs,stalls,audioOnly())
                 }
             }

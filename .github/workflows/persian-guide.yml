@@ -14,6 +14,7 @@ on:
       - 'tools/*14.json'
       - 'tools/*15.py'
       - 'tools/*16.py'
+      - 'tools/*19.py'
       - 'tools/persian_feed.py'
   schedule:
     - cron: '23 */4 * * *'
@@ -80,6 +81,7 @@ jobs:
           python -B tools/test_watch14.py
           python -B tools/test_regional16.py
           python -B tools/test_satellite16.py
+          python -B tools/test_provincial19.py
           python -B tools/test_history15.py
           python -B tools/test_gemauto14.py
           git fetch --depth=1 --no-tags origin refs/heads/guide-v1

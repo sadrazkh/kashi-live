@@ -32,7 +32,15 @@ def sustained(history):
             and history[-1]["at"]//WINDOW-history[0]["at"]//WINDOW == SLOTS-1)
 
 
-def report(history):
+def changes(previous, current):
+    before = set(previous[-1]["automatic"]["day"]) if previous else set()
+    after = set(current["automatic"]["day"])
+    missing = sorted(before-after)
+    gained = sorted(after-before) if previous else []
+    return missing, gained, max(0,81-len(after))
+
+
+def report(history, previous=None):
     latest = history[-1]
     print("### Automatic guide coverage at", utc(latest["at"]))
     print()
@@ -41,6 +49,13 @@ def report(history):
     for key in ("automatic","delivered"):
         row = latest[key]
         print(f"| {key} | {len(row['day'])} | {row['current']} | {row['paired']} | {row['listings']} |")
+    print()
+    lost, added, gap = changes(previous or [], latest)
+    print("Additional distinct automatic stations needed for 81", gap)
+    if lost:
+        print("Lost since the previous publication", ", ".join(lost))
+    if added:
+        print("Added since the previous publication", ", ".join(added))
     print()
     print("UTC four-hour intervals recorded", len(history), "of", SLOTS)
     print()
@@ -60,4 +75,4 @@ if __name__ == "__main__":
     if len(raw) > 1000000:
         raise ValueError("History exceeded limit")
     args.out.write_bytes(raw)
-    report(history)
+    report(history, old)

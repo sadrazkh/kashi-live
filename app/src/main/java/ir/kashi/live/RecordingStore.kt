@@ -57,7 +57,8 @@ internal class RecordingStore(private val app:Context) {
     }
 
     // Pin only the source. Slow removable drives must not block quota checks.
-    fun export(item:Capture, folder:String):Boolean {
+    fun export(item:Capture, folder:String, cancelled:()->Boolean={false},
+               progress:(Int)->Unit={}):Boolean {
         synchronized(guard) {
             if (exporting!=null || book.get(item.id)!=item || folder.isBlank() ||
                 item.state !in listOf(Capture.DONE,Capture.PARTIAL) || item.files().isEmpty()) return false
@@ -65,30 +66,52 @@ internal class RecordingStore(private val app:Context) {
         }
         val created=mutableListOf<String>()
         return try {
-            item.files().forEachIndexed { index,value ->
+            val files=item.files().map { value ->
                 val uri=Uri.parse(value)
                 require(uri.scheme=="file")
-                val file=File(requireNotNull(uri.path)).canonicalFile
-                require(file.parentFile==dir.canonicalFile && file.length()>0)
+                File(requireNotNull(uri.path)).canonicalFile.also {
+                    require(it.parentFile==dir.canonicalFile && it.length()>0)
+                }
+            }
+            val total=files.sumOf { it.length() }
+            val buffer=ByteArray(65536)
+            var processed=0L
+            var reported=-1
+            fun checkCancel() {
+                if(cancelled()) throw java.io.InterruptedIOException("Export cancelled")
+            }
+            fun transfer(input:java.io.InputStream, output:OutputStream?, expected:Long):ByteArray {
+                val digest=java.security.MessageDigest.getInstance("SHA-256")
+                var count=0L
+                while(true) {
+                    checkCancel()
+                    val n=input.read(buffer)
+                    if(n<0) break
+                    count+=n
+                    check(n>0 && count<=expected)
+                    digest.update(buffer,0,n)
+                    output?.write(buffer,0,n)
+                    processed+=n
+                    val pct=(processed*50/total).coerceAtMost(99).toInt()
+                    if(pct!=reported) { reported=pct; progress(pct) }
+                }
+                check(count==expected)
+                return digest.digest()
+            }
+            files.forEachIndexed { index,file ->
+                checkCancel()
+                val size=file.length()
                 val (target,output)=open(item,folder,file.extension=="mp4",index+1)
                 created.add(target)
-                val digest=java.security.MessageDigest.getInstance("SHA-256")
-                output.use { out ->
-                    file.inputStream().use { input ->
-                        java.security.DigestInputStream(input,digest).copyTo(out,65536)
-                    }
+                val expected=output.use { out -> file.inputStream().use { transfer(it,out,size) } }
+                checkCancel()
+                val actual=requireNotNull(app.contentResolver.openInputStream(Uri.parse(target))).use {
+                    transfer(it,null,size)
                 }
-                val expected=digest.digest()
-                requireNotNull(app.contentResolver.openInputStream(Uri.parse(target))).use { input ->
-                    val buffer=ByteArray(65536)
-                    while(true) {
-                        val n=input.read(buffer)
-                        if(n<0) break
-                        digest.update(buffer,0,n)
-                    }
-                }
-                check(expected.contentEquals(digest.digest()))
+                check(expected.contentEquals(actual))
             }
+            checkCancel()
+            progress(100)
             true
         } catch (_:Exception) {
             created.forEach { remove(it) }
@@ -133,3 +156,26 @@ internal fun Context.recordLocation(folder:String):String {
         else liveText("پوشهٔ انتخابی", "Selected folder")
     }.getOrDefault(liveText("پوشهٔ انتخابی", "Selected folder"))
 }
+
+/** Query a matching Android external storage root off the UI thread. Some TV
+ * document providers expose no space information. Never substitute internal free space. */
+internal fun Context.driveSpace(folder:String):Long? = runCatching {
+    val uri=Uri.parse(folder)
+    val authority=uri.authority ?: return null
+    if(authority!="com.android.externalstorage.documents") return null
+    val id=DocumentsContract.getTreeDocumentId(uri).substringBefore(':')
+    val columns=arrayOf(DocumentsContract.Root.COLUMN_DOCUMENT_ID,DocumentsContract.Root.COLUMN_AVAILABLE_BYTES)
+    contentResolver.query(DocumentsContract.buildRootsUri(authority),columns,null,null,null)?.use { cursor ->
+        val root=cursor.getColumnIndexOrThrow(columns[0])
+        val free=cursor.getColumnIndexOrThrow(columns[1])
+        while(cursor.moveToNext()) {
+            if(cursor.getString(root)?.substringBefore(':')==id && !cursor.isNull(free)) {
+                return cursor.getLong(free).takeIf { it>=0 }
+            }
+        }
+    }
+    null
+}.getOrNull()
+
+internal fun availableLabel(bytes:Long) =
+    ("  ·  "+bytes/MIB+liveText(" مگابایت آزاد"," MB free")).faDigits()

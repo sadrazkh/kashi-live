@@ -7,6 +7,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RecoveryTest {
+    @Test fun transferSampleUsesElapsedTimeAndIgnoresTinyLoads() {
+        org.junit.Assert.assertEquals("4.0 Mbps",measuredRate(500000,1000))
+        org.junit.Assert.assertEquals("",measuredRate(20,1000))
+        org.junit.Assert.assertEquals("",measuredRate(500000,0))
+    }
+
     private val a = Source("https://a.example/live.m3u8", "primary", "fas", "720p")
     private val b = a.copy(url = "https://b.example/live.mpd", quality = "480p")
     private val c = a.copy(url = "https://c.example/live.m3u8")

@@ -12,6 +12,13 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.19.0 preview
+
+- Open **Categories** for listings in the coming day, tested recording samples, multiple same-language sources or successful recent playback. Search for **مستند حیات وحش** or **wildlife**. Append **با کیفیت بالا** or **high quality** to filter by advertised or recently observed HD. An unknown quality will not qualify.
+- Player controls show the decoded dimensions and the rate of the last qualifying media transfer. Copies in **My recordings** show progress and support cancellation. The app can show available bytes when the selected external storage provider reports them.
+- The [guide publisher](docs/GUIDE19.md) adds Qazvin and Persiana Asia and reports missing station IDs. The [GEM review](docs/GEM19.md) covers 13 primary playlists and ten public directories. No independent new GEM source was verified.
+- See [build and test results](docs/VERIFICATION.md) and [host notes](docs/INTEGRATION.md).
+
 ## Version 0.18.0 preview
 
 Choose **تنظیمات → زبان برنامه** or **Settings → App language** for Persian, English or the device language. Persian remains the default. The choice is local to Live. Search works in either script. Channel and programme names depend on broadcaster data.

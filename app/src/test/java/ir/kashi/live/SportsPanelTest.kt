@@ -32,15 +32,41 @@ class SportsPanelTest {
             assertEquals("toons",route)
             key(9,1).performClick()
             assertEquals("wild",route)
-            key(10,0).performClick()
+            key(11,0).performClick()
             assertEquals("guide24",route)
-            key(10,1).performClick()
+            key(11,1).performClick()
             assertEquals("sampled",route)
+            key(12,0).performClick()
+            assertEquals("multiple",route)
+            key(12,1).performClick()
+            assertEquals("played",route)
             key(5,1).performLongClick()
             key(5,1).performClick()
             assertEquals("پرسپولیس",term)
             assertNull(shadowOf(activity).nextStartedActivity)
         } finally { controller.pause().stop().destroy() }
+    }
+
+    @Test fun sourceAndQualityFilters() {
+        val app=org.robolectric.RuntimeEnvironment.getApplication()
+        var now=System.currentTimeMillis()
+        val health=SourceHealth(app) { now }
+        health.rememberPicture("GEMFit.tr",720)
+        assertTrue("GEMFit.tr" in health.observedHd())
+        now+=24*HOUR_MS
+        assertTrue(health.observedHd().isEmpty())
+        health.clear()
+        assertEquals("جم",qualitySearch("جم با کیفیت بالا"))
+        assertEquals("GEM",qualitySearch("GEM high quality"))
+        assertNull(qualitySearch("GEM HD"))
+        Catalog(app).use { db ->
+            val ids=db.multiple(emptySet(),db::sources)
+            assertTrue(ids.isNotEmpty())
+            assertTrue(ids.take(10).all { id -> db.sources(id).groupBy { it.lang to it.feed }.values.any { it.size>1 } })
+            assertTrue(db.highDefinition().isNotEmpty())
+            assertEquals(db.search("wildlife",""),db.search("مستند حیات وحش",""))
+            assertTrue(db.search("مستند حیات وحش","").isNotEmpty())
+        }
     }
 
     @Test fun groupsContainRealChannels() {

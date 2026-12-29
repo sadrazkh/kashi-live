@@ -1,0 +1,7 @@
+# Satellite guide evidence for 0.19
+
+The [dated Asia bulletin](https://t.me/EPGnews/174532) carries the PersianaChina and PersianaChinatv handles on its header. The catalog station uses the China feed. The publisher requires the Asia caption and hashtag, Tehran weekday and full solar date, matching printed English month and day, original PersianaChina marker and the reviewed layout. The English main title needs two matching reads. An agreeing Persian title takes precedence after three matching reads. Repeat times and rows without adjacent clock boundaries are excluded. Layout changes can leave gaps and OCR can err.
+
+The dated replay on December 29, 2026 yielded five successive hour-long intervals starting at 16:00, 17:00, 18:00, 19:00 and 20:00 Tehran time. These were checked against the image. Reproduction requires the bulletin to remain inside the publisher's bounded page window. The collector remains in satellite16.py. No new app component or runtime dependency is involved. Run python -B tools/test_satellite16.py to check the rejection and timing rules offline.
+
+The [Persian iFilm bulletin](https://t.me/EPGnews/174570) said 8 Dey but the images printed 7 Dey. The [Varzesh selection](https://t.me/EPGnews/174569) supplied highlights without reliable interval ends. Neither qualified. [GEM TV](https://t.me/gemtvhub/22137) cannot be credited to a different edition merely because the brand matches. This review produced no new verified GEM station.

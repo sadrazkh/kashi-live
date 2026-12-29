@@ -70,7 +70,15 @@ class RecordingExportTest {
         assertFalse(store.export(saved,target))
         assertEquals(0,drive.folder.listFiles()!!.size)
         drive.corrupt=false
-        assertTrue(store.export(saved,target))
+        var cancel=false
+        assertFalse(store.export(saved,target,{cancel}) { if(it>=50) cancel=true })
+        assertTrue(cancel)
+        assertEquals(0,drive.folder.listFiles()!!.size)
+        assertEquals(saved,book.get(saved.id))
+        val progress=mutableListOf<Int>()
+        assertTrue(store.export(saved,target) { progress.add(it) })
+        assertEquals(100,progress.last())
+        assertTrue(progress.zipWithNext().all { (a,b)->a<b })
         assertEquals(saved,book.get(saved.id))
         parts.forEachIndexed { index,uri ->
             val original=File(Uri.parse(uri).path!!)

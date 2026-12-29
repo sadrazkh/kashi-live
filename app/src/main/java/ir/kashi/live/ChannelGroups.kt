@@ -19,7 +19,11 @@ internal object ChannelGroups {
         "guide24" to liveText("دارای جدول در ۲۴ ساعت آینده", "Guide in the next 24 hours"),
         "sampled" to liveText("آزمایش ضبط موفق در ۲۴ ساعت گذشته", "Recording sample passed in the last 24 hours")
     )
-    fun label(key:String) = availability[key] ?: sportLabels[key] ?: moreSports[key] ?: cartoons[key] ?: docs[key]
+    val sourceFilters get() = linkedMapOf(
+        "multiple" to liveText("چند منبع هم‌زبان", "Multiple sources in the same language"),
+        "played" to liveText("پخش موفق در ۲۴ ساعت گذشته","Played successfully in the last 24 hours")
+    )
+    fun label(key:String) = sourceFilters[key] ?: availability[key] ?: sportLabels[key] ?: moreSports[key] ?: cartoons[key] ?: docs[key]
     private val groups = mapOf(
         "racing" to setOf("SkyRacing1.au","SkyRacing2.au","TJKTV.tr","TJKTV2.tr","ATGLive.se"),
         "golf" to setOf("GolfPass.us","GolfChannel.us","GolfChannel.cz","PGATour.us","30AGolfKingdom.us"),

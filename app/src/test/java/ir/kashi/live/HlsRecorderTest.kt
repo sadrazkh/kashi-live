@@ -7,6 +7,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class HlsRecorderTest {
+    @Test fun signalPlaylistEndOnlyOnEndlist() {
+        var ended=0
+        fun run(stop:Boolean)=HlsRecorder.captureStream(url,ByteArrayOutputStream(),{stop},{},{ uri ->
+            if(uri.path.endsWith(".m3u8")) media(0,true,"a.ts").inputStream() else packets.inputStream()
+        },{},2500000,{},{},null,{ended++})
+        run(true)
+        assertEquals(0,ended)
+        run(false)
+        assertEquals(1,ended)
+    }
+
     private val url = "https://tv.example/hls/live.m3u8"
     private val packets = ByteArray(188*250) { if (it%188 == 0) 0x47 else 0 }
     private fun media(first:Int, end:Boolean, vararg names:String):ByteArray = buildString {

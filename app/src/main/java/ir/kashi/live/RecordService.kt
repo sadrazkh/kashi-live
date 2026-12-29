@@ -214,12 +214,19 @@ class RecordService:Service() {
                 }
                 reason=liveText("قطع دریافت یا پایان زودهنگام پخش", "Stream disconnected or ended early")
                 try {
+                    var ended=false
                     val mock=transfer
                     if(mock!=null) mock(option.url,counted,::done,progress)
                     else HlsRecorder.recordWith(option.url,counted,::done,progress,job.bitrate,
-                        { mp4=it },{ throw java.io.IOException("Timeline gap") })
+                        { mp4=it },{ throw java.io.IOException("Timeline gap") },onEnd={ ended=true })
                     reachedEnd=done()
-                    if(written>before) break
+                    if(written>before) {
+                        if(!ended || reachedEnd || remaining.size==1) break
+                        // An early ENDLIST is final for this source. Do not record it twice.
+                        remaining.removeAt(--nextCandidate)
+                        interruptions++
+                        outage=SystemClock.elapsedRealtime()
+                    }
                 } catch(e:Exception) {
                     if(failedStorage || timedOut) throw e
                     if (e is IllegalArgumentException) reason=liveText("این منبع برای ضبط سازگار نیست", "Recording unsupported for this source")
@@ -254,7 +261,8 @@ class RecordService:Service() {
             // Preserve earlier files after an I/O or system failure.
         } finally {
             if (lock.isHeld) lock.release()
-            if(failedStorage) reason=liveText("فضا، سقف ضبط یا دسترسی به پوشه را بررسی کنید", "Check free space, recording limit and folder access")
+            if(failedStorage) reason=if(folder.isBlank()) liveText("فضا یا سقف ضبط را بررسی کنید", "Check free space and recording limit")
+                else liveText("اتصال حافظه، فضای آزاد و دسترسی پوشه را بررسی کنید", "Check drive connection, free space and folder access")
             if(timedOut) reason=liveText("محدودیت زمان اندروید", "Android time limit")
             if(outage>0) lostMs+=SystemClock.elapsedRealtime()-outage
             if(interruptions>0) reason=listOf(reason,(if (LiveLanguage.english) "Interruptions: $interruptions, approx. ${lostMs/1000} sec reconnecting" else "$interruptions وقفه، حدود ${lostMs/1000} ثانیه تا اتصال مجدد")).filter { it.isNotBlank() }.joinToString(" · ")

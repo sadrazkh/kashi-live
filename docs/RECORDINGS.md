@@ -1,5 +1,11 @@
 # Personal recording in Kashi Live
 
+## Storage and recovery in 0.19
+
+The percentage covers writing and reading back every part. The final percent requires successful verification. Cancel stops at a chunk boundary, subject to a blocking device operation. Cleanup of new files is best effort when access is lost. Original recordings remain indexed. A selected Android external storage root can optionally supply its free space. An unavailable value does not imply an empty drive. Check available space and the folder permission after a drive error.
+
+When HLS explicitly ends before the requested stop time and a compatible candidate remains, the recorder removes that ended source from the current session and starts a separate part. A gap marks the job incomplete even when a backup continues to the requested stop time. Previously received parts remain available. Recovery can miss or repeat content across unsynchronized origins.
+
 ## Finding and copying recordings in 0.18
 
 Choose **Record** in the player or select a programme in guide recording mode. The prompt shows the destination, duration, estimated size and internal free space when applicable. Select the destination row to use private storage or choose a folder with the Android picker. The destination for a scheduled item is read when the service starts. Moving to a different drive does not move existing files.

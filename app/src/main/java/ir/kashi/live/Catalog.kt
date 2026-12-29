@@ -63,6 +63,8 @@ class Catalog(context: Context) : Closeable {
         if (raw.length < 2) return Query(raw)
         val parsed = parser.parse(query)
         if (raw == "مستند") return parsed
+        if (raw in setOf("مستندحیاتوحش","حیاتوحش","wildlifedocumentary","wildlifedocumentaries","wildlife"))
+            return Query("",category="wild")
         if (raw in setOf("فوتبال","soccer","football","futbal","footbal")) return Query("",category="football")
         if (raw in setOf("فیلمایرانی","سینمایایران","iranianmovies")) return Query("",category="iran_movies")
         if (raw in setOf("سریالایرانی","iranianseries")) return Query("",category="iran_series")
@@ -81,6 +83,25 @@ class Catalog(context: Context) : Closeable {
         db.rawQuery("SELECT $COLUMNS FROM channel c WHERE c.id=?", arrayOf(id)).use {
             if (it.moveToFirst()) it.channel() else null
         }
+
+    // Only the small set of overlay candidates requires an individual lookup.
+    internal fun multiple(changed:Set<String>, resolve:(String)->List<Source>):List<String> {
+        val ids=linkedSetOf<String>()
+        db.rawQuery("SELECT id FROM stream GROUP BY id,feed,lang HAVING count(DISTINCT url)>1 ORDER BY id",null).use {
+            while(it.moveToNext()) ids.add(it.getString(0))
+        }
+        for (id in backups.keys()+changed) {
+            if(id !in ids && resolve(id).groupBy { it.feed to it.lang }.values.any { sources ->
+                sources.distinctBy { it.url }.size>1
+            }) ids.add(id)
+        }
+        return ids.toList()
+    }
+
+    internal fun highDefinition():Set<String> = db.rawQuery(
+        "SELECT DISTINCT id FROM stream WHERE CAST(quality AS INTEGER)>=720",null).use { cursor ->
+        buildSet { while(cursor.moveToNext()) add(cursor.getString(0)) }
+    }
 
     fun sources(id: String): List<Source> = backups.append(id,primarySources(id))
 

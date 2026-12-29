@@ -35,9 +35,9 @@ internal object HlsRecorder {
 
     fun recordWith(url:String, output:OutputStream, stop:()->Boolean, progress:(Long)->Unit,
                    maxBitrate:Int, onFormat:(Boolean)->Unit, onGap:()->Unit,
-                   onSegment:((Long)->Unit)?=null):Long =
-        capture(url,output,stop,progress,::request,{ Thread.sleep(it) },
-            maxBitrate,onFormat,onGap,onSegment)
+                   onEnd:()->Unit={}, onSegment:((Long)->Unit)?=null):Long =
+        captureStream(url,output,stop,progress,::request,{ Thread.sleep(it) },
+            maxBitrate,onFormat,onGap,onSegment,onEnd)
 
     private class Response(val source:URI, val conn:HttpsURLConnection, val length:Long) :
         FilterInputStream(conn.inputStream) {
@@ -184,7 +184,12 @@ internal object HlsRecorder {
 
     internal fun capture(url:String, output:OutputStream, stop:()->Boolean, progress:(Long)->Unit,
                          open:(URI)->InputStream, sleep:(Long)->Unit, maxBitrate:Int,
-                         onFormat:(Boolean)->Unit, onGap:(()->Unit)?, onSegment:((Long)->Unit)?):Long {
+                         onFormat:(Boolean)->Unit, onGap:(()->Unit)?, onSegment:((Long)->Unit)?):Long =
+        captureStream(url,output,stop,progress,open,sleep,maxBitrate,onFormat,onGap,onSegment,{})
+
+    internal fun captureStream(url:String, output:OutputStream, stop:()->Boolean, progress:(Long)->Unit,
+                         open:(URI)->InputStream, sleep:(Long)->Unit, maxBitrate:Int,
+                         onFormat:(Boolean)->Unit, onGap:(()->Unit)?, onSegment:((Long)->Unit)?, onEnd:()->Unit):Long {
         require(accepts(url))
         var playlist = URI.create(url)
         var base = playlist
@@ -315,6 +320,7 @@ internal object HlsRecorder {
             }
             if (index.end) {
                 if (gapPending) throw IOException("Unfinished HLS window")
+                onEnd()
                 break
             }
             idle = if (previous == last) idle+1 else 0

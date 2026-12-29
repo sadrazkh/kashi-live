@@ -30,3 +30,11 @@ internal data class TrackQuery(val rest:String,val kind:String,val language:Stri
         }
     }
 }
+
+/** Require an explicit quality phrase so that channel names containing HD still work. */
+private val highQuality=Regex("""(?:^|\s+)(?:(?:با\s+)?کیفیت\s+بالا|high\s+(?:quality|definition))$""",RegexOption.IGNORE_CASE)
+internal fun qualitySearch(text:String):String? {
+    val value=text.trim()
+    val match=highQuality.find(value) ?: return null
+    return value.take(match.range.first).trim()
+}

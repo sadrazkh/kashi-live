@@ -11,6 +11,20 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
     private val prefs = context.getSharedPreferences("source_health", Context.MODE_PRIVATE)
     private val pins = context.getSharedPreferences("preferred_sources", Context.MODE_PRIVATE)
     private val library = context.getSharedPreferences("library", Context.MODE_PRIVATE)
+    private val pictures = context.getSharedPreferences("live-hd", Context.MODE_PRIVATE)
+    fun rememberPicture(channel:String,height:Int) {
+        if(!enabled || channel.isBlank() || height<720) return
+        val edit=pictures.edit()
+        if(pictures.all.size>=CAPACITY) edit.clear()
+        edit.putLong(channel,now()).apply()
+    }
+
+    fun observedHd():Set<String> {
+        if(!enabled) return emptySet()
+        val time=now()
+        return pictures.all.filterValues { it is Long && time-it in 0L until 24*HOUR_MS }.keys
+    }
+
     private val enabled get() = library.getBoolean("remember", true)
 
     private fun key(source: Source): String {
@@ -149,6 +163,7 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
     fun clear() {
         prefs.edit().clear().apply()
         pins.edit().clear().apply()
+        pictures.edit().clear().apply()
     }
 
     private companion object {

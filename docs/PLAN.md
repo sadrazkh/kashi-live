@@ -1,5 +1,9 @@
 # Kashi Live delivery plan
 
+## Version 0.19.0 delivery and acceptance
+
+Use small, verified additions to the existing publisher for Persian schedules. Require 81 distinct automatic stations within 24 hours in every four-hour observation over seven days. Check independent GEM alternatives for station identity and compatible editions before inclusion. Preload and verify test images, run offline Robolectric tests, cap the preview at 2,000,000 bytes and compile separately against Media3 1.4.1. Keep all changes in Live. See [guide measurement](GUIDE19.md) and [verification](VERIFICATION.md) for gaps.
+
 ## Version 0.18.0 delivery and acceptance
 
 Keep Live scoped to the standalone repository. Exercise Persian and English navigation, persisted choices, phone text input and a switch back to Persian. Test temporary and saved recordings separately. Check every exported part and the originals after failure. Track automatic schedules independently of previously published or manually reviewed listings. The coverage target is 81 distinct Persian services per 24-hour horizon, maintained over 42 four-hour windows. Keep the signed build below 2,000,000 bytes and compile against Media3 1.4.1 in isolation. See [verification](VERIFICATION.md) for remaining hardware and coverage work.

@@ -527,7 +527,7 @@ class MainActivity : Activity() {
 
     private fun personalIds() = when (filter) {
         "favorites" -> library.members(group)
-        "recent" -> library.recent.toList()
+        "recent", "played" -> library.recent.toList()
         else -> null
     }
 
@@ -536,18 +536,46 @@ class MainActivity : Activity() {
     private var liveHits: List<Channel>? = null
     private var liveKey: Pair<String,String>? = null
     private fun rows(db: Catalog, query: String, scope: String, ids: List<String>?, offset: Int, replay: Boolean = false): List<Channel> {
-        if (scope=="guide24" || scope=="sampled") {
+        if (scope=="guide24" || scope=="sampled" || scope=="multiple" || scope=="played") {
             // Freeze ordering while paging and when starting a selected result.
             if (availability?.first!=scope || (!replay && offset==0)) {
                 val now=System.currentTimeMillis()
-                val keys=if (scope=="guide24") guide.stations(now,now+24*HOUR_MS)
-                else RecordProbe.tested(applicationContext,now) { id ->
-                    if(id.startsWith("m3u:")) playlist.sources(id)
-                    else db.sources(id).let { playlist.alternatives(id,links?.sources(id,it) ?: it) }
+                fun sources(id:String):List<Source> {
+                    if(id.startsWith("m3u:")) return playlist.sources(id)
+                    val original=db.sources(id)
+                    return playlist.alternatives(id,links?.sources(id,original) ?: original)
+                }
+                val keys=when(scope) {
+                    "guide24" -> guide.stations(now,now+24*HOUR_MS)
+                    "multiple" -> db.multiple(links?.changedIds().orEmpty()+playlist.alternativeIds(),::sources)
+                    "played" -> {
+                        val health=SourceHealth(applicationContext)
+                        ids.orEmpty().filter { health.recentSuccess(sources(it)) }
+                    }
+                    else -> RecordProbe.tested(applicationContext,now,::sources)
                 }
                 availability=scope to keys.distinct()
             }
             return rows(db,query,"",availability!!.second,offset,replay)
+        }
+        val hd=qualitySearch(query)
+        if (hd!=null) {
+            val matches=SourceHealth(applicationContext).observedHd()+db.highDefinition()
+            if(ids!=null) return rows(db,hd,"",ids.filter { it in matches },offset,replay)
+            if(scope=="mine") return playlist.personal(matches.filter { it.startsWith("m3u:") },hd)
+                .drop(offset).take(PAGE+1)
+            val found=mutableListOf<Channel>()
+            var skip=offset
+            var cursor=0
+            do {
+                val chunk=db.search(hd,scope,64,cursor)
+                for (channel in chunk) if (channel.id in matches) {
+                    if(skip>0) skip-- else found.add(channel)
+                    if(found.size>PAGE) return found
+                }
+                cursor+=chunk.size
+            } while(chunk.size==64)
+            return found
         }
         if (query.isNotBlank()) TrackQuery.parse(query)?.let { filter ->
             val matches=filter.ids(applicationContext,ids)

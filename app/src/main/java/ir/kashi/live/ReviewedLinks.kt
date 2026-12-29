@@ -21,6 +21,8 @@ internal class ReviewedLinks(context:Context) {
         }.getOrDefault(emptyMap())
     }
 
+    fun keys() = cached.keys.toSet()
+
     fun append(id:String, sources:List<Source>):List<Source> {
         if (sources.isEmpty() || sources.size >= 5) return sources
         val urls = cached[id] ?: return sources

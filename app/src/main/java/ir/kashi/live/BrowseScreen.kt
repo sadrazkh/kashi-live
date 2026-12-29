@@ -345,6 +345,8 @@ internal class BrowseScreen(
             filter == "mine" -> liveText("در تنظیمات، «فهرست و جدول پخش» را باز کنید و فایل M3U خود را انتخاب کنید.", "In Settings, open Lists and guide and select your M3U file.")
             saved && group > 0 -> liveText("این گروه خالی است. در «همهٔ علاقه‌ها» از دکمهٔ چیدمان استفاده کنید.", "Empty group. Choose Organize under All favorites.")
             filter == "favorites" -> liveText("برای افزودن شبکه، هنگام پخش دکمهٔ علاقه‌مندی را بزنید.", "Select Add favorite while watching to save a channel.")
+            filter == "played" -> liveText("پخش موفقی ثبت نشده است. ثبت سابقه را در تنظیمات بررسی کنید.","No recent successes. Check watch history in Settings.")
+            qualitySearch(input.text.toString())!=null -> liveText("کیفیت ۷۲۰ یا بالاتر ثبت نشده است.","No advertised or recently observed HD quality.")
             filter == "sampled" -> liveText("برای بررسی منبع، هنگام پخش «ضبط» و سپس «آزمایش ضبط» را بزنید.", "While watching, select Record and then Test recording.")
             filter == "guide24" -> liveText("جدول تازه‌ای موجود نیست. جدول پخش را تازه کنید.", "No listings in the next 24 hours. Refresh the guide.")
             filter == "recent" -> liveText("شبکه‌هایی که تماشا می‌کنید اینجا می‌آیند.", "Channels you watch will appear here.")

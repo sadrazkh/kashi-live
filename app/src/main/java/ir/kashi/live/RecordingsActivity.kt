@@ -96,8 +96,16 @@ class RecordingsActivity:Activity() {
             tabs.put(key,0,FILL,1f,if(i==0) 0 else ui.d(7))
         }
         body.put(tabs,FILL,ui.d(40),gap=ui.d(12))
-        val destination = recordLocation(book.folder)
-        body.put(ui.label((if (LiveLanguage.english) "$destination      ·      Select Record on live TV or Pick recording in the guide" else "$destination      ·      دکمهٔ ضبط در پخش زنده یا «انتخاب ضبط» در جدول پخش"),14,color=MUTED),FILL,ui.d(37))
+        val folder=book.folder
+        val destination = recordLocation(folder)
+        val location=ui.label((if (LiveLanguage.english) "$destination      ·      Select Record on live TV or Pick recording in the guide" else "$destination      ·      دکمهٔ ضبط در پخش زنده یا «انتخاب ضبط» در جدول پخش"),14,color=MUTED)
+        body.put(location,FILL,ui.d(37))
+        if (folder.isNotEmpty()) kotlin.concurrent.thread(name="live-space") {
+            val free=applicationContext.driveSpace(folder)
+            if(free!=null) main.post {
+                if (!isDestroyed && location.parent===body) location.text=destination+availableLabel(free)
+            }
+        }
         shown = book.all()
         val list = shown.filter { tab==0 || it.state==listOf("",Capture.ACTIVE,Capture.WAITING,Capture.DONE,Capture.PARTIAL)[tab] }
             .sortedWith(compareBy<Capture> { when(it.state) { Capture.ACTIVE -> 0; Capture.WAITING -> 1; else -> 2 } }
@@ -218,15 +226,7 @@ class RecordingsActivity:Activity() {
             if(resultCode!=RESULT_OK) return
             val folder=data?.data?.toString() ?: return
             val item=id?.let(book::get) ?: return note(liveText("ضبط پیدا نشد", "Recording missing"))
-            val app=applicationContext
-            note(liveText("در حال کپی و بررسی تمام بخش‌ها", "Copying and verifying all parts"))
-            kotlin.concurrent.thread {
-                val ok=runCatching { RecordingStore(app).export(item,folder) }.getOrDefault(false)
-                android.os.Handler(android.os.Looper.getMainLooper()).post {
-                    app.note(if(ok) liveText("کپی تأیید شد  ·  ", "Copy verified  ·  ")+app.recordLocation(folder)
-                        else liveText("کپی انجام نشد. دسترسی، فضا و اتصال حافظه را بررسی کنید", "Copy failed. Check access, space and drive connection"))
-                }
-            }
+            copyRecording(item,folder)
             return
         }
         if (requestCode!=90) return
@@ -241,6 +241,37 @@ class RecordingsActivity:Activity() {
             if(intent.getBooleanExtra("storage",false)) finish() else render()
         }.onFailure { note(liveText("دسترسی پایدار به این پوشه ممکن نیست", "Persistent folder access unavailable")) }
     }
+    private fun copyRecording(item:Capture,folder:String) {
+        val app=applicationContext
+        val stop=AtomicBoolean()
+        val progress=ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal)
+        progress.max=100
+        val title=liveText("کپی و بررسی","Copy and verify")
+        val dialog=AlertDialog.Builder(this).setTitle("$title  0%".faDigits()).setView(progress)
+            .setNegativeButton(liveText("لغو","Cancel")) { _,_ -> stop.set(true) }
+            .setOnCancelListener { stop.set(true) }.show()
+        kotlin.concurrent.thread(name="live-export") {
+            val ok=runCatching {
+                RecordingStore(app).export(item,folder,stop::get) { percent ->
+                    main.post {
+                        if(!isDestroyed && dialog.isShowing) {
+                            progress.progress=percent
+                            dialog.setTitle("$title  $percent%".faDigits())
+                        }
+                    }
+                }
+            }.getOrDefault(false)
+            main.post {
+                if(!isDestroyed && dialog.isShowing) dialog.dismiss()
+                app.note(when {
+                    ok -> liveText("کپی تأیید شد  ·  ","Copy verified  ·  ")+app.recordLocation(folder)
+                    stop.get() -> liveText("کپی لغو شد. ضبط اصلی محفوظ است.","Copy canceled. Original preserved.")
+                    else -> liveText("کپی انجام نشد. دسترسی، فضا و اتصال حافظه را بررسی کنید","Copy failed. Check access, space and drive connection")
+                })
+            }
+        }
+    }
+
     private fun feeds() {
         if(updating) {note(liveText("در حال دریافت جدول", "Downloading guide"));return}
         val field=EditText(this).apply {

@@ -14,6 +14,7 @@ import foreign11
 import farda12
 import provinces13
 import regional16
+import provincial19
 import satellite16
 import gemguide13
 import persiana13
@@ -61,9 +62,11 @@ def build(providers, now, previous=None, *, automatic=None):
             payload=encode(provider.collect(now), allowed, now)
             rows=ET.fromstring(payload)
             print(provider.__name__, len(rows), "listings on", len({s.get("channel") for s in rows}), "stations")
+            if not len(rows):
+                print(f"::notice title=Empty provider {provider.__name__}::No usable listings. Check freshness and source layout.")
             return payload
         except Exception as error:
-            print(provider.__name__, type(error).__name__)
+            print(f"::warning title=Guide provider {provider.__name__}::{type(error).__name__}")
             return b"<tv/>"
 
     with ThreadPoolExecutor(max_workers=2) as pool:
@@ -101,7 +104,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     old = args.previous.read_bytes() if args.previous and args.previous.is_file() else None
     now = int(datetime.now(timezone.utc).timestamp())
-    content = build([domestic10, satellite10, extra11, foreign11, broadcast11, farda12, provinces13, gemguide13, persiana13, world14, cards14, gemauto14, regional16, satellite16], now, old, automatic=args.automatic)
+    content = build([domestic10, satellite10, extra11, foreign11, broadcast11, farda12, provinces13, gemguide13, persiana13, world14, cards14, gemauto14, regional16, satellite16, provincial19], now, old, automatic=args.automatic)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     temp = args.out.with_suffix(".tmp")
     temp.write_bytes(content)

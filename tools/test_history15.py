@@ -4,7 +4,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 import gemguide13
-from history15 import WINDOW, append, sustained
+from history15 import WINDOW, append, sustained, changes
 from persian_feed import build, stations
 
 
@@ -21,6 +21,12 @@ class History(unittest.TestCase):
             retried = append(stats,published,published,now+1,stations())
             self.assertEqual(len(retried),1)
             self.assertEqual(retried[0]["minimum"],0)
+
+    def test_churn_is_visible_at_equal_totals_and_in_the_same_slot(self):
+        first = dict(automatic=dict(day=["A", "B"]))
+        later = dict(automatic=dict(day=["B", "C"]), delivered=dict(day=["A", "B", "C"]))
+        self.assertEqual(changes([first], later), (["A"], ["C"], 79))
+        self.assertEqual(changes([], later), ([], [], 79))
 
     def test_seven_days_require_consecutive_slots(self):
         rows = [dict(at=n*WINDOW, minimum=81) for n in range(42)]

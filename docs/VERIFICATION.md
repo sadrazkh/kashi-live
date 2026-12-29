@@ -1,5 +1,15 @@
 # Kashi Live preview verification
 
+## Version 0.19.0 preview
+
+Code 20. The signed preview is 1,896,011 bytes, up 4,744 bytes. SHA-256 is d9d3c21dead0ae15b7d67ec6562f23333466a34d73e37407550a065e14970395. Signing continuity and alignment passed. The standalone offline suite passed 184 Android tests with no skips, and 90 Python tests passed. An isolated build against the 1.4.1 Media3 archives compiled. The catalog remains at 6,531 channels. No new Android dependencies or permissions.
+
+The [infrastructure check](https://github.com/sadrazkh/kashi-live/actions/runs/52465731219) passed on main. The workflow caches four Android images, verifies each file against [pinned hashes](../tools/robolectric.sha256), retries transient errors against two Maven Central endpoints and sets ROBOLECTRIC_JARS before the Gradle tests. Robolectric itself then resolves Android images offline. Normal Gradle and runner setup still require connectivity. The workflow also checks the APK size and compiles with the host's Media3 version. CI omits optional local fixture tests when their data files are absent.
+
+Tests cover explicit HLS playlist termination, interruption recovery, copy cancellation, corrupt output, source and HD filters, transfer rate units and [category rendering](screenshots/groups-en.png). Android providers can decline the storage capacity query. Physical drive ejection, live recording failover, four-hour runs, hardware decoding and paired-phone interactions remain unverified.
+
+The [local guide measurement](GUIDE19.md) found 57 distinct automatic services in 24 hours, below 81. [GEM source review](GEM19.md) verified advancing playlists and stream metadata, with no newly confirmed independent alternative.
+
 ## Version 0.18.0 preview
 
 Code 19. The signed APK weighs 1,891,267 bytes, up 16,660 bytes. SHA-256 is 0aec466cd6b87f2a6cf6f1f9fa5daec2c210d688ae77186285de3a5abba5be32. Local checks passed 181 Android tests with no skips and 81 Python tests. The APK passed alignment and signing continuity checks. The updated sources also compiled in a separate Media3 1.4.1 project. No host project changes were made.

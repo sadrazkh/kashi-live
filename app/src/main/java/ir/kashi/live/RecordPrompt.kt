@@ -107,8 +107,22 @@ internal object RecordPrompt {
             else activity.startActivity(android.content.Intent(activity,RecordingsActivity::class.java).putExtra("storage",true))
         }
         box.put(destination,FILL,ui.d(36))
+        var externalFree:Long?=null
         dialog.window?.decorView?.viewTreeObserver?.addOnWindowFocusChangeListener { focused ->
-            if(focused) destination.text=recordLocationLabel(activity,book)
+            if(focused) {
+                val folder=book.folder
+                externalFree=null
+                destination.text=recordLocationLabel(activity,book)
+                if(folder.isNotBlank()) kotlin.concurrent.thread(name="prompt-space") {
+                    val free=activity.applicationContext.driveSpace(folder)
+                    if(free!=null) activity.runOnUiThread {
+                        if(dialog.isShowing && book.folder==folder) {
+                            externalFree=free
+                            destination.text=recordLocationLabel(activity,book)+availableLabel(free)
+                        }
+                    }
+                }
+            }
         }
         val check=if(source==null) "" else "  ·  "+RecordProbe.label(activity,source.url)
         box.put(ui.label((if (LiveLanguage.english) "Authorized unencrypted streams only  ·  HLS$check" else "فقط پخش مجاز و بدون رمز  ·  HLS$check"),14,color=MUTED),FILL,ui.d(25))
@@ -122,7 +136,7 @@ internal object RecordPrompt {
             val last = if (minutes==0) end() else first+minutes*60000L
             val job = Capture(c.id,name,if (manual==null) current?.title ?: name else name,first,last,days,bitrate=rates[quality])
             val required=(last-first)*rates[quality]/8000
-            val small=book.folder.isEmpty() && activity.noBackupFilesDir.usableSpace<required+96*MIB
+            val small=if(book.folder.isEmpty()) activity.noBackupFilesDir.usableSpace<required+96*MIB else (externalFree ?: Long.MAX_VALUE)<required
             val limited=book.cap>0 && book.all().sumOf { it.bytes }+required>book.cap
             if(small || limited) android.app.AlertDialog.Builder(activity).setTitle(liveText("ممکن است فضای ضبط کافی نباشد", "Space may be insufficient"))
                 .setMessage(liveText("برآورد بر اساس کیفیت انتخابی است. مصرف واقعی شبکه می‌تواند متفاوت باشد.", "Estimate based on selected quality. Actual usage may vary."))

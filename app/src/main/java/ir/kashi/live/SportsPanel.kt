@@ -51,7 +51,9 @@ internal class SportsPanel(private val ui:TvUi, private val browse:(String,Strin
         choices(ChannelGroups.cartoons)
         title(liveText("مستند", "Documentary"))
         choices(ChannelGroups.docs)
+        title(liveText("جدول پخش و وضعیت منابع","Guide and source availability"))
         choices(ChannelGroups.availability)
+        choices(ChannelGroups.sourceFilters)
     }
     override fun focus() { live.requestFocus() }
 }

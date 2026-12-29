@@ -72,6 +72,8 @@ internal class Refresh(context: Context) : Closeable {
         }
     }
 
+    fun changedIds() = reviewed.keys() + overlay.optJSONObject("changes")?.keys()?.asSequence().orEmpty()
+
     fun sources(id: String, original: List<Source>): List<Source> {
         val rows = overlay.optJSONObject("changes")?.optJSONArray(id) ?: return reviewed.append(id,original)
         val matches = ArrayList<Source>()

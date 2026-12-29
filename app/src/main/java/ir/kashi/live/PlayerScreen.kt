@@ -95,7 +95,11 @@ internal class PlayerScreen(
         val event=currentProgramme?.takeIf { now in it.start until it.end }
         progress.visibility=if(event==null) View.GONE else View.VISIBLE
         if(event!=null) progress.progress=((now-event.start)*1000L/(event.end-event.start)).toInt()
-        streamLine.text=engine?.selectedLanguages.orEmpty()
+        val rate=engine?.downloadRate.orEmpty()
+        streamLine.text=listOfNotNull(
+            if(rate.isNotEmpty()) liveText("آخرین دریافت  ","Last download  ")+rate else null,
+            engine?.selectedLanguages?.takeIf { it.isNotBlank() }
+        ).joinToString("  ·  ")
         streamLine.visibility=if(streamLine.text.isBlank()) View.GONE else View.VISIBLE
     }
     private val detail = ui.label("", 15, false, MUTED).apply {
@@ -284,7 +288,12 @@ internal class PlayerScreen(
         val ordered = if (preferred == null || index == 0) sources else listOf(preferred) + (sources - preferred)
         val current = engine ?: engineFactory(surface, ::onStatus) { playing = it }.also { live ->
             engine = live
-            live.onResolution { if (!closed) refreshFormat(it) }
+            live.onResolution {
+                if (!closed && live===engine) {
+                    refreshFormat(it)
+                    if(panel.isShown) refreshDetails()
+                }
+            }
             live.onVerified { source,ms,stalls,audio ->
                 if (checking && source == sources.getOrNull(checkIndex)) {
                     val size = if (audio) liveText("فقط صدا", "Audio only") else live.resolution.ifBlank { liveText("تصویر", "Video") }

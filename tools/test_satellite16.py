@@ -6,6 +6,32 @@ import satellite16 as sat
 
 
 class SatelliteTest(unittest.TestCase):
+    def test_asia_caption_requires_full_date_and_identity(self):
+        now = datetime(2026,12,29,10,tzinfo=sat.TEHRAN)
+        url = "https://cdn1.telesco.pe/file/"+"a"*40+".jpg"
+        page = f"""data-post="EPGnews/212"> جدول پخش شبکه پرشيانا آسیا سه شنبه - 8 دی ماه 1405 #پرشیانا_آسیا
+        <a class="tgme_widget_message_photo_wrap" href="https://t.me/EPGnews/212"
+        style="background-image:url('{url}')"></a><time datetime="2026-12-28T21:00:00+00:00">"""
+        self.assertEqual(list(sat.posts(page,now.timestamp())),[("PersianaChina.fr",now.date(),212,url)])
+        for token in ("سه شنبه","8 دی","1405","#پرشیانا_آسیا","شبکه پرشيانا آسیا"):
+            self.assertFalse(list(sat.posts(page.replace(token,""),now.timestamp())))
+
+    def test_asia_uses_only_adjacent_clocks_and_agreeing_titles(self):
+        day = datetime(2026,12,29).date()
+        image = Mock(size=(640,800))
+        def read(values):
+            with patch.object(sat,"ocr",side_effect=values):
+                return list(sat.events("PersianaChina.fr",day,image,None,None,0))
+        self.assertFalse(read(["December 28"]))
+        self.assertFalse(read(["December 29","PersianaJunior"]))
+        header = ["December 29","PersianaChina"]*2
+        times = [v for v in ("16:00","17:00","","19:00","20:00","21:00") for _ in range(2)]
+        titles = ["The Long Watch"]*2 + ["نظارت طولانی"]*3 + ["Wrong","Right"] + ["The Hidden Love"]*2 + [""]*3
+        rows = read(header+times+titles)
+        self.assertEqual([r[-1] for r in rows],["نظارت طولانی","The Hidden Love"])
+        self.assertEqual([r[2]-r[1] for r in rows],[3600,3600])
+
+
     def test_fight_requires_full_album_and_matching_date(self):
         now = datetime(2026,12,28,6,tzinfo=sat.TEHRAN)
         url = "https://cdn1.telesco.pe/file/"+"a"*40+".jpg"

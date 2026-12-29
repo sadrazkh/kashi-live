@@ -15,6 +15,8 @@ from provinces13 import DAYS, DIGITS, solar
 URL = "https://t.me/s/EPGnews"
 # Caption, independent station marker, width, date, clock, title, row step, rows.
 CARDS = {
+    "PersianaChina.fr": ("شبکه پرشیانا آسیا", "#پرشیانا_آسیا", 640, (30,750,220,795),
+                         (30,113,161,155), (274,146,456,186), 102, 6),
     "PersianaFight.fr": ("شبکه پرشیانا فایت", "#جدول_پخش", 640, (32,750,225,798),
                          (34,148,162,191), (175,100,455,189), 102, 6),
     "4UTV.tr": ("جهانی فوریو", "4U TV HD", 552, (359,33,491,66),
@@ -55,13 +57,18 @@ def posts(page, now, channel="EPGnews"):
         for key,(label,marker,*_) in CARDS.items():
             if key.startswith("FX") != (channel == "FXTVFANS"):
                 continue
-            if label not in text or marker not in text:
+            caption = text.replace("ي","ی") if key=="PersianaChina.fr" else text
+            if label not in caption or marker not in caption:
                 continue
             for day in (today,today+timedelta(days=1)):
                 if not solar(day):
                     continue
                 year,month,index = solar(day)
-                if not re.search(DAYS[day.weekday()]+f"0?{index}{month}",text.replace(" ","")):
+                dated = caption.replace(" ","")
+                if key=="PersianaChina.fr":
+                    if not re.search(DAYS[day.weekday()]+f"-?0?{index}{month}ماه{year}",dated):
+                        continue
+                elif not re.search(DAYS[day.weekday()]+f"0?{index}{month}",dated):
                     continue
                 parser = Albums(channel)
                 parser.feed(post)
@@ -130,7 +137,8 @@ def events(key, day, image, eng, fas, now):
     turkey = key=="PersianaTurkiye.fr"
     expected = DAYS[day.weekday()]+str(index)+month+("" if film else str(year))
     fight = key=="PersianaFight.fr"
-    if turkey or fight:
+    china = key=="PersianaChina.fr"
+    if turkey or fight or china:
         expected = MONTH[day.month-1]+str(day.day)
     four = key=="4UTV.tr"
     fx1 = key=="FX1.ir"
@@ -140,6 +148,12 @@ def events(key, day, image, eng, fas, now):
     if fx1:
         expected = str(index)+month+str(year)
     for scale in (2,3):
+        if china:
+            # Asia carries the original PersianaChina social label on these daily cards.
+            if (ocr(eng,image.crop(header),scale,80,True).replace(" ","")!=expected or
+                    ocr(eng,image.crop((75,5,225,49)),scale,None,True)!="PersianaChina"):
+                return
+            continue
         if fight:
             if (ocr(eng,image.crop(header),scale,120,True).replace(" ","") != expected or
                     ocr(eng,image.crop((255,752,390,798)),scale-1,120,True)!="FIGHT"):
@@ -158,6 +172,8 @@ def events(key, day, image, eng, fas, now):
         patch = crop(clock,n)
         if four:
             values = {persian_clock(patch,t,FOUR_U) for t in (168,172)}
+        elif china:
+            values = {ocr(eng,patch,s,t,True) for s,t in ((2,None),(3,80))}
         elif fight:
             values = {ocr(eng,patch,s,t,True) for s,t in ((2,120),(3,130))}
         elif film:
@@ -178,6 +194,20 @@ def events(key, day, image, eng, fas, now):
         if end<=now or j!=n+1 or end-start>10800:
             continue
         patch = crop(title,n)
+        if china:
+            english = {ocr(eng,patch,s,t,True) for s,t in ((1,60),(2,85))}
+            if len(english)!=1:
+                continue
+            name = english.pop()
+            if not re.fullmatch(r"[A-Z][A-Za-z0-9 .:'-]{2,50}",name):
+                continue
+            native = {ocr(fas,crop((274,104,456,150),n),s,60,True) for s in (1,2,3)}
+            if len(native)==1:
+                text = native.pop()
+                if re.fullmatch(r"[آ-ی][آ-ی ]{2,50}",text):
+                    name = text
+            yield key,start,end,name
+            continue
         if fight:
             labels = {"UFC":"UFC", "PFLMMA":"PFL MMA", "کیو کوشین کاراته":"کیو کوشین کاراته",
                       "مسابقة سیلی قدرتی":"مسابقه سیلی قدرتی", "بوکس بدون دستکش":"بوکس بدون دستکش",

@@ -32,6 +32,27 @@ https://example.com/mismatch.m3u8"""
         self.assertEqual(list(matches(body,rows)),[
             ("GEMFood2.tr","example.org",2),("GEMFit.tr","example.net",4)])
 
+    def test_multilingual_metadata_deduplication_and_required_headers(self):
+        rows = [dict(id=s,url="https://ib.abntv.live/live.m3u8")
+                for s in ("GEMFit.tr","GEMFood.tr","GEMFood2.tr")]
+        text = """#EXTINF:-1 tvg-name='جم فیت',IR | GEM Fit [HD]
+https://other.example.org/fit.m3u8
+#EXTINF:-1 tvg-id="gemfit.tr@Main",Station 1
+https://other.example.org/fit2.m3u8
+#EXTINF:-1 tvg-name="GEM Food 2",GEM Food
+https://other.example.org/mismatch.m3u8
+#EXTINF:-1,GEM Fit
+https://alternate.abntv.live/fit.m3u8
+#EXTINF:-1,GEM Fit
+#EXTVLCOPT:http-referrer=https://example.org/
+https://blocked.example.org/fit.m3u8
+#EXTINF:-1 tvg-id="gemfood2.tr@Main",Cooking
+https://other.example.org/food.m3u8
+#EXTINF:-1 tvg-id="GEMRiver.tr",GEM Food
+https://other.example.org/conflict.m3u8"""
+        self.assertEqual(list(matches(text,rows)),[
+            ("GEMFit.tr","other.example.org",2), ("GEMFood2.tr","other.example.org",13)])
+
     def test_distinct_stations_and_expiry(self):
         now = 1798473600
         feed = SimpleNamespace(__name__="sample", collect=lambda t:[
