@@ -57,7 +57,22 @@ def bbc(page, day):
 
 
 def voa(page, day):
-    stamp = re.search(r'href="/schedule/tv/86/(\d{4})/(\d\d?)/(\d\d?)"[^>]{0,400}calendar__day-link--selected', page)
+    yield from tv_grid(page, day, 86, "VoATVPersian.us")
+
+
+def farda_tv(page, day):
+    # Service 97 is the satellite video edition. Reject the radio grid and placeholders.
+    title = re.search(r"<title>([^<]{1,220})</title>", page)
+    if (not title or "پخش ماهواره‌ای" not in title[1] or "رادیو فردا" not in title[1]
+            or "تهران" not in page or "</html>" not in page):
+        return
+    for row in tv_grid(page, day, 97, "RadioFardaTV.us"):
+        if row[3].replace("‌", " ") not in ("پخش آنلاین","پخش زنده","زنده","پخش آن لاین"):
+            yield row
+
+
+def tv_grid(page, day, service, station):
+    stamp = re.search(r'href="/schedule/tv/' + str(service) + r'/(\d{4})/(\d\d?)/(\d\d?)"[^>]{0,400}calendar__day-link--selected', page)
     if not stamp or date(*map(int, stamp.groups())) != day:
         return
     rows = re.split(r'schedule__time [^>]{0,100}>', page)[1:]
@@ -69,11 +84,13 @@ def voa(page, day):
         if not clock or not title:
             continue
         h, m, h2, m2 = map(int, clock.groups())
+        if h > 23 or h2 > 23 or m > 59 or m2 > 59:
+            continue
         start = datetime(day.year, day.month, day.day, h, m, tzinfo=TEHRAN)
         end = start.replace(hour=h2, minute=m2)
         # Ambiguous midnight crossings are left to the device parser.
         if start < end:
-            yield "VoATVPersian.us", int(start.timestamp()), int(end.timestamp()), unescape(title[1]).strip()
+            yield station, int(start.timestamp()), int(end.timestamp()), unescape(title[1]).strip()
 
 
 def pars(page, day):
@@ -110,7 +127,7 @@ def collect(now):
     jobs = [("intl", today), ("pars", utc)]
     for offset in range(4):
         local = today + timedelta(days=offset)
-        jobs.extend([("voa", local), ("film", local), ("bbc", utc + timedelta(days=offset))])
+        jobs.extend([("farda_tv", local), ("voa", local), ("film", local), ("bbc", utc + timedelta(days=offset))])
 
     def fetch(job):
         source, day = job
@@ -123,6 +140,9 @@ def collect(now):
                 # This edition displays a regional clock in GMT_Time. Require the
                 # same Tehran date, local start and epoch as the Android parser.
                 return film_day(read(FILM.replace("www.", "fa2.").format(day)), day, verify_gmt=False)
+            if source == "farda_tv":
+                url = f"https://www.radiofarda.com/schedule/tv/97/{day.year}/{day.month}/{day.day}"
+                return list(farda_tv(read(url), day))
             if source == "voa":
                 return list(voa(read(f"https://ir.voanews.com/schedule/tv/86/{day.year}/{day.month}/{day.day}"), day))
             query = '{dayBroadcasts(channel:"bbc_persian_tv",date:"%s"){broadcasts{brand start end offAir}}}' % day

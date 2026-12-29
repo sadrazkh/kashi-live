@@ -1,4 +1,10 @@
-# Kashi Live v0.19.0 integration notes
+# Kashi Live v0.20.0 integration notes
+
+Use 0.20.0 for the existing live_version resource. Standalone version code is 21. Media3 1.4.1 remains compatible. This update adds no runtime dependency, permission, service, activity, resource contract, launcher change or required host callback. All schedule processing and directory checks run in the existing publisher. The TV still reads the compact XMLTV file.
+
+Check both languages, opening the app with history disabled, second-page playback from Channel status, recording margins, local source failover, storage and the paired phone on the target TV. Startup defaults to the channel list. Launching Live stays under viewer control.
+
+## Earlier integration changes in v0.19.0
 
 Use the tag version for live_version (standalone version code 20). Update Live sources together, retaining the host Media3 1.4.1 dependencies and existing resource mapping. No new permission, activity, service, library, asset, resource contract or callback is required. The CI media version override only affects standalone verification. No host files were modified.
 

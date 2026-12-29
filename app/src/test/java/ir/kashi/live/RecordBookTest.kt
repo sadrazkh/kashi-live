@@ -153,7 +153,9 @@ class RecordBookTest {
         val controller=Robolectric.buildService(RecordService::class.java).create()
         val service=controller.get()
         var writes=0
-        service.transfer={ _,out,_,progress ->
+        val sources=mutableListOf<String>()
+        service.transfer={ url,out,_,progress ->
+            sources.add(url)
             writes++
             out.write(ByteArray(188){ writes.toByte() })
             progress(188)
@@ -171,6 +173,8 @@ class RecordBookTest {
         assertEquals(376L,saved.bytes)
         assertEquals(2,saved.files().size)
         assertTrue(saved.note.contains("وقفه"))
+        assertEquals(sources.distinct().size>1,saved.note.contains("تغییر منبع"))
+        assertFalse(saved.note.contains("https"))
         saved.files().forEachIndexed { i,uri ->
             assertEquals(i+1,File(java.net.URI(uri)).readBytes().first().toInt())
         }

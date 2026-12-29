@@ -4,6 +4,7 @@ from html import unescape
 import logging
 import os
 import pooya20
+import evening20
 from pathlib import Path
 import re
 import time
@@ -16,7 +17,10 @@ from provinces13 import DAYS, DIGITS, solar
 URL = "https://t.me/s/EPGnews"
 # Caption, independent station marker, width, date, clock, title, row step, rows.
 CARDS = {
+    **evening20.LAYOUTS,
     "PooyaTV.ir": ("جدول پخش شبکه پویا", "11881 H 27500", 572, None, None, None, 0, 12),
+    # Internal layout key only. Both children's blocks emit PooyaTV.ir.
+    "Nahal": ("جدول پخش شبکه نهال", "11881 H 27500", 569, None, None, None, 0, 16),
     "PersianaChina.fr": ("شبکه پرشیانا آسیا", "#پرشیانا_آسیا", 640, (30,750,220,795),
                          (30,113,161,155), (274,146,456,186), 102, 6),
     "PersianaFight.fr": ("شبکه پرشیانا فایت", "#جدول_پخش", 640, (32,750,225,798),
@@ -60,6 +64,8 @@ def posts(page, now, channel="EPGnews"):
             if key.startswith("FX") != (channel == "FXTVFANS"):
                 continue
             caption = text.replace("ي","ی") if key=="PersianaChina.fr" else text
+            if key in evening20.LAYOUTS:
+                caption = caption.replace("ہ","ه").replace("ي","ی")
             if label not in caption or marker not in caption:
                 continue
             for day in (today,today+timedelta(days=1)):
@@ -67,7 +73,11 @@ def posts(page, now, channel="EPGnews"):
                     continue
                 year,month,index = solar(day)
                 dated = caption.replace(" ","")
-                if key=="PersianaChina.fr":
+                if key in ("PooyaTV.ir","Nahal"):
+                    prefix = re.escape(label.replace(" ",""))+"🔰?"+DAYS[day.weekday()]
+                    if channel!="EPGnews" or not re.search(prefix+f"0?{index}{month}",dated):
+                        continue
+                elif key=="PersianaChina.fr":
                     if not re.search(DAYS[day.weekday()]+f"-?0?{index}{month}ماه{year}",dated):
                         continue
                 elif not re.search(DAYS[day.weekday()]+f"0?{index}{month}",dated):
@@ -130,6 +140,12 @@ def persian_clock(image, threshold, font=DIGIT):
 
 
 def events(key, day, image, eng, fas, now):
+    if key in evening20.LAYOUTS:
+        yield from evening20.events(key,day,image,eng,fas,now,ocr)
+        return
+    if key=="Nahal":
+        yield from pooya20.nahal(day, image, fas, now, ocr)
+        return
     if key=="PooyaTV.ir":
         yield from pooya20.events(day, image, fas, now, ocr)
         return
@@ -284,6 +300,8 @@ def collect(now):
             if time.monotonic()>deadline:
                 break
             try:
-                yield from events(key,day,fetch(url,widths=(CARDS[key][2],)),eng,fas,now)
+                height = CARDS[key][3] if key in evening20.LAYOUTS else 800
+                image = fetch(url,widths=(CARDS[key][2],),height=height)
+                yield from events(key,day,image,eng,fas,now)
             except Exception as exc:
                 logging.warning("Satellite %s skipped (%s)",key,type(exc).__name__)

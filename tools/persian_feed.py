@@ -58,9 +58,18 @@ def encode(rows, allowed, now):
 def build(providers, now, previous=None, *, automatic=None):
     allowed = stations()
 
+    gem_direct = b"<tv/>"
+
     def collect(provider):
+        nonlocal gem_direct
         try:
-            payload=encode(provider.collect(now), allowed, now)
+            if provider is gemauto14:
+                one_off = set()
+                items = list(provider.collect(now, delivery_only=one_off))
+                payload = encode(items, allowed, now)
+                gem_direct = encode((r for r in items if r not in one_off), allowed, now)
+            else:
+                payload=encode(provider.collect(now), allowed, now)
             rows=ET.fromstring(payload)
             print(provider.__name__, len(rows), "listings on", len({s.get("channel") for s in rows}), "stations")
             if not len(rows):
@@ -78,14 +87,7 @@ def build(providers, now, previous=None, *, automatic=None):
         for provider, payload in zip(providers, payloads):
             if provider is gemguide13 or provider is persiana13:
                 continue
-            if provider is gemauto14:
-                # The two Classic film times were reviewed by hand for one Friday.
-                tree = ET.fromstring(payload)
-                for node in list(tree):
-                    if node.get("channel") == "GEMClassic.tr":
-                        tree.remove(node)
-                payload = ET.tostring(tree, encoding="utf-8")
-            live.append(payload)
+            live.append(gem_direct if provider is gemauto14 else payload)
         try:
             direct = combine(live, allowed, now, hours=72)
         except ValueError:

@@ -67,14 +67,14 @@ def captions(page, now):
                 yield day, header[1], ident, tuple(photos)
 
 
-def fetch(url, widths=(640,)):
+def fetch(url, widths=(640,), height=800):
     from PIL import Image
     with build_opener(NoRedirect).open(url, timeout=6) as res:
         raw = res.read(1000001)
         if res.status != 200 or len(raw) > 1000000:
             raise ValueError("Unexpected photo")
     with Image.open(io.BytesIO(raw), formats=["JPEG"]) as img:
-        if img.width not in widths or img.height != 800:
+        if img.width not in widths or img.height != height:
             raise ValueError("Unknown template")
         return img.convert("RGB")
 

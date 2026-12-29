@@ -1,5 +1,7 @@
 import gzip
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from types import SimpleNamespace
 import xml.etree.ElementTree as ET
 from persian_feed import build
@@ -23,11 +25,13 @@ class PersianTest(unittest.TestCase):
                       ("GEMFit.tr",NOW+120,NOW+180,"پخش زنده"),
                       ("unknown",NOW,NOW+100,"Unknown station"))
         broken = SimpleNamespace(collect=lambda now: 1/0, __name__="broken")
-        data = build([broken,feed],NOW,old)
+        with redirect_stdout(StringIO()) as output:
+            data = build([broken,feed],NOW,old)
+        self.assertIn('Guide provider broken',output.getvalue())
         rows = ET.fromstring(gzip.decompress(data))
         self.assertEqual(["New & verified","Next","Keep"],[r.findtext("title") for r in rows])
         self.assertEqual(data,build([feed],NOW,old))
-        with self.assertRaises(ValueError):
+        with self.assertRaises(ValueError), redirect_stdout(StringIO()):
             build([broken],NOW,old)
 
     def test_persiana_reviewed_card_has_no_implicit_repeats(self):
@@ -48,7 +52,7 @@ class PersianTest(unittest.TestCase):
     def test_rollover_and_empty_data(self):
         for row in (("IRIB1.ir",NOW,NOW,"No duration"), ("IRIB1.ir",NOW-30,NOW,"Past"),
                     ("IRIB1.ir",NOW,NOW+86400,"All day"), ("IRIB1.ir",NOW,NOW+90,"???")):
-            with self.assertRaises(ValueError):
+            with self.assertRaises(ValueError), redirect_stdout(StringIO()):
                 build([source(row)],NOW)
 
 

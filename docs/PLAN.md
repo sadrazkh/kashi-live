@@ -112,3 +112,7 @@ Two new adapters brought automatic overnight coverage from 29 to 43 in a same-cl
 ## Version 0.17.0 status
 
 A same-clock local comparison reached 47 delivered and 46 fresh Persian stations. One edition required valid retained listings. Recheck the [history](https://github.com/sadrazkh/kashi-live/blob/guide-v1/coverage.json) before attributing a new channel to sustained coverage. Continue seeking dated bulk schedules with explicit identities. Keep unverified GEM mirrors and subscription-only Sky destinations out of the free channel list. Prioritize regional playback verification of the 41 new directory entries, including exact station identity and rights.
+
+## Version 0.20.0 status
+
+At the [local check](GUIDE20.md), 62 distinct IDs had automatic listings for the coming 24 hours. The target needs 19 more at this sample and all 42 four-hour slots above 80 for a full week. Monitor the public per-station file across daily and weekly changes. Prioritize named provincial schedules with explicit times, independent sources for Persian satellite stations and confirmation of any GEM backup before adding it. Check the paired phone and actual playback, recording, storage and warm startup on TV hardware.

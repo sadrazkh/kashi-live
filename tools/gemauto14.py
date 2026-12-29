@@ -162,7 +162,7 @@ def albums(page, now):
                 yield ident, day+timedelta(days=1), url
 
 
-def collect(now):
+def collect(now, *, delivery_only=None):
     if os.getenv("KASHI_OCR") != "1":
         return
     import tesserocr
@@ -204,11 +204,18 @@ def collect(now):
                 logging.warning("GEM card %d skipped (%s)", post, type(error).__name__)
     for card, first in seen.items():
         if card == "classic_friday":
-            yield from classic_friday(now)
+            rows = list(classic_friday(now))
+            if delivery_only is not None:
+                delivery_only.update(rows)
+            yield from rows
             continue
         if card == "bollywood_second":
             continue
         partner = {"pixel_day":"pixel_evening", "pixel_evening":"pixel_day",
                    "bollywood":"bollywood_second"}.get(card)
         paired = seen.get(partner) == first
-        yield from extend(card, first, now, paired)
+        rows = extend(card, first, now, paired)
+        if paired and card == "bollywood" and delivery_only is not None:
+            # A reviewed second page is useful in delivery, but cannot renew itself.
+            delivery_only.update(set(rows)-set(extend(card, first, now, False)))
+        yield from rows

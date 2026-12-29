@@ -79,7 +79,9 @@ class GemCards(unittest.TestCase):
              patch("gemauto14.read",return_value=page), \
              patch("gemauto14.fetch",return_value=image):
             image.tobytes.return_value = b"reviewed"
-            self.assertEqual(rows,list(collect(NOW+2*86400)))
+            one_off = set()
+            self.assertEqual(rows,list(collect(NOW+2*86400,delivery_only=one_off)))
+            self.assertEqual(one_off,set(rows))
             image.tobytes.return_value = b"edited"
             self.assertFalse(list(collect(NOW+2*86400)))
 

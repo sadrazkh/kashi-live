@@ -16,11 +16,17 @@ class ReportsTest(unittest.TestCase):
         from persian_feed import build
         out = Mock()
         rows = [("GEMClassic.tr",100,200,"Film"),("GEMPixel.tr",100,200,"Series")]
-        with patch.object(gemauto14, "collect", return_value=rows):
+        rows.append(("GEMBollywood.tr",100,200,"One-off title"))
+        def sample(now, *, delivery_only):
+            delivery_only.update([rows[0],rows[2]])
+            return rows
+        with patch.object(gemauto14, "collect", side_effect=sample):
             delivered = build([gemauto14],90,automatic=out)
         direct = gzip.decompress(out.write_bytes.call_args.args[0])
         self.assertIn(b"GEMClassic.tr",gzip.decompress(delivered))
         self.assertNotIn(b"GEMClassic.tr",direct)
+        self.assertNotIn(b"GEMBollywood.tr",direct)
+        self.assertIn(b"GEMBollywood.tr",gzip.decompress(delivered))
         self.assertIn(b"GEMPixel.tr",direct)
 
     def test_missing_and_expired_are_not_future_coverage(self):
@@ -42,6 +48,47 @@ class ReportsTest(unittest.TestCase):
         self.assertEqual(result[3]["observed_slots"],1)
         with self.assertRaises(ValueError):
             list(gaps20.rows(history,output,fresh,catalog))
+
+
+class EveningTest(unittest.TestCase):
+    def test_separate_services_require_their_own_captions(self):
+        day = datetime(2026,12,29,14,tzinfo=pooya20.TEHRAN)
+        url = "https://cdn1.telesco.pe/file/"+"a"*40+".jpg"
+        for key,(name,marker,width,height) in satellite16.evening20.LAYOUTS.items():
+            page = f"""data-post="EPGnews/212"> {name} سه شنبه 8 دی {marker}
+            <a class="tgme_widget_message_photo_wrap" href="https://t.me/EPGnews/212"
+            style="background-image:url('{url}')"></a><time datetime="2026-12-29T08:00:00+00:00">"""
+            self.assertEqual(list(satellite16.posts(page,day.timestamp())),[(key,day.date(),212,url)])
+            for token in (name,marker,"سه شنبه","8 دی"):
+                self.assertFalse(list(satellite16.posts(page.replace(token,""),day.timestamp())))
+            with patch.object(satellite16,"ocr",return_value=""):
+                self.assertFalse(list(satellite16.events(key,day.date(),Mock(size=(width,height)),None,None,0)))
+
+    def test_gaps_durations_and_midnight(self):
+        day = datetime(2026,12,29,0,tzinfo=pooya20.TEHRAN)
+        base = int(day.timestamp())
+        reader = satellite16.evening20
+        def events(slots):
+            return list(reader.intervals("sample",day.date(),slots,base))
+        self.assertFalse(events([(480,"First",None),(None,"",None),(540,"Next",None)]))
+        self.assertFalse(events([(540,"First",None),(480,"Next",None)]))
+        self.assertFalse(events([(480,"First",90),(540,"Next",None)]))
+        self.assertFalse(events([(480,"First",0)]))
+        self.assertEqual(events([(1325,"Late",None),(1440,"",None)])[0][2],base+86400)
+        self.assertEqual(events([(1365,"Late",102)])[0][2],base+1467*60)
+        self.assertIsNone(reader.minute("12:61"))
+        self.assertEqual(reader.minute("17:05"),1025)
+
+    def test_newflix_requires_agreement_on_printed_duration_and_date(self):
+        day = datetime(2026,12,29,0,tzinfo=pooya20.TEHRAN)
+        image = Mock(size=(718,800))
+        def read(header, duration):
+            texts = ["NEWFLIX"]*2+[header]*2+["17:00"]*2+duration+["Movie"]*2+["Title"]*2+[""]*18
+            with patch.object(satellite16,"ocr",side_effect=texts):
+                return list(satellite16.events("NewFlix.ir",day.date(),image,None,None,day.timestamp()))
+        self.assertFalse(read("Monday, 28 Dec 2026",["147","147"]))
+        self.assertFalse(read("Tuesday, 29 Dec 2026",["147","117"]))
+        self.assertEqual(read("Tuesday, 29 Dec 2026",["147","147"])[0][3],"Movie Title")
 
 
 class PooyaTest(unittest.TestCase):
@@ -76,6 +123,44 @@ class PooyaTest(unittest.TestCase):
         image = Mock(size=(572,800))
         with patch.object(satellite16,"ocr",return_value="سهشنبه 7 دی"):
             self.assertFalse(list(satellite16.events("PooyaTV.ir",day.date(),image,None,None,0)))
+
+
+class NahalTest(unittest.TestCase):
+    def test_distinct_bulletins_reject_plus(self):
+        now = datetime(2026,12,29,14,tzinfo=pooya20.TEHRAN).timestamp()
+        page = """data-post="EPGnews/212">جدول پخش شبکه نهال 🔰سه شنبه 8 دی Badr 11881 H 27500
+        <a class="tgme_widget_message_photo_wrap" href="https://t.me/EPGnews/212"
+        style="background-image:url('https://cdn1.telesco.pe/file/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg')"></a>
+        <time datetime="2026-12-29T05:44:11+00:00">"""
+        both = page.replace("نهال","پویا").replace("212","211") + page
+        self.assertEqual([k for k,*_ in satellite16.posts(both,now)],["PooyaTV.ir","Nahal"])
+        for name in ("نهال پلاس","نهال+","پویا Plus"):
+            self.assertFalse(list(satellite16.posts(page.replace("نهال",name),now)))
+
+    def test_image_requires_station_and_date(self):
+        day = datetime(2026,12,29).date()
+        image = Mock(size=(569,800))
+        for station,date in [("نهال پلاس","سهشنبه 8 دی"),("نهال","سهشنبه 7 دی")]:
+            with patch.object(satellite16,"ocr",side_effect=[station]*3+[date]*3):
+                self.assertFalse(list(satellite16.events("Nahal",day,image,None,None,0)))
+
+    def test_afternoon_only_verified_neighbours(self):
+        at = datetime(2026,12,29,16,30,tzinfo=pooya20.TEHRAN)
+        def slots(times, title="فوتبالیست‌ها", now=0):
+            return list(pooya20.intervals(at.date(),times,[title],now,afternoon=True))
+        start = int(at.timestamp())
+        self.assertEqual(slots(["1630","1730"]),[("PooyaTV.ir",start,start+3600,"فوتبالیست‌ها")])
+        self.assertFalse(slots(["1630","1730"],now=start+3600))
+        self.assertFalse(slots(["1630","1730"],title="unknown"))
+        for times in (["1630","","1730"],["1930","2200"],["1345","1400"],["1700","1630"]):
+            self.assertFalse(slots(times))
+
+    def test_unreviewed_word_shapes_are_discarded(self):
+        shape = pooya20.NAHAL_TITLES["جعبه کاردستی"]
+        with patch.object(pooya20,"signature",return_value=shape):
+            self.assertEqual(pooya20.nahal_title(None,165),"جعبه کاردستی")
+        with patch.object(pooya20,"signature",return_value=(*shape[:2],shape[2]^255)):
+            self.assertFalse(pooya20.nahal_title(None,165))
 
 
 if __name__ == "__main__":

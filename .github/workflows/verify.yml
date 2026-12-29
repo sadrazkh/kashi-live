@@ -14,36 +14,11 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Check catalog and fixtures
-        run: python3 -B tools/test_catalog.py -v
-      - name: Verify backup selection and static guide merging
+      - name: Test all offline tools and validate reviewed stream inventories
         run: |
-          python3 -B tools/test_backups.py -v
-          python3 -B tools/test_gem12.py -v
+          python3 -B -m unittest discover -s tools -p 'test_*.py' -v
           python3 -B tools/gem12.py
           python3 -B tools/check_alternates10.py
-          python3 -B tools/test_static_feed.py -v
-          python3 -B tools/test_guide20.py
-          python3 -B tools/test_domestic20.py
-          python3 -B tools/test_domestic10.py -v
-          python3 -B tools/test_satellite10.py -v
-          python3 -B tools/test_extra11.py -v
-          python3 -B tools/test_foreign11.py -v
-          python3 -B tools/test_farda12.py -v
-          python3 -B tools/test_provinces13.py -v
-          python3 -B tools/test_gemguide13.py -v
-          python3 -B tools/test_cards14.py -v
-          python3 -B tools/test_world14.py -v
-          python3 -B tools/test_watch14.py -v
-          python3 -B tools/test_regional16.py
-          python3 -B tools/test_satellite16.py
-          python3 -B tools/test_provincial19.py
-          python3 -B tools/test_history15.py -v
-          python3 -B tools/test_gemauto14.py -v
-          python3 -B tools/test_broadcast11.py -v
-          python3 -B tools/test_persian_feed.py -v
-      - name: Test SDK download and validation
-        run: python3 -B tools/test_robolectric.py
       - uses: actions/cache@v4
         with:
           path: ~/.cache/live-robolectric

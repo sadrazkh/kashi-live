@@ -50,17 +50,24 @@ def matches(body, reviewed):
             hint = None
             if len(line) > 4096:
                 continue
-            attrs = re.findall(r"""(?:^|\s)tvg-(id|name)\s*=\s*(["'])(.*?)\2""", line, re.I)
-            title = re.sub(r'"[^"]*"', '', line).partition(",")[2]
-            hints = {stations.get(key(title))}
-            for field, _, value in attrs:
+            # Attribute values can contain commas in either quoting style.
+            boundary = re.match(r"""(?:[^"',]|"[^"]*"|'[^']*')*,""", line)
+            if not boundary:
+                continue
+            attrs = re.findall(r"""(?:^|\s)tvg-(id|name)\s*=\s*(["'])(.*?)\2""",
+                               line[:boundary.end()], re.I)
+            hints = set()
+            for field, _, value in attrs + [("title", "", line[boundary.end():])]:
                 if field.lower() == "id":
                     value = re.sub(r"[.]tr(?:@main)?$", "", value, flags=re.I)
-                    if key(value).startswith("gem") and key(value) not in stations:
-                        hints.clear()
-                        break
-                hints.add(stations.get(key(value)))
-            hints.discard(None)
+                alias = key(value.strip())
+                station = stations.get(alias)
+                if station:
+                    hints.add(station)
+                elif alias.startswith(("gem", "جم")):
+                    # An unknown edition cannot borrow a known station's metadata.
+                    hints.clear()
+                    break
             if len(hints) == 1:
                 hint = hints.pop()
             continue

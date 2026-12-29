@@ -48,6 +48,20 @@ class BroadcastTest(unittest.TestCase):
         self.assertEqual([("Sat7Pars.cy",start,start+1800,"A & B")],list(feed.pars(page,self.day)))
         self.assertFalse(list(feed.pars(page,date(2026,12,29))))
 
+    def test_satellite_edition_clock_and_placeholder(self):
+        page = """<title>پخش ماهواره‌ای - رادیو فردا</title> تهران
+        <a href="/schedule/tv/97/2026/12/28" class="calendar__day-link--selected">
+        <span class="date schedule__time pos-rel" >۱۴:۰۰ - ۱۵:۰۰</span>
+        <h4 class="schedule__item-title"><a href="/live/video/97">ساعت ۱۴&#xA;</a></h4>
+        <span class="date schedule__time pos-rel" >۱۵:۰۰ - ۱۶:۰۰</span>
+        <h4 class="schedule__item-title">پخش آنلاین</h4></html>"""
+        start = feed.instant("2026-12-28T10:30:00Z")
+        self.assertEqual(list(feed.farda_tv(page,self.day)), [
+            ("RadioFardaTV.us", start, start+3600, "ساعت ۱۴")])
+        for mark in ("/97/","/28", "تهران","ماهواره‌ای","رادیو فردا","calendar__day-link--selected"):
+            self.assertFalse(list(feed.farda_tv(page.replace(mark,""),self.day)))
+        self.assertFalse(list(feed.voa(page,self.day)))
+
     def test_isolated_film_edition(self):
         start = feed.instant("2026-12-28T10:00:00Z")
         def fake(url):

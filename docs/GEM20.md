@@ -17,3 +17,9 @@ No evidence established permission to use the Pixel address or an independent up
 ## Reproduce the review
 
 Run `python -B tools/test_watch14.py` for the offline fixtures. Run `python -B tools/gemwatch14.py` to read the public directories. The watcher excludes paths containing double slashes to filter out embedded upstream URLs. It keeps line numbers for manual review and counts each station and host pair once across the available directories. The count describes possible leads only. A different hostname can still relay the same source.
+
+## Release check
+
+At 10:43:46 UTC on December 29 the sequence numbers advanced on all 13 reviewed primary playlists. The checks did not request media segments or verify decoding. The [scheduled job](../.github/workflows/persian-guide.yml) now reports each result and retains a seven-day JSON artifact. New checks reject key-bearing playlists, conflicting GEM edition labels and embedded upstream URLs. The watcher recognizes quoted commas in both common attribute styles. No second origin was verified or added.
+
+The [timetable reader](GEM-SCHEDULE20.md) separates single-edition Classic and supplementary Bollywood rows from automatically renewable listings. These reviewed rows remain eligible for delivery only while valid.

@@ -127,6 +127,12 @@ class RecordService:Service() {
         val folder=book.folder
         var failedStorage=false
         var interruptions=0
+        var switches=0
+        var lastWritingUrl:String?=null
+        fun progressNote() = listOfNotNull(
+            if (interruptions>0) liveText("$interruptions وقفه", "Interruptions $interruptions") else null,
+            if (switches>0) liveText("$switches تغییر منبع", "Source changes $switches") else null
+        ).joinToString(" · ")
         var lostMs=0L
         var outage=0L
         var lastSave=0L
@@ -191,6 +197,10 @@ class RecordService:Service() {
                             book.put(row)
                         }
                         sink!!.write(b,off,len)
+                        if (written==before && len>0) {
+                            if (lastWritingUrl!=null && lastWritingUrl!=option.url) switches++
+                            lastWritingUrl=option.url
+                        }
                         if (outage>0) {lostMs+=SystemClock.elapsedRealtime()-outage;outage=0}
                         written+=len
                         failedStorage=false
@@ -205,9 +215,7 @@ class RecordService:Service() {
                     val elapsed=SystemClock.elapsedRealtime()
                     if (lastSave==0L || elapsed-lastSave>=5000 || written-row.bytes>=2*MIB) {
                         lastSave=elapsed
-                        val note=if (interruptions==0) "" else if (LiveLanguage.english)
-                            "$interruptions interruptions" else "$interruptions وقفه"
-                        row=row.copy(bytes=written,note=note)
+                        row=row.copy(bytes=written,note=progressNote())
                         book.put(row)
                         failedStorage=true
                         require(store.room(row,0,folder.isBlank()))
@@ -247,7 +255,7 @@ class RecordService:Service() {
                         store.remove(path!!)
                         row=if (before==0L) row.copy(uri="") else row.copy(parts=row.parts.dropLast(1))
                     }
-                    row=row.copy(bytes=written)
+                    row=row.copy(bytes=written,note=progressNote())
                     book.put(row)
                 }
                 empty=if(written==before) empty+1 else 0
@@ -267,6 +275,8 @@ class RecordService:Service() {
                 else liveText("اتصال حافظه، فضای آزاد و دسترسی پوشه را بررسی کنید", "Check drive connection, free space and folder access")
             if(timedOut) reason=liveText("محدودیت زمان اندروید", "Android time limit")
             if(outage>0) lostMs+=SystemClock.elapsedRealtime()-outage
+            if(switches>0) reason=listOf(reason,liveText("$switches تغییر منبع","Source changes $switches"))
+                .filter { it.isNotBlank() }.joinToString(" · ")
             if(interruptions>0) reason=listOf(reason,(if (LiveLanguage.english) "Interruptions: $interruptions, approx. ${lostMs/1000} sec reconnecting" else "$interruptions وقفه، حدود ${lostMs/1000} ثانیه تا اتصال مجدد")).filter { it.isNotBlank() }.joinToString(" · ")
             if (!completed && !timedOut) android.os.Handler(mainLooper).post {
                 applicationContext.note(liveText("ضبط ", "Recording ")+job.station+liveText(" ناتمام ماند · ", " incomplete · ")+reason)

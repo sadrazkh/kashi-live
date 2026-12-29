@@ -32,9 +32,11 @@ class RecordingsActivity:Activity() {
     internal lateinit var body:LinearLayout
         private set
     private var shown = emptyList<Capture>()
+    private var shownMinute = 0L
     private val refresh = object:Runnable {
         override fun run() {
-            if (player==null && book.all()!=shown) render()
+            if (player==null && (book.all()!=shown || (shown.any { it.state==Capture.ACTIVE } &&
+                    System.currentTimeMillis()/60000 != shownMinute))) render()
             main.postDelayed(this,4000)
         }
     }
@@ -107,6 +109,7 @@ class RecordingsActivity:Activity() {
             }
         }
         shown = book.all()
+        shownMinute = System.currentTimeMillis()/60000
         val list = shown.filter { tab==0 || it.state==listOf("",Capture.ACTIVE,Capture.WAITING,Capture.DONE,Capture.PARTIAL)[tab] }
             .sortedWith(compareBy<Capture> { when(it.state) { Capture.ACTIVE -> 0; Capture.WAITING -> 1; else -> 2 } }
                 .thenBy { if(it.state==Capture.WAITING) it.from else -it.from })

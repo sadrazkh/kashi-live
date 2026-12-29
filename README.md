@@ -12,6 +12,13 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.20.0 preview
+
+- In **Settings** choose the channel list, the last watched station or the first favorite at startup. The list is the default. Automatic playback requires opening Live and a matching saved station. Turning off history disables resume.
+- In **Settings → Channel status** select a channel from the current page. Check the stream count, recent playback, observed HD, recording sample results and current or upcoming listing before choosing Play. All of these checks use local data.
+- Timed live recording remembers the last accepted duration. Scheduled programmes can end five minutes late and start two minutes early. **My recordings** shows remaining time, interruptions and changes between writing sources.
+- See the [guide measurements](docs/GUIDE20.md) and the [GEM review](docs/GEM20.md). This update improves listings for existing stations. The playback catalog is unchanged.
+
 ## Version 0.19.0 preview
 
 - Open **Categories** for listings in the coming day, tested recording samples, multiple same-language sources or successful recent playback. Search for **مستند حیات وحش** or **wildlife**. Append **با کیفیت بالا** or **high quality** to filter by advertised or recently observed HD. An unknown quality will not qualify.

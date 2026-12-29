@@ -82,6 +82,20 @@ https://other.example.org/conflict.m3u8"""
         self.assertEqual(list(matches(text,rows)),[
             ("GEMFit.tr","other.example.org",2), ("GEMFood2.tr","other.example.org",13)])
 
+    def test_quoted_commas_and_unrecognized_editions(self):
+        body = """#EXTINF:-1 group-title='Food, Iran',GEM Fit
+https://first.example.org/view.m3u8
+#EXTINF:-1 group-title="Shows, Iran" tvg-name="GEM Food 2",GEM Food 2
+https://second.example.org/view.m3u8
+#EXTINF:-1 group-title='Food, Iran' tvg-id='GEMFood.tr',GEM Food 2
+https://third.example.org/view.m3u8
+#EXTINF:-1 tvg-id="GEMFood.tr",GEM Food 3
+https://fourth.example.org/view.m3u8
+#EXTINF:-1 tvg-name="جم فود ۳",GEM Food
+https://fifth.example.org/view.m3u8"""
+        self.assertEqual(list(matches(body,gemwatch14.inventory())), [
+            ("GEMFit.tr","first.example.org",2),("GEMFood2.tr","second.example.org",4)])
+
     def test_distinct_stations_and_expiry(self):
         now = 1798473600
         feed = SimpleNamespace(__name__="sample", collect=lambda t:[

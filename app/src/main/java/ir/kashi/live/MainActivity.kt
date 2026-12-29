@@ -1068,7 +1068,9 @@ class MainActivity : Activity() {
         next.focus()
     }
 
-    private fun closePanel() {
+    private fun closePanel() = dismissPanel(false)
+
+    private fun dismissPanel(preservePage:Boolean) {
         val old = panel ?: return
         if (old is TimelinePanel) {
             timelineRevision++
@@ -1092,7 +1094,7 @@ class MainActivity : Activity() {
         if (old !is SettingsPanel) fillCards()
         if (old is SettingsPanel) {
             if (mirrorPending && started) adoptMirror()
-            else request(if (filter == "mine" || personalIds() != null) 0 else page)
+            else request(if (!preservePage && (filter == "mine" || personalIds() != null)) 0 else page)
         }
     }
 
@@ -1155,7 +1157,7 @@ class MainActivity : Activity() {
                             .setPositiveButton(liveText("پخش", "Play")) { _,_ ->
                                 if (revision == ticket && pageRows.getOrNull(index)?.id == channel.id &&
                                     panel === settings && started) {
-                                    closePanel()
+                                    dismissPanel(true)
                                     home.doneEditing()
                                     activate(index)
                                 }
