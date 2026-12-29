@@ -10,6 +10,22 @@ import manifest24 as hls
 
 
 class Review(unittest.TestCase):
+    def test_weekly_sources_stay_in_reviewed_repository(self):
+        name="playlist_italy.m3u8"
+        row=dict(name=name,type="file",download_url=discovery.FREE_ROOT+name)
+        self.assertEqual(discovery.country_lists([row, row]), {"Free-TV / italy":row["download_url"]})
+        for bad in [dict(row,type="symlink"),dict(row,name="../"+name),
+                    dict(row,download_url="https://example.org/"+name)]:
+            self.assertFalse(discovery.country_lists([bad]))
+
+    def test_priority_report_counts_distinct_ids_per_kind(self):
+        data=dict(feeds=[dict(channel="A.ir",languages=["fas"])],
+                  channels=[dict(id="A.ir",categories=["sports"])])
+        rows=[dict(kind="new",id="A.ir"),dict(kind="new",id="A.ir"),
+              dict(kind="conflict",id="GEMTest.tr")]
+        self.assertEqual(discovery.priorities(data,{"review":rows}),
+                         {"Persian-new":["A.ir"],"sport-new":["A.ir"]})
+
     def test_labels_and_untrusted_links(self):
         body = """#EXTM3U
 #EXTINF:-1 tvg-id="Alpha.ir" group-title="Sport, HD",Alpha

@@ -42,7 +42,7 @@ class CatalogTests(unittest.TestCase):
     def test_reviewed_channel_supplements(self):
         q = self.db.execute
         arrivals = []
-        for source in ("farsi21", "sports21", "free21", "farsi22", "sports22", "free22", "supplement23", "dari23b", "farsi23", "sports23", "sports24", "farsi24"):
+        for source in ("farsi21", "sports21", "free21", "farsi22", "sports22", "free22", "supplement23", "dari23b", "farsi23", "sports23", "sports24", "farsi24", "routes25"):
             raw = (TOOLS / (source + ".json")).read_bytes()
             digest = q("SELECT sha256 FROM provenance WHERE source=?", (source,)).fetchone()
             self.assertEqual(digest, (hashlib.sha256(raw).hexdigest(),))
@@ -69,7 +69,7 @@ class CatalogTests(unittest.TestCase):
         q = self.db.execute
         self.assertEqual(q("PRAGMA integrity_check").fetchone()[0], "ok")
         self.assertEqual(q("PRAGMA user_version").fetchone()[0], 1)
-        self.assertEqual(q("SELECT count(*) FROM provenance").fetchone()[0], 23)
+        self.assertEqual(q("SELECT count(*) FROM provenance").fetchone()[0], 24)
         self.assertGreater(q("SELECT count(*) FROM channel").fetchone()[0], 0)
         for table in ("term", "stream"):
             for left, right in ((table, "channel"), ("channel", table)):

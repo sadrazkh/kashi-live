@@ -134,6 +134,39 @@ def linked(index):
     return sorted({s for s in links if ".." not in s and s not in DIRECTORIES.values()})[:30]
 
 
+FREE_INDEX = "https://api.github.com/repos/Free-TV/IPTV/contents/playlists"
+FREE_ROOT = "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/"
+
+
+def country_lists(entries):
+    # Resolve only the reviewed repository's flat playlist directory.
+    extra = {}
+    for row in entries:
+        name = row.get("name","")
+        if not re.fullmatch(r"playlist_[a-z0-9_-]{1,65}\.m3u8",name):
+            continue
+        url = FREE_ROOT + name
+        if (row.get("type") == "file" and row.get("download_url") == url
+                and url not in DIRECTORIES.values()):
+            extra["Free-TV / "+name[9:-5]]=url
+    return dict(sorted(extra.items())[:120])
+
+
+def priorities(data, result):
+    fa = {f["channel"] for f in data["feeds"] if "fas" in f["languages"]}
+    sport = {c["id"] for c in data["channels"] if "sports" in c["categories"]}
+    groups = defaultdict(set)
+    for r in result["review"]:
+        if r["kind"] not in ("new","alternate") or not r["id"]:
+            continue
+        i = r["id"]
+        for tag, relevant in (("Persian", i in fa), ("sport", i in sport),
+                              ("GEM",i.startswith("GEM")), ("NatGeo",i.startswith(("NationalGeographic","NatGeo")))):
+            if relevant:
+                groups[tag+"-"+r["kind"]].add(i)
+    return {k:sorted(v) for k,v in sorted(groups.items())}
+
+
 def weekly():
     leads = {}
     for url in dict.fromkeys("/".join(u.split("/")[:5]) for u in DIRECTORIES.values()
@@ -157,15 +190,21 @@ if __name__ == "__main__":
     data,hashes=load(args.folder,False)
     lists=[("directory",list(enumerate(data["streams"],1)))]
     unavailable={}
+    sources = dict(DIRECTORIES)
     if args.online:
+        if args.weekly:
+            try:
+                sources.update(country_lists(json.loads(read(FREE_INDEX))))
+            except (ValueError, OSError, http.client.HTTPException, AttributeError, TypeError) as exc:
+                unavailable["Free-TV index"]=type(exc).__name__
         with ThreadPoolExecutor(max_workers=5) as pool:
-            for label,(rows,error) in zip(DIRECTORIES,pool.map(directories,DIRECTORIES.values())):
+            for label,(rows,error) in zip(sources,pool.map(directories,sources.values())):
                 if error:
                     unavailable[label]=error
                 else:
                     lists.append((label,rows))
     result=analyze(data,*catalog(),lists)
-    result.update(exports=hashes,errors=unavailable,sources=DIRECTORIES)
+    result.update(exports=hashes,errors=unavailable,sources=sources,priorities=priorities(data,result))
     if args.weekly and args.online:
         result["linkedLists"]=weekly()
     args.out.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf8")

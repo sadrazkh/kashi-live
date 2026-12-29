@@ -1,0 +1,22 @@
+[
+  {
+    "id": "IRIB3.ir",
+    "name": "IRIB 3",
+    "fa": "شبکه سه",
+    "country": "IR",
+    "cats": "sports",
+    "lang": "fas",
+    "url": "https://live-aburayhan1112.telewebion.ir/ek/tv3/live/108050p/index.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "VarzeshTV.ir",
+    "name": "Varzesh TV",
+    "fa": "شبکه ورزش",
+    "country": "IR",
+    "cats": "sports",
+    "lang": "fas",
+    "url": "https://live-aburayhan1110.telewebion.ir/ek/varzesh/live/108050p/index.m3u8",
+    "alternate": true
+  }
+]

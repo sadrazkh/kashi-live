@@ -181,7 +181,7 @@ def add_satellites(data, hashes, approved):
            for r in extra):
         hashes["free18"] = hashlib.sha256(extra_data).hexdigest()
     updates = []
-    for source in ("farsi21", "sports21", "free21", "farsi22", "sports22", "free22", "supplement23", "dari23b", "farsi23", "sports23", "sports24", "farsi24"):
+    for source in ("farsi21", "sports21", "free21", "farsi22", "sports22", "free22", "supplement23", "dari23b", "farsi23", "sports23", "sports24", "farsi24", "routes25"):
         payload = (TOOLS / (source + ".json")).read_bytes()
         rows = json.loads(payload)
         if all(r["id"] not in excluded and (approved is None or (r["id"], r["url"]) in approved)
