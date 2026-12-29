@@ -39,8 +39,23 @@ jobs:
           python3 -B tools/test_gemauto14.py -v
           python3 -B tools/test_broadcast11.py -v
           python3 -B tools/test_persian_feed.py -v
+      - name: Test SDK download and validation
+        run: python3 -B tools/test_robolectric.py
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/live-robolectric
+          key: robolectric-images-v1-${{ hashFiles('tools/robolectric.sha256') }}
+      - name: Verify or fetch Android images for offline tests
+        run: |
+          export ROBOLECTRIC_JARS="$HOME/.cache/live-robolectric"
+          python3 -B tools/robolectric.py
+          echo "ROBOLECTRIC_JARS=$ROBOLECTRIC_JARS" >> "$GITHUB_ENV"
       - name: Check behavior and shrink the preview
         run: ./gradlew testDebugUnitTest assemblePreview --stacktrace
+      - name: Check preview size and compatibility with the host player
+        run: |
+          test "$(stat -c%s app/build/outputs/apk/preview/app-preview.apk)" -lt 2000000
+          ./gradlew :app:compileDebugKotlin -PliveMediaVersion=1.4.1 --stacktrace
       - name: Save test reports and TV renders
         if: always()
         uses: actions/upload-artifact@v4
