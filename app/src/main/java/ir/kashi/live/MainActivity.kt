@@ -550,7 +550,7 @@ class MainActivity : Activity() {
     private var liveHits: List<Channel>? = null
     private var liveKey: Pair<String,String>? = null
     private fun rows(db: Catalog, query: String, scope: String, ids: List<String>?, offset: Int, replay: Boolean = false): List<Channel> {
-        if (scope=="guide24" || scope=="sampled" || scope=="multiple" || scope=="played") {
+        if (scope=="arrivals" || scope=="guide24" || scope=="sampled" || scope=="multiple" || scope=="played") {
             // Freeze ordering while paging and when starting a selected result.
             if (availability?.first!=scope || (!replay && offset==0)) {
                 val now=System.currentTimeMillis()
@@ -560,6 +560,7 @@ class MainActivity : Activity() {
                     return playlist.alternatives(id,links?.sources(id,original) ?: original)
                 }
                 val keys=when(scope) {
+                    "arrivals" -> db.arrivals
                     "guide24" -> guide.stations(now,now+24*HOUR_MS)
                     "multiple" -> db.multiple(links?.changedIds().orEmpty()+playlist.alternativeIds(),::sources)
                     "played" -> {

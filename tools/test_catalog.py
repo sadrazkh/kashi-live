@@ -39,11 +39,37 @@ class CatalogTests(unittest.TestCase):
                                     (row["id"],row["url"])).fetchone()
             self.assertEqual(found, (row["cats"],row["fa"]),row["id"])
 
+    def test_reviewed_channels_21(self):
+        q = self.db.execute
+        arrivals = []
+        for source in ("farsi21", "sports21", "free21"):
+            raw = (TOOLS / (source + ".json")).read_bytes()
+            digest = q("SELECT sha256 FROM provenance WHERE source=?", (source,)).fetchone()
+            self.assertEqual(digest, (hashlib.sha256(raw).hexdigest(),))
+            for row in json.loads(raw):
+                i = row["id"]
+                with self.subTest(channel=i):
+                    found = q("SELECT country, cats, fa, lang FROM channel JOIN stream USING(id) "
+                              "WHERE id=? AND url=?", (i, row["url"])).fetchone()
+                    self.assertEqual(found, (row["country"], row["cats"], row["fa"], row["lang"]))
+                    for label in ("name", "fa"):
+                        self.assertIsNotNone(q("SELECT 1 FROM term WHERE id=? AND k=?",
+                                               (i, normalize(row[label]))).fetchone())
+                    self.assertEqual(q("SELECT count(*) FROM stream WHERE url=?", (row["url"],)).fetchone(), (1,))
+                    rank = q("SELECT rank FROM stream WHERE url=?", (row["url"],)).fetchone()[0]
+                    self.assertEqual(rank > 0, bool(row.get("alternate")))
+                    if not row.get("alternate"):
+                        arrivals.append(i)
+        listed = (DATABASE.parent / "arrivals.txt").read_text(encoding="utf8").splitlines()
+        self.assertEqual(arrivals, listed)
+        sources = q("SELECT DISTINCT url FROM stream WHERE id='IranPress.ir' AND lang='fas'").fetchall()
+        self.assertGreaterEqual(len(sources), 2)
+
     def test_asset_is_consistent(self):
         q = self.db.execute
         self.assertEqual(q("PRAGMA integrity_check").fetchone()[0], "ok")
         self.assertEqual(q("PRAGMA user_version").fetchone()[0], 1)
-        self.assertEqual(q("SELECT count(*) FROM provenance").fetchone()[0], 11)
+        self.assertEqual(q("SELECT count(*) FROM provenance").fetchone()[0], 14)
         self.assertGreater(q("SELECT count(*) FROM channel").fetchone()[0], 0)
         for table in ("term", "stream"):
             for left, right in ((table, "channel"), ("channel", table)):

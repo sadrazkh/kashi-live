@@ -28,20 +28,24 @@ class SportsPanelTest {
             assertEquals(GuideMode.SPORT_NEXT,mode)
             key(2,2).performClick()
             assertEquals("motors",route)
-            key(7,4).performClick()
+            key(4,1).performClick()
+            assertEquals("volleyball",route)
+            key(8,4).performClick()
             assertEquals("toons",route)
-            key(9,1).performClick()
+            key(10,1).performClick()
             assertEquals("wild",route)
-            key(11,0).performClick()
-            assertEquals("guide24",route)
-            key(11,1).performClick()
-            assertEquals("sampled",route)
             key(12,0).performClick()
-            assertEquals("multiple",route)
+            assertEquals("guide24",route)
             key(12,1).performClick()
+            assertEquals("sampled",route)
+            key(13,0).performClick()
+            assertEquals("multiple",route)
+            key(13,1).performClick()
+            assertEquals("arrivals",route)
+            key(13,2).performClick()
             assertEquals("played",route)
-            key(5,1).performLongClick()
-            key(5,1).performClick()
+            key(6,1).performLongClick()
+            key(6,1).performClick()
             assertEquals("پرسپولیس",term)
             assertNull(shadowOf(activity).nextStartedActivity)
         } finally { controller.pause().stop().destroy() }
@@ -69,9 +73,30 @@ class SportsPanelTest {
         }
     }
 
+    @Test fun reviewedStationsAndBilingualSportsSearch() {
+        Catalog(org.robolectric.RuntimeEnvironment.getApplication()).use { db ->
+            val ids = db.arrivals
+            assertEquals(100,ids.distinct().size)
+            assertEquals(ids,db.personal(ids,"",128,0).map { it.id })
+            assertFalse("IranPress.ir" in ids)
+            assertEquals("KaroonTV.ir",db.broadcastKeys()["karoon"])
+            assertEquals("IRIB1Plus.ir",db.broadcastKeys()["tv1plus"])
+            assertEquals("CaspianTV.ir",db.personal(ids,"کاسپین",10,0).first().id)
+            for ((scope,label) in ChannelGroups.specialties) {
+                val results = db.search("",scope)
+                assertEquals(ChannelGroups.ids(scope),results.map { it.id }.toSet())
+                assertEquals(results,db.search(label,""))
+            }
+            for ((query,id) in mapOf("esports" to "TeamLiquid.us", "راگبی" to "RugbyPassFAST.uk",
+                "basketball" to "HoopTV.us","موتوری" to "MotoGPChannel.uk","football clubs" to "Inter247.it")) {
+                assertTrue(query,db.search(query,"").any { it.id == id })
+            }
+        }
+    }
+
     @Test fun groupsContainRealChannels() {
         Catalog(org.robolectric.RuntimeEnvironment.getApplication()).use { db ->
-            for(group in listOf(ChannelGroups.sportLabels,ChannelGroups.moreSports,ChannelGroups.cartoons,ChannelGroups.docs)) {
+            for(group in listOf(ChannelGroups.sportLabels,ChannelGroups.moreSports,ChannelGroups.specialties,ChannelGroups.cartoons,ChannelGroups.docs)) {
                 for(scope in group.keys) assertTrue(scope,db.search("",scope,10).isNotEmpty())
             }
         }

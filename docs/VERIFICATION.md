@@ -1,5 +1,15 @@
 # Kashi Live preview verification
 
+## Version 0.21.0 preview
+
+Standalone version code 22. The aligned, signature-checked APK is 1,922,540 bytes, up 22,057 from 0.20.0. SHA-256 is bd505771b7a256fa87e807e1e7b824a5b58f19bb5a481f561320071b87b3f686. The signing certificate matches the previous preview. The offline suites passed 188 Android tests across 38 suites without skips and 116 Python tests. The isolated Media3 1.4.1 compilation succeeded. The local JetBrains test JVM excluded Catalog.guideKeys from JIT compilation as in 0.20.0.
+
+Two pinned builds produced the same catalog SHA-256 of 578bf8ff7a4d53bb9d61b11e8ceca79fe2d06568cb87e5c2c8409b99b4934bdb. The packaged database and arrivals.txt matched the build inputs byte for byte. Comparing all rows against 0.20.0 found zero removed or changed channels, streams or search terms. The 100 distinct new IDs matched arrivals.txt exactly. The additional Iran Press address follows the existing primary. Persian stations with multiple same-feed sources increased from 84 to 85. Category counts overlap. Sports went from 241 to 268, documentary from 96 to 115, kids from 168 to 184, animation from 59 to 70 and movies from 251 to 260.
+
+The [Persian](screenshots/groups-fa.png) and [English](screenshots/groups-en.png) category screens were rendered in Android tests at 960 × 540. The checks cover navigation, paging data, regional broadcast keys and bilingual searches. Mapping a broadcast key does not establish programme coverage. The prior [guide report](GUIDE20.md) remains a dated measurement. No new 24-hour guide count was measured here.
+
+See the [Persian](FARSI21.md), [sports](SPORTS21.md), [international](FREE21.md) and [GEM](GEM21.md) checks for playlist evidence. Playback on a physical Android TV, regional access, long sessions, recording, live failover and remote input from the paired phone still need device testing.
+
 ## Version 0.20.0 preview
 
 Standalone version code 21. The aligned, signature-checked preview is 1,900,483 bytes, up 4,472 bytes. SHA-256 is abea9512d82bd527718873b6d87813de183dcef9d05f5ca8e2dcc2128e8395c5. The certificate matches the previous preview. The offline test run passed 187 Android tests without skips and 114 Python tests. The isolated Media3 1.4.1 compilation succeeded. The local JetBrains JVM required a JIT exclusion for Catalog.guideKeys after a compiler crash. The exclusion affects the local test process only. CI uses Temurin 17 and discovers all offline Python tests.

@@ -1,5 +1,11 @@
 # Kashi Live delivery plan
 
+## Version 0.21.0 delivery and acceptance
+
+Prioritize distinct Persian and sports services. Compare IDs, terms and addresses against the previous database, record two advancing HLS sequence numbers per new station and keep backup URLs out of the new station count. Test both UI languages and remote selection. Ship no runtime crawler. Preserve the SQLite schema, host integration and signed preview ceiling of 2,000,000 bytes.
+
+The reviewed set reached 6,631 channels including 231 Persian stations. The longer-term goals of 7,500 total and 300 Persian services remain open. For GEM, require a second origin, a matching edition and independent verification. Continue measuring automatic guide coverage separately across seven days. [Verification](VERIFICATION.md) records the release checks.
+
 ## Version 0.19.0 delivery and acceptance
 
 Use small, verified additions to the existing publisher for Persian schedules. Require 81 distinct automatic stations within 24 hours in every four-hour observation over seven days. Check independent GEM alternatives for station identity and compatible editions before inclusion. Preload and verify test images, run offline Robolectric tests, cap the preview at 2,000,000 bytes and compile separately against Media3 1.4.1. Keep all changes in Live. See [guide measurement](GUIDE19.md) and [verification](VERIFICATION.md) for gaps.

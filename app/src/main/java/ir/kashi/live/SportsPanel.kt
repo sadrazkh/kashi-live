@@ -17,17 +17,18 @@ internal class SportsPanel(private val ui:TvUi, private val browse:(String,Strin
             put(ui.action(liveText("مسابقات فردا", "Sports tomorrow")) { guide(GuideMode.SPORT_NEXT,"") },ui.d(140),FILL,gap=ui.d(8))
             put(ui.action(liveText("بازگشت", "Back"),15,dismiss),ui.d(100),FILL,gap=ui.d(8))
         },FILL,ui.d(42))
-        fun title(text:String) = put(ui.label(text,16,true,GREEN),FILL,ui.d(32),gap=ui.d(5))
+        fun title(text:String) = put(ui.label(text,16,true,GREEN),FILL,ui.d(27),gap=ui.d(3))
         fun choices(group:Map<String,String>) {
             put(ui.line().apply {
                 group.entries.forEachIndexed { i,(code,label) ->
                     put(ui.action(label,14) { browse(code,"") },0,FILL,1f,if(i==0) 0 else ui.d(7))
                 }
-            },FILL,0,1f,gap=ui.d(5))
+            },FILL,0,1f,gap=ui.d(4))
         }
         title(liveText("ورزش", "Sports"))
         choices(ChannelGroups.sportLabels)
         choices(ChannelGroups.moreSports)
+        choices(ChannelGroups.specialties)
         title(liveText("تیم‌ها  ·  انتخاب برای جست‌وجوی جدول، نگه‌داشتن برای افزودن به علاقه‌ها", "Teams  ·  Select to search the guide, hold to add to favorites"))
         put(ui.line().apply {
             teams.sortedByDescending { it in saved }.forEachIndexed { i,team ->
@@ -46,7 +47,7 @@ internal class SportsPanel(private val ui:TvUi, private val browse:(String,Strin
                 render()
                 put(key,0,FILL,1f,if(i==0) 0 else ui.d(7))
             }
-        },FILL,0,1f,gap=ui.d(5))
+        },FILL,0,1f,gap=ui.d(4))
         title(liveText("کارتون و کودک", "Kids & cartoons"))
         choices(ChannelGroups.cartoons)
         title(liveText("مستند", "Documentary"))

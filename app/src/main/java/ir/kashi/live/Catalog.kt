@@ -36,6 +36,11 @@ class Catalog(context: Context) : Closeable {
     }
     private val parser by lazy { QueryParser(codes) }
 
+    // Read only on demand. Optional catalog mirrors retain the original SQLite schema.
+    internal val arrivals by lazy {
+        context.applicationContext.assets.open("arrivals.txt").bufferedReader().use { it.readLines() }
+    }
+
     internal fun guideKeys(): List<String> = db.rawQuery("SELECT id FROM channel", null).use {
         buildList { while (it.moveToNext()) add(it.getString(0)) }
     }
@@ -43,10 +48,14 @@ class Catalog(context: Context) : Closeable {
     internal fun broadcastKeys(): Map<String,String> {
         val prefix = "https://ncdn.telewebion.ir/"
         val items = mutableMapOf<String,String>()
-        db.rawQuery("SELECT id,url FROM stream WHERE url LIKE ?",arrayOf(prefix+"%")).use {
+        val regional = Regex("""https://live-[a-z0-9]+\.telewebion\.ir/ek/([a-z0-9]+)/live/playlist\.m3u8""")
+        db.rawQuery("SELECT id,url FROM stream WHERE url LIKE ? OR url LIKE ?",
+            arrayOf(prefix+"%", "https://live-%.telewebion.ir/ek/%")).use {
             while (it.moveToNext()) {
                 val id = it.getString(0)
-                val key = it.getString(1).removePrefix(prefix).substringBefore('/')
+                val url = it.getString(1)
+                val key = if (url.startsWith(prefix)) url.removePrefix(prefix).substringBefore('/')
+                          else regional.matchEntire(url)?.groupValues?.get(1) ?: continue
                 val old = items[key]
                 items[key] = if(old == null || old == id) id else ""
             }
@@ -65,7 +74,7 @@ class Catalog(context: Context) : Closeable {
         if (raw == "مستند") return parsed
         if (raw in setOf("مستندحیاتوحش","حیاتوحش","wildlifedocumentary","wildlifedocumentaries","wildlife"))
             return Query("",category="wild")
-        if (raw in setOf("فوتبال","soccer","football","futbal","footbal")) return Query("",category="football")
+        ChannelGroups.sportSearch(raw)?.let { return Query("",category=it) }
         if (raw in setOf("فیلمایرانی","سینمایایران","iranianmovies")) return Query("",category="iran_movies")
         if (raw in setOf("سریالایرانی","iranianseries")) return Query("",category="iran_series")
         // Whole aliases outrank inferred facets. For example the channel "شبکه ورزش" is an exact name.

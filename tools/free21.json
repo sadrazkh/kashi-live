@@ -1,0 +1,579 @@
+[
+  {
+    "id": "ActionHollywoodMovies.us",
+    "name": "Action Hollywood Movies",
+    "fa": "اکشن هالیوود",
+    "country": "US",
+    "cats": "movies",
+    "lang": "eng",
+    "url": "https://amg01076-lightningintern-actionhollywood-samsungau-rs69y.amagi.tv/playlist/amg01076-lightningintern-actionhollywood-samsungau/playlist.m3u8"
+  },
+  {
+    "id": "LeadStory.au",
+    "name": "Breaking News by LeadStory",
+    "fa": "لید استوری",
+    "country": "AU",
+    "cats": "news",
+    "lang": "eng",
+    "url": "https://amg02703-leadstory-leadstory-samsungau-rr75f.amagi.tv/playlist/amg02703-leadstory-leadstory-samsungau/playlist.m3u8"
+  },
+  {
+    "id": "ComeDineWithMe.au",
+    "name": "Come Dine With Me",
+    "fa": "بفرمایید شام استرالیا",
+    "country": "AU",
+    "cats": "cooking",
+    "lang": "eng",
+    "url": "https://amg00654-itv-amg00654c2-samsung-au-925.playouts.now.amagi.tv/itv-cdwmug/playlist.m3u8"
+  },
+  {
+    "id": "EscapeToTheCountry.au",
+    "name": "Escape to the Country",
+    "fa": "فرار به روستا",
+    "country": "AU",
+    "cats": "lifestyle",
+    "lang": "eng",
+    "url": "https://amg00145-amg00145c11-samsung-au-6579.playouts.now.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "HardcorePawn.au",
+    "name": "Hardcore Pawn",
+    "fa": "هاردکور پان",
+    "country": "AU",
+    "cats": "entertainment",
+    "lang": "eng",
+    "url": "https://amg00627-banijay-amg00627c8-samsung-au-1827.playouts.now.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "HighwayThruHell.au",
+    "name": "Highway Thru Hell",
+    "fa": "بزرگراه جهنمی",
+    "country": "AU",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://amg00627-amg00627c15-samsung-au-2899.playouts.now.amagi.tv/playlist/amg00627-banijayfast-highwaythruhell-samsungau/playlist.m3u8"
+  },
+  {
+    "id": "PBSHistory.au",
+    "name": "PBS History",
+    "fa": "تاریخ پی بی اس",
+    "country": "AU",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://amg02333-pbs-amg02333c1-samsung-au-1253.playouts.now.amagi.tv/playlist/amg02333-pbsdistributionfast-pbshistory-samsungau/playlist.m3u8"
+  },
+  {
+    "id": "ProjectRunway.au",
+    "name": "Project Runway",
+    "fa": "پروژه مد",
+    "country": "AU",
+    "cats": "lifestyle",
+    "lang": "eng",
+    "url": "https://amg02189-amg02189c1-samsung-au-5798.playouts.now.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "HotelInspector.au",
+    "name": "The Hotel Inspector",
+    "fa": "بازرس هتل",
+    "country": "AU",
+    "cats": "lifestyle",
+    "lang": "eng",
+    "url": "https://amg00654-itv-amg00654c4-samsung-au-998.playouts.now.amagi.tv/playlist/amg00654-itvstudiosfast-hotelinspector-samsungau/playlist.m3u8"
+  },
+  {
+    "id": "WickedTuna.au",
+    "name": "The Wicked Tuna Channel",
+    "fa": "صید ماهی تن",
+    "country": "AU",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://amg00353-lionsgatestudio-wickedtuna-samsungau-26lq4.amagi.tv/playlist/amg00353-lionsgatestudio-wickedtuna-samsungau/playlist.m3u8"
+  },
+  {
+    "id": "GunAzTV.us",
+    "name": "GunAZ TV",
+    "fa": "گوناز تی وی",
+    "country": "US",
+    "cats": "general",
+    "lang": "aze",
+    "url": "https://tv.gunaz.tv/hls/live.m3u8"
+  },
+  {
+    "id": "SonUmidTV.az",
+    "name": "Son Umid TV",
+    "fa": "سون امید",
+    "country": "AZ",
+    "cats": "general",
+    "lang": "aze",
+    "url": "https://cdn-sonumidtv.yayin.com.tr/sonumidtv/sonumidtv/chunklist.m3u8"
+  },
+  {
+    "id": "TopGearGermany.de",
+    "name": "BBC Top Gear Germany",
+    "fa": "تخت گاز آلمان",
+    "country": "DE",
+    "cats": "auto",
+    "lang": "deu",
+    "url": "https://amg00793-amg00793c44-rakuten-de-5538.playouts.now.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "FilmGoldGermany.de",
+    "name": "FilmGold Germany",
+    "fa": "فیلم گلد آلمان",
+    "country": "DE",
+    "cats": "movies",
+    "lang": "deu",
+    "url": "https://mainstreamfilmgold-rakuten.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "MyTimeMovieNetwork.de",
+    "name": "MyTime Movie Network Germany",
+    "fa": "مای تایم آلمان",
+    "country": "DE",
+    "cats": "movies",
+    "lang": "deu",
+    "url": "https://appletree-mytimemoviegerman-rakuten.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "NarutoGermany.de",
+    "name": "Naruto Germany",
+    "fa": "ناروتو آلمانی",
+    "country": "DE",
+    "cats": "animation",
+    "lang": "deu",
+    "url": "https://palatinmedia-naruto-rakuten.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "TOPSCIFI.de",
+    "name": "Top Sci-Fi",
+    "fa": "تاپ علمی تخیلی",
+    "country": "DE",
+    "cats": "movies",
+    "lang": "deu",
+    "url": "https://amg00609-amg00609c5-rakuten-uk-3764.playouts.now.amagi.tv/master.m3u8"
+  },
+  {
+    "id": "BeybladeES.es",
+    "name": "Beyblade en Español",
+    "fa": "بی بلید اسپانیایی",
+    "country": "ES",
+    "cats": "animation,kids",
+    "lang": "spa",
+    "url": "https://amg01796-amg01796c8-rakuten-es-5333.playouts.now.amagi.tv/playlist/amg01796-fastmediafast-beybladees-rakutenes/playlist.m3u8"
+  },
+  {
+    "id": "BeybladeFR.fr",
+    "name": "Beyblade",
+    "fa": "بی بلید فرانسوی",
+    "country": "FR",
+    "cats": "animation,kids",
+    "lang": "fra",
+    "url": "https://amg01796-amg01796c6-rakuten-fr-5334.playouts.now.amagi.tv/playlist/amg01796-fastmediafast-beybladefr-rakutenfr/playlist.m3u8"
+  },
+  {
+    "id": "MyTimeMovieNetwork.fr",
+    "name": "MyTime Movie Network France",
+    "fa": "مای تایم فرانسه",
+    "country": "FR",
+    "cats": "movies",
+    "lang": "fra",
+    "url": "https://mytimemoviefrance-rakuten.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "WasabiAnime.fr",
+    "name": "Wasabi la chaîne anime",
+    "fa": "واسابی انیمه",
+    "country": "FR",
+    "cats": "animation",
+    "lang": "fra",
+    "url": "https://amg01796-amg01796c3-rakuten-uk-2555.playouts.now.amagi.tv/playlist/amg01796-fastmediafast-wasabii-rakutenuk/playlist.m3u8"
+  },
+  {
+    "id": "BBCDramaItaly.it",
+    "name": "BBC Drama Italy",
+    "fa": "بی بی سی درام ایتالیا",
+    "country": "IT",
+    "cats": "series",
+    "lang": "ita",
+    "url": "https://amg00793-amg00793c41-rakuten-it-5445.playouts.now.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "CosmicFrontiers.uk",
+    "name": "Cosmic Frontiers",
+    "fa": "مرزهای کیهان",
+    "country": "UK",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://amg00376-magellan-amg00376c14-rakuten-uk-1694.playouts.now.amagi.tv/playlist/amg00376-magellantv-spacesciencenowcauk-rakutenuk/playlist.m3u8"
+  },
+  {
+    "id": "TrueLives.uk",
+    "name": "True Lives",
+    "fa": "زندگی واقعی",
+    "country": "UK",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://amg00654-itv-amg00654c7-rakuten-uk-1282.playouts.now.amagi.tv/playlist/amg00654-itvstudiosfast-truelives-rakutenuk/playlist.m3u8"
+  },
+  {
+    "id": "WorldWarTV.uk",
+    "name": "World War TV",
+    "fa": "جنگ جهانی",
+    "country": "UK",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://aenetworks-worldwartv-rakuten.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "BritishScreenClassics.uk",
+    "name": "British Screen Classics",
+    "fa": "سینمای کلاسیک بریتانیا",
+    "country": "UK",
+    "cats": "movies",
+    "lang": "eng",
+    "url": "https://amg00654-itv-amg00654c25-samsung-gb-4838.playouts.now.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "DemandDrama.uk",
+    "name": "Demand Drama",
+    "fa": "دیمند دراما",
+    "country": "UK",
+    "cats": "series",
+    "lang": "eng",
+    "url": "https://amg01487-amg01487c3-amgplt0002.playout.now3.amagi.tv/playlist/amg01487-amg01487c3-amgplt0002/playlist.m3u8"
+  },
+  {
+    "id": "DennisandGnasher.uk",
+    "name": "Dennis and Gnasher",
+    "fa": "دنیس و گنشر",
+    "country": "UK",
+    "cats": "kids",
+    "lang": "eng",
+    "url": "https://d1upcw8nab85tc.cloudfront.net/dngn.m3u8"
+  },
+  {
+    "id": "EarthTouch.uk",
+    "name": "Earth Touch",
+    "fa": "لمس زمین",
+    "country": "UK",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://amg01823-earthtouch-amg01823c1-samsung-gb-862.playouts.now.amagi.tv/playlist/amg01823-earthtouch-earthtouch-samsunggb/playlist.m3u8"
+  },
+  {
+    "id": "FamilyFeud.uk",
+    "name": "Family Feud",
+    "fa": "فمیلی فیود",
+    "country": "UK",
+    "cats": "entertainment",
+    "lang": "eng",
+    "url": "https://amg00145-amg00145c23-samsung-gb-7654.playouts.now.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "JackHanna.uk",
+    "name": "Jack Hanna",
+    "fa": "جک هانا",
+    "country": "UK",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://amg00111-hearstmediafast-amg00111c1-samsung-gb-2186.playouts.now.amagi.tv/playlist/amg00111-hearstmediafast-jackhanna-samsunggb/playlist.m3u8"
+  },
+  {
+    "id": "LooLooKids.uk",
+    "name": "LooLoo Kids",
+    "fa": "لولو کیدز",
+    "country": "UK",
+    "cats": "kids",
+    "lang": "eng",
+    "url": "https://amg02757-amg02757c5-samsung-gb-5765.playouts.now.amagi.tv/playlist/amg02757-loolookids-llkenfast-samsunggb/playlist.m3u8"
+  },
+  {
+    "id": "MasterChefUK.uk",
+    "name": "Masterchef UK",
+    "fa": "مسترشف بریتانیا",
+    "country": "UK",
+    "cats": "cooking",
+    "lang": "eng",
+    "url": "https://d1nn4ic5ci0eid.cloudfront.net/MasterchefUKPoweredbyBanijay_GB.m3u8"
+  },
+  {
+    "id": "MaydayAirDisaster.uk",
+    "name": "Mayday Air Disaster",
+    "fa": "بررسی سوانح هوایی",
+    "country": "UK",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://d1vx4007e1im6x.cloudfront.net/playlist.m3u8"
+  },
+  {
+    "id": "Pokemon.uk",
+    "name": "Pokémon",
+    "fa": "پوکمون",
+    "country": "UK",
+    "cats": "animation,kids",
+    "lang": "eng",
+    "url": "https://docpe51mdltl5.cloudfront.net/Pokemon_GB.m3u8"
+  },
+  {
+    "id": "RabbidsInvasion.uk",
+    "name": "Rabbids Invasion",
+    "fa": "حمله خرگوش‌ها",
+    "country": "UK",
+    "cats": "animation,kids",
+    "lang": "eng",
+    "url": "https://dikkyk1ckkhzq.cloudfront.net/RabiddsInvasion_GB.m3u8"
+  },
+  {
+    "id": "RiverMonsters.uk",
+    "name": "River Monsters",
+    "fa": "هیولاهای رودخانه",
+    "country": "UK",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://amg00654-itv-amg00654c24-samsung-gb-8890.playouts.now.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "SonicTheHedgehog.uk",
+    "name": "Sonic The Hedgehog",
+    "fa": "سونیک",
+    "country": "UK",
+    "cats": "animation,kids",
+    "lang": "eng",
+    "url": "https://d2f1o3sb3u36tf.cloudfront.net/master.m3u8"
+  },
+  {
+    "id": "StrawberryShortcake.uk",
+    "name": "Strawberry Shortcake",
+    "fa": "توت فرنگی کوچولو",
+    "country": "UK",
+    "cats": "animation,kids",
+    "lang": "eng",
+    "url": "https://d10c3fwb9yju0h.cloudfront.net/master.m3u8"
+  },
+  {
+    "id": "VideoGameHeroes.uk",
+    "name": "Video Game Heroes",
+    "fa": "قهرمانان بازی",
+    "country": "UK",
+    "cats": "entertainment",
+    "lang": "eng",
+    "url": "https://amg01076-amg01076c16-samsung-gb-4793.playouts.now.amagi.tv/playlist/amg01076-lightning-kcvideogameseng-samsunggb/playlist.m3u8"
+  },
+  {
+    "id": "WheelsAndSteel.uk",
+    "name": "Wheels & Steel",
+    "fa": "چرخ و فولاد",
+    "country": "UK",
+    "cats": "auto,documentary",
+    "lang": "eng",
+    "url": "https://amg01775-amg01775c2-amgplt0002.playout.now3.amagi.tv/ts-eu-w1-n2/playlist/amg01775-amg01775c2-amgplt0002/playlist.m3u8"
+  },
+  {
+    "id": "AllBabiesChannel.us",
+    "name": "All Babies Channel",
+    "fa": "دنیای نوزادان",
+    "country": "US",
+    "cats": "kids",
+    "lang": "eng",
+    "url": "https://d390zi2w1jc4t4.cloudfront.net/master.m3u8"
+  },
+  {
+    "id": "AloneByHistory.us",
+    "name": "Alone By History",
+    "fa": "تنها در طبیعت",
+    "country": "US",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://d3181anftsyl2u.cloudfront.net/v1/aenetworks_alone_1/samsungheadend_us/latest/main/hls/playlist.m3u8"
+  },
+  {
+    "id": "BabyEinstein.us",
+    "name": "Baby Einstein",
+    "fa": "بیبی انیشتین",
+    "country": "US",
+    "cats": "kids",
+    "lang": "eng",
+    "url": "https://ds25p79iq4576.cloudfront.net/master.m3u8"
+  },
+  {
+    "id": "Blippi.us",
+    "name": "Blippi",
+    "fa": "بلیپی",
+    "country": "US",
+    "cats": "kids",
+    "lang": "eng",
+    "url": "https://d2p70ev1g5q1aj.cloudfront.net/Blippi_SONO46.m3u8"
+  },
+  {
+    "id": "Dinos247.us",
+    "name": "Dinos 24/7",
+    "fa": "دنیای دایناسورها",
+    "country": "US",
+    "cats": "kids",
+    "lang": "eng",
+    "url": "https://d3jxyaglfha0h3.cloudfront.net/Dinos_247.m3u8"
+  },
+  {
+    "id": "HotWheelsAction.us",
+    "name": "Hot Wheels Action",
+    "fa": "هات ویلز",
+    "country": "US",
+    "cats": "animation,kids",
+    "lang": "eng",
+    "url": "https://dtz4aepbew7ez.cloudfront.net/hotwh.m3u8"
+  },
+  {
+    "id": "HunterXHunter.us",
+    "name": "Hunter x Hunter",
+    "fa": "هانتر هانتر",
+    "country": "US",
+    "cats": "animation",
+    "lang": "eng",
+    "url": "https://d190au8yjmla79.cloudfront.net/playlist.m3u8"
+  },
+  {
+    "id": "MarkRoberTV.us",
+    "name": "Mark Rober TV",
+    "fa": "مارک روبر",
+    "country": "US",
+    "cats": "education",
+    "lang": "eng",
+    "url": "https://d217xu4o9hejvm.cloudfront.net/playlist.m3u8"
+  },
+  {
+    "id": "MattelJr.us",
+    "name": "Mattel Jr.",
+    "fa": "متل جونیور",
+    "country": "US",
+    "cats": "kids",
+    "lang": "eng",
+    "url": "https://dc6v647pwrp79.cloudfront.net/matjr.m3u8"
+  },
+  {
+    "id": "MilitaryHeroes.us",
+    "name": "Military Heroes",
+    "fa": "قهرمانان نظامی",
+    "country": "US",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://d25lps4m0jar17.cloudfront.net/Military_Heroes.m3u8"
+  },
+  {
+    "id": "PBSFood.us",
+    "name": "PBS Food",
+    "fa": "پی بی اس آشپزی",
+    "country": "US",
+    "cats": "cooking",
+    "lang": "eng",
+    "url": "https://d3w43rc3ob044a.cloudfront.net/PBS_Food.m3u8"
+  },
+  {
+    "id": "PBSGenealogy.us",
+    "name": "PBS Genealogy",
+    "fa": "پی بی اس تبارشناسی",
+    "country": "US",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://d21xx25clbv3i1.cloudfront.net/PBS_Genealogy.m3u8"
+  },
+  {
+    "id": "SensicalJr.us",
+    "name": "Sensical Jr",
+    "fa": "سنسیکال جونیور",
+    "country": "US",
+    "cats": "kids",
+    "lang": "eng",
+    "url": "https://d1p10fe1a9f857.cloudfront.net/Sensical_Jr.m3u8"
+  },
+  {
+    "id": "Slugterra.us",
+    "name": "Slugterra",
+    "fa": "اسلاگترا",
+    "country": "US",
+    "cats": "animation,kids",
+    "lang": "eng",
+    "url": "https://d19m5s4kmtxvps.cloudfront.net/master.m3u8"
+  },
+  {
+    "id": "DocuVision.us",
+    "name": "Docu Vision",
+    "fa": "داکیو ویژن",
+    "country": "US",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://streams2.sofast.tv/sofastplayout/7e8d2a51-985d-4e76-bf7e-91edf0aa6e5f_0_HLS/master.m3u8"
+  },
+  {
+    "id": "DriveInMovieChannel.us",
+    "name": "Drive In Movie Channel",
+    "fa": "درایو این مووی",
+    "country": "US",
+    "cats": "movies",
+    "lang": "eng",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/e5056383-20ac-488f-b299-6577f66881ff/manifest.m3u8"
+  },
+  {
+    "id": "HeritageTourism.us",
+    "name": "Heritage Tourism",
+    "fa": "گردشگری میراث",
+    "country": "US",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/cff3309e-ded1-40dd-a6dc-e3a6d0a92d72/manifest.m3u8"
+  },
+  {
+    "id": "KungFuPlus.us",
+    "name": "Kung Fu+",
+    "fa": "کونگ فو پلاس",
+    "country": "US",
+    "cats": "movies",
+    "lang": "eng",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/06862a07-6a92-4b4d-abc3-5fea131713b5/manifest.m3u8"
+  },
+  {
+    "id": "SciFiWorld.us",
+    "name": "Sci-Fi World",
+    "fa": "دنیای علمی تخیلی",
+    "country": "US",
+    "cats": "movies",
+    "lang": "eng",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/a985e052-6868-4365-ac45-52afe9008b25/manifest.m3u8"
+  },
+  {
+    "id": "VoyagesPlus.us",
+    "name": "Voyages+",
+    "fa": "سفر پلاس",
+    "country": "US",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/ff8d1526-e572-4bb5-8c93-560eb80115bf/manifest.m3u8"
+  },
+  {
+    "id": "AxMen.us",
+    "name": "History Channel: Ax Men",
+    "fa": "مردان تبرزن",
+    "country": "US",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://8d46229f.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fQXhNZW5fSExT/playlist.m3u8"
+  },
+  {
+    "id": "NatureMoments.us",
+    "name": "Nature Moments",
+    "fa": "لحظه‌های طبیعت",
+    "country": "US",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://amg00090-blueantllc-naturemomentsuhd-vizious-b0xck.amagi.tv/playlist/amg00090-blueantllc-naturemomentsuhd-vizious/playlist.m3u8"
+  },
+  {
+    "id": "IranPress.ir",
+    "name": "Iran Press",
+    "fa": "ایران پرس",
+    "country": "IR",
+    "cats": "news",
+    "lang": "fas",
+    "url": "https://ip2stream.iranpress.com/hls/ip2.m3u8",
+    "alternate": true
+  }
+]

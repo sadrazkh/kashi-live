@@ -180,7 +180,18 @@ def add_satellites(data, hashes, approved):
     if all(r["id"] not in excluded and (approved is None or (r["id"], r["url"]) in approved)
            for r in extra):
         hashes["free18"] = hashlib.sha256(extra_data).hexdigest()
-    for row in entries + additions + current + reviewed + sports + free + extra:
+    updates = []
+    for source in ("farsi21", "sports21", "free21"):
+        payload = (TOOLS / (source + ".json")).read_bytes()
+        rows = json.loads(payload)
+        if all(r["id"] not in excluded and (approved is None or (r["id"], r["url"]) in approved)
+               for r in rows):
+            hashes[source] = hashlib.sha256(payload).hexdigest()
+        updates.extend(rows)
+    if len({r["id"] for r in updates}) != len(updates) or len({r["url"] for r in updates}) != len(updates):
+        raise ValueError("Duplicate station or URL in 0.21 supplements")
+    data["local_labels"] = {r["id"]: [r["fa"]] for r in updates if not r.get("alternate")}
+    for row in entries + additions + current + reviewed + sports + free + extra + updates:
         i = row["id"]
         if i in excluded:
             continue
@@ -195,9 +206,13 @@ def add_satellites(data, hashes, approved):
             # The directory uses the legacy Persian code for Persiana China.
             feed = main[i]
             feed["languages"] = ["fas" if lang == "far" else lang for lang in feed["languages"]]
+            # The broadcaster identifies its news feed as Persian (docs/FARSI21.md).
+            if i == "IsraelParsTV.il":
+                feed["languages"] = ["fas"]
             if not stations[i]["categories"]:
                 stations[i]["categories"] = row["cats"].split(",")
-        data["streams"].append(dict(channel=i, feed=None, labels=[], url=row["url"]))
+        data["streams"].append(dict(channel=i, feed=None, labels=[], url=row["url"],
+                                    alternate=row.get("alternate", False)))
 
 
 def populate(db, data, hashes, approved=None):
@@ -221,6 +236,8 @@ def populate(db, data, hashes, approved=None):
         grouped[i].setdefault(s["url"], s)
     aliases = labels()
     priority = {key: 10000 - j for j, key in enumerate(aliases)}
+    for key, names in data.get("local_labels", {}).items():
+        aliases.setdefault(key, names)
     for i, sources in sorted(grouped.items()):
         c = stations[i]
         languages = set()
@@ -231,7 +248,7 @@ def populate(db, data, hashes, approved=None):
             languages.update(langs)
             lang = langs[0] if langs else ""
             feed = f["id"] if f else s["feed"] or ""
-            order = (lang != "fas", not (f and f["is_main"]), lang != "eng",
+            order = (s.get("alternate", False), lang != "fas", not (f and f["is_main"]), lang != "eng",
                      *preference(s, c.get("website")))
             variants.append((order, s["url"], feed, lang, s.get("quality") or ""))
         for rank, (_, url, feed, lang, quality) in enumerate(sorted(variants)):

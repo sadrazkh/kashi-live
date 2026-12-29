@@ -38,7 +38,9 @@ class BackupSourcesTest {
             }
             assertEquals(74,changed)
             assertEquals(162,added)
-            assertEquals(84,withAlternate)
+            assertEquals(85,withAlternate)
+            assertEquals(listOf("live.presstv.ir","ip2stream.iranpress.com"),
+                db.sources("IranPress.ir").map { URI(it.url).host })
             assertEquals(4,db.sources("IRIB1.ir").size)
             assertTrue(db.sources("HabibTV.ir").all { it.lang == "ara" })
             assertEquals(2,db.sources("MohabatTV.us").size)

@@ -12,6 +12,13 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.21.0 preview
+
+- Open **Channel categories → New channels** for the 100 additions. The first ten are [nine Persian services and one Arabic service](docs/FARSI21.md), followed by [27 sports channels](docs/SPORTS21.md) and [63 international channels](docs/FREE21.md). The full catalog now has 6,631 channels, including 231 in Persian and 268 in sports.
+- Select **Football clubs**, **Volleyball**, **Baseball**, **Pro wrestling**, **Esports** or **Rugby**. Whole searches such as **بسکتبال**, **motorsport** and **ورزش الکترونیک** open sports collections. The lineup includes themed, archive and geographically limited streams. Check the broadcaster for a specific match.
+- Iran Press has a second address. [GEM checks](docs/GEM21.md) covered the 13 bundled stations and 15 public directories. No independent GEM backup qualified. A playlist advancing across two requests alone cannot establish continuous playback.
+- This release keeps the existing automatic guide and source refresh. The release list ships in the APK. The guide goal of 81 Persian services remains open. See [verification](docs/VERIFICATION.md).
+
 ## Version 0.20.0 preview
 
 - In **Settings** choose the channel list, the last watched station or the first favorite at startup. The list is the default. Automatic playback requires opening Live and a matching saved station. Turning off history disables resume.

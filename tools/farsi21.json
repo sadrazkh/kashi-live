@@ -1,0 +1,92 @@
+[
+  {
+    "id": "IRIB1Plus.ir",
+    "name": "IRIB 1 Plus",
+    "fa": "مثبت یک",
+    "country": "IR",
+    "cats": "general",
+    "lang": "fas",
+    "url": "https://live-tabesh1203.telewebion.ir/ek/tv1plus/live/playlist.m3u8"
+  },
+  {
+    "id": "KaroonTV.ir",
+    "name": "Karoon TV",
+    "fa": "کارون",
+    "country": "IR",
+    "cats": "general",
+    "lang": "fas",
+    "url": "https://live-tabesh1201.telewebion.ir/ek/karoon/live/playlist.m3u8"
+  },
+  {
+    "id": "BasijTV.ir",
+    "name": "Basij TV",
+    "fa": "بسیج",
+    "country": "IR",
+    "cats": "general",
+    "lang": "fas",
+    "url": "https://live-tabesh1202.telewebion.ir/ek/basij/live/playlist.m3u8"
+  },
+  {
+    "id": "NesfeJahanTV.ir",
+    "name": "Nesfe Jahan TV",
+    "fa": "نصف جهان",
+    "country": "IR",
+    "cats": "general",
+    "lang": "fas",
+    "url": "https://live-tabesh1204.telewebion.ir/ek/nesfejahan/live/playlist.m3u8"
+  },
+  {
+    "id": "ZaferanTV.ir",
+    "name": "Zaferan TV",
+    "fa": "زعفران",
+    "country": "IR",
+    "cats": "general",
+    "lang": "fas",
+    "url": "https://live-khayyam1204.telewebion.ir/ek/zaferan/live/playlist.m3u8"
+  },
+  {
+    "id": "NegarestanTV.ir",
+    "name": "Negarestan TV",
+    "fa": "نگارستان",
+    "country": "IR",
+    "cats": "general",
+    "lang": "fas",
+    "url": "https://live-tabesh1203.telewebion.ir/ek/negarestan/live/playlist.m3u8"
+  },
+  {
+    "id": "MakranTV.ir",
+    "name": "Makran TV",
+    "fa": "مکران",
+    "country": "IR",
+    "cats": "general",
+    "lang": "fas",
+    "url": "https://live-tabesh1204.telewebion.ir/ek/makran/live/playlist.m3u8"
+  },
+  {
+    "id": "CaspianTV.ir",
+    "name": "Caspian TV",
+    "fa": "کاسپین",
+    "country": "IR",
+    "cats": "general",
+    "lang": "fas",
+    "url": "https://live-tabesh1204.telewebion.ir/ek/caspian/live/playlist.m3u8"
+  },
+  {
+    "id": "IsraelParsTV.il",
+    "name": "Israel Pars TV",
+    "fa": "اسرائیل پارس",
+    "country": "IL",
+    "cats": "news",
+    "lang": "fas",
+    "url": "https://live.pars-israel.com/tmp_hls/iptv/index.m3u8"
+  },
+  {
+    "id": "AlAlam.ir",
+    "name": "Al Alam",
+    "fa": "العالم",
+    "country": "IR",
+    "cats": "news",
+    "lang": "ara",
+    "url": "https://live2.alalam.ir/live/Alalam/index.m3u8"
+  }
+]

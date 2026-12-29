@@ -11,6 +11,20 @@ from persian_feed import build
 
 
 class Watch(unittest.TestCase):
+    def test_unavailable_directories_are_separate_from_zero_matches(self):
+        lists = {s: f"https://example.org/{s}.m3u" for s in ("empty", "html", "fail", "ok")}
+        responses = ["#EXTM3U", "<html>Rate limit</html>", TimeoutError(),
+                     "#EXTM3U\n#EXTINF:-1,Other TV\nhttps://example.org/view.m3u8"]
+        output = StringIO()
+        with patch.object(gemwatch14, "DIRECTORIES", lists), \
+                patch.object(gemwatch14, "read", side_effect=responses), \
+                redirect_stdout(output):
+            gemwatch14.audit()
+        report = output.getvalue()
+        self.assertIn("Directories with EXTINF records: 1/4.", report)
+        self.assertEqual(report.count("found 0 possible matches"), 1)
+        self.assertEqual(report.count("unavailable"), 3)
+
     def test_directories_do_not_turn_repeated_leads_into_distinct_hosts(self):
         lists = {"list A": "https://a.example.org/all.m3u",
                  "list B": "https://b.example.org/all.m3u"}

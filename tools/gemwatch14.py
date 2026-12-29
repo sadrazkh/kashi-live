@@ -8,6 +8,8 @@ from gem12 import inventory
 
 
 DIRECTORIES = {
+    "MyIPTV Iran": "https://raw.githubusercontent.com/mehrdad-dd/myiptv/main/core.m3u",
+    "IPTV for Iran": "https://raw.githubusercontent.com/hodhodfarsi/iptv-for-iran/main/ir2.m3u",
     "Persian Satellite TV": "https://raw.githubusercontent.com/eliasbrandt-dev/persian-satellite-tv/main/persian-satellite-tv.m3u",
     "Persian IPTV": "https://raw.githubusercontent.com/sajjadshiasi/persian-iptv/main/persian-tv.m3u",
     "Deutschland Iran Persisch": "https://raw.githubusercontent.com/chitozso-del/TV-Playlist/main/TV-Deutschland-Iran-Persisch-FINAL-838.m3u",
@@ -97,21 +99,28 @@ def matches(body, reviewed):
 def audit():
     reviewed = inventory()
     observed = set()
+    available = 0
     print("### GEM directory watch")
     print()
     print("Review only. Candidate hosts have not been contacted or added to playback.")
     print()
     for label, url in DIRECTORIES.items():
         try:
-            entries = list(matches(read(url), reviewed))
+            body = read(url)
+            if not re.search(r"^[ \t]*#EXTINF:", body, re.I | re.M):
+                print(f"- {label} unavailable (no EXTINF records)")
+                continue
+            entries = list(matches(body, reviewed))
         except Exception as error:
             print(f"- {label} unavailable ({type(error).__name__})")
             continue
+        available += 1
         print(f"- [{label}]({url}) found {len(entries)} possible matches")
         observed.update((station, host) for station, host, _ in entries)
         for station, host, line in entries[:32]:
             print(f"  - {station} on {host} at line {line}")
     print()
+    print(f"Directories with EXTINF records: {available}/{len(DIRECTORIES)}.")
     print(f"Distinct station and host pairs across available lists: {len(observed)}.")
     print("A different hostname alone does not establish an independent upstream.")
 

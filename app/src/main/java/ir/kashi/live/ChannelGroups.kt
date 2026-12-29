@@ -5,12 +5,35 @@ internal object ChannelGroups {
     private val football = setOf(
         "GoalTV.us","IRIB3.ir","VarzeshTV.ir","CBCSport.az","ASpor.tr","TRTSpor.tr",
         "FIFAPlus.uk","FIFAPlusWomen.uk","RealMadridTV.es","RealMadridTVEnglish.es",
-        "InterTV.it","LazioStyleChannel.it","SportitaliaSolocalcio.it","TUDN.us"
+        "InterTV.it","Inter247.it","BetisTV.es","LazioStyleChannel.it","SportitaliaSolocalcio.it","TUDN.us"
     )
     val sportLabels get() = linkedMapOf("sports" to liveText("همهٔ ورزشی‌ها", "All sports"), "football" to liveText("فوتبال", "Football"),
         "motors" to liveText("موتوری و فرمول یک", "Motorsport & F1"), "basket" to liveText("بسکتبال", "Basketball"), "combat" to liveText("رزمی", "Combat"), "tennis" to liveText("تنیس", "Tennis"))
     val moreSports get() = linkedMapOf("racing" to liveText("اسب‌دوانی", "Horse racing"), "golf" to liveText("گلف", "Golf"), "hockey" to liveText("هاکی", "Hockey"),
         "cricket" to liveText("کریکت", "Cricket"), "sportsnews" to liveText("خبر ورزشی", "Sports news"),"adventure" to liveText("ماجراجویی", "Adventure"))
+    val specialties get() = linkedMapOf("clubs" to liveText("باشگاه‌ها", "Football clubs"), "volleyball" to liveText("والیبال", "Volleyball"),
+        "baseball" to liveText("بیسبال", "Baseball"), "wrestling" to liveText("کشتی کج", "Pro wrestling"),
+        "esports" to liveText("ورزش الکترونیک", "Esports"), "rugby" to liveText("راگبی", "Rugby"))
+
+    // Only a whole query selects a collection. Keep station names such as "Tennis Channel" searchable.
+    fun sportSearch(key: String): String? = when (key) {
+        "فوتبال","soccer","football","futbal","footbal" -> "football"
+        "باشگاهها","باشگاههایفوتبال","footballclubs" -> "clubs"
+        "والیبال","volleyball" -> "volleyball"
+        "بسکتبال","basketball" -> "basket"
+        "بیسبال","baseball" -> "baseball"
+        "کشتیکج","prowrestling","wrestling" -> "wrestling"
+        "ورزشالکترونیک","ورزشهایالکترونیک","esports" -> "esports"
+        "راگبی","rugby" -> "rugby"
+        "ورزشهایموتوری","موتوری","موتوراسپرت","motorsport","motorsports" -> "motors"
+        "رزمی","combatsports" -> "combat"
+        "تنیس","tennis" -> "tennis"
+        "هاکی","hockey" -> "hockey"
+        "گلف","golf" -> "golf"
+        "کریکت","cricket" -> "cricket"
+        "خبرورزشی","اخبارورزشی","sportsnews" -> "sportsnews"
+        else -> null
+    }
     val cartoons get() = linkedMapOf("kids" to liveText("کودک", "Kids"), "animation" to liveText("انیمیشن", "Animation"), "little" to liveText("خردسال", "Preschool"),
         "fakids" to liveText("کودک فارسی", "Persian kids"), "toons" to liveText("کارتون", "Cartoons"))
     val docs get() = linkedMapOf("documentary" to liveText("همهٔ مستندها", "All documentaries"),"wild" to liveText("حیات وحش", "Wildlife"),"history" to liveText("تاریخ", "History"),
@@ -21,29 +44,47 @@ internal object ChannelGroups {
     )
     val sourceFilters get() = linkedMapOf(
         "multiple" to liveText("چند منبع هم‌زبان", "Multiple sources in the same language"),
+        "arrivals" to liveText("شبکه‌های جدید", "New channels"),
         "played" to liveText("پخش موفق در ۲۴ ساعت گذشته","Played successfully in the last 24 hours")
     )
-    fun label(key:String) = sourceFilters[key] ?: availability[key] ?: sportLabels[key] ?: moreSports[key] ?: cartoons[key] ?: docs[key]
+    fun label(key:String) = sourceFilters[key] ?: availability[key] ?: sportLabels[key] ?: moreSports[key] ?: specialties[key] ?: cartoons[key] ?: docs[key]
     private val groups = mapOf(
+        "clubs" to setOf("RealMadridTV.es","RealMadridTVEnglish.es","InterTV.it","Inter247.it","LazioStyleChannel.it","BetisTV.es"),
+        "volleyball" to setOf("Volleyball.ru"),
+        "baseball" to setOf("MLB.us","HomerunTV.us"),
+        "wrestling" to setOf("TNAWrestling.us","WWESuperstarCentral.us"),
+        "esports" to setOf("EsportsEdge.us","MGGTV.fr","eSportsMaxTV.ve","TeamLiquid.us"),
+        "rugby" to setOf("RugbyPassFAST.uk"),
         "racing" to setOf("SkyRacing1.au","SkyRacing2.au","TJKTV.tr","TJKTV2.tr","ATGLive.se"),
         "golf" to setOf("GolfPass.us","GolfChannel.us","GolfChannel.cz","PGATour.us","30AGolfKingdom.us"),
         "hockey" to setOf("NHLNetwork.us","NHLAntenaPlay.ro","FloHockey.us"),
         "cricket" to setOf("CricketGold.au","Willow.us","WillowSports.us"),
-        "sportsnews" to setOf("YahooSportsNetwork.us","LeaderboardSportsNews.au","CBSSportsHQ.us","FoxSportsNews.au","ASpor.tr","NBCSportsNOW.us"),
-        "adventure" to setOf("XGamesTV.us","XtremSports.us","SurfingPlus.us","AdrenalinePlus.us","SportFishingTV.us","RedBullTV.at","FUELTV.pt","WorldofFreesports.de","RallyTV.us","FastFunBox.nl"),
-        "little" to setOf("Pocoyo.uk","KiddoPlus.us","BabyFirst.us","BabyTV.uk","BabySharkTV.us","MoonbugKids.uk","CBeebies.uk","DisneyJr.tr","Caillou.fr"),
+        "sportsnews" to setOf("FoxSportsFAST.us","JimRomeShow.us",
+            "YahooSportsNetwork.us","LeaderboardSportsNews.au","CBSSportsHQ.us","FoxSportsNews.au","ASpor.tr","NBCSportsNOW.us"),
+        "adventure" to setOf("AbsintheTV.us","AmericasBoatingChannel.us","XtremeOutdoorHistory.us","HuntFishTV.us","GameFishTV.us","MeatEater.us",
+            "XGamesTV.us","XtremSports.us","SurfingPlus.us","AdrenalinePlus.us","SportFishingTV.us","RedBullTV.at","FUELTV.pt","WorldofFreesports.de","RallyTV.us","FastFunBox.nl"),
+        "little" to setOf("LooLooKids.uk","AllBabiesChannel.us","BabyEinstein.us","Blippi.us","MattelJr.us","SensicalJr.us",
+            "Pocoyo.uk","KiddoPlus.us","BabyFirst.us","BabyTV.uk","BabySharkTV.us","MoonbugKids.uk","CBeebies.uk","DisneyJr.tr","Caillou.fr"),
         "fakids" to setOf("GEMKids.tr","GEMJunior.tr","PersianaJunior.fr","HodHodFarsiTV.ir","PooyaTV.ir","IRIBOmid.ir"),
-        "toons" to setOf("BarbieAndFriends.us","CartoonClassics.us","CartoonCartoons.us","CartoonNetwork.us","KartoonChannel.us","MeTVToons.us",
+        "toons" to setOf("Pokemon.uk","DennisandGnasher.uk","RabbidsInvasion.uk","SonicTheHedgehog.uk","StrawberryShortcake.uk","Slugterra.us","HotWheelsAction.us",
+            "BarbieAndFriends.us","CartoonClassics.us","CartoonCartoons.us","CartoonNetwork.us","KartoonChannel.us","MeTVToons.us",
             "MrBeanAnimated.uk","ToonTime.us","Tooncast.us","CartoonitoLatinAmerica.us","LegoChannel.us"),
-        "wild" to setOf("FREEVibesNature.us","EvolutionEarth.uk","NatureTimeFinland.fi","WildPlanet.uk","BraveWilderness.us","CuriosityAnimales.us","WildNature.us","GEMNature.tr","WildEarth.za","BBCEarth.uk","LoveNature.ca","INWILD.nl","NatureTime.ca",
+        "wild" to setOf("EarthTouch.uk","JackHanna.uk","RiverMonsters.uk","NatureMoments.us",
+            "FREEVibesNature.us","EvolutionEarth.uk","NatureTimeFinland.fi","WildPlanet.uk","BraveWilderness.us","CuriosityAnimales.us","WildNature.us","GEMNature.tr","WildEarth.za","BBCEarth.uk","LoveNature.ca","INWILD.nl","NatureTime.ca",
             "AnimalPlanetLatinAmerica.us","TerraMaterWILD.de","EPlanetTV.ir"),
-        "history" to setOf("HistoryHunters.uk","HistoryWarfareNow.us","HistoryModernMarvels.us","TrueHistoryChannel.us","HistoryHit.uk","AutenticHistory.de","History.br","History.mx","History2LatinAmerica.us","HistoireTV.fr"),
-        "travel" to setOf("TravelEscapes.us","TravelTV4K.us","PersianaTravel.fr","PersianaVoyage.fr","ChinaTravel.cn","AdventureEarth.de","TheExplorers.ru"),
-        "science" to setOf("SpaceSeries.us","CuriosityExplora.us","PBSScience.au","CuriosityNOW.de","Nauka.ru","MagellanTVNow.us","AsharqDiscovery.sa","Getfactual.us"),
-        "motors" to setOf("CuriosityMotores.us","SpeedSport1.us","F1Channel.ie","FloRacing.us","NHRATV.us","RallyTV.us","SportitaliaMotori.it",
+        "history" to setOf("PBSHistory.au","WorldWarTV.uk","MilitaryHeroes.us","PBSGenealogy.us",
+            "HistoryHunters.uk","HistoryWarfareNow.us","HistoryModernMarvels.us","TrueHistoryChannel.us","HistoryHit.uk","AutenticHistory.de","History.br","History.mx","History2LatinAmerica.us","HistoireTV.fr"),
+        "travel" to setOf("VoyagesPlus.us","HeritageTourism.us",
+            "TravelEscapes.us","TravelTV4K.us","PersianaTravel.fr","PersianaVoyage.fr","ChinaTravel.cn","AdventureEarth.de","TheExplorers.ru"),
+        "science" to setOf("CosmicFrontiers.uk","MaydayAirDisaster.uk","MarkRoberTV.us",
+            "SpaceSeries.us","CuriosityExplora.us","PBSScience.au","CuriosityNOW.de","Nauka.ru","MagellanTVNow.us","AsharqDiscovery.sa","Getfactual.us"),
+        "motors" to setOf("MTRSPT1.us","MotoGPChannel.uk","NASCARChannel.us","AutoMotion.us","NitroTV.us","DriveSpeed.us",
+            "CuriosityMotores.us","SpeedSport1.us","F1Channel.ie","FloRacing.us","NHRATV.us","RallyTV.us","SportitaliaMotori.it",
             "ACISportTV.it","RacerNetwork.us","RacerSelect.us","RACERInternational.pl","TVSTurbo.us"),
-        "basket" to setOf("NBATV.us","NBAAntenaPlay.ro"),
-        "combat" to setOf("FightTV.us","ChannelFight.us","TNAWrestling.us","WWESuperstarCentral.us","UFC.us","PersianaFight.fr","FightBox.nl","FightNetwork.ca","GloryKickboxing.us",
+        "basket" to setOf("HoopTV.us",
+            "NBATV.us","NBAAntenaPlay.ro"),
+        "combat" to setOf("Fite.us","GrapplingNetwork.us",
+            "FightTV.us","ChannelFight.us","TNAWrestling.us","WWESuperstarCentral.us","UFC.us","PersianaFight.fr","FightBox.nl","FightNetwork.ca","GloryKickboxing.us",
             "MMATVcom.ru","PFLMMA.us","SwerveCombat.us","TVSBoxing.us"),
         "tennis" to setOf("TennisChannelGermany.de","TennisPlus.uk","SuperTennis.it","TennisChannel.us","TennisChannel2.us"),
         "persiana" to setOf(

@@ -1,4 +1,10 @@
-# Kashi Live v0.20.0 integration notes
+# Kashi Live v0.21.0 integration notes
+
+Set the existing live_version string to 0.21.0. The standalone version code is 22. Include the complete Live assets directory with the refreshed catalog.db and arrivals.txt. The latter contains only station IDs, read on the catalog worker when opening New channels. The SQLite schema and optional mirror validation remain unchanged. A custom mirror must include the reviewed stations to display them.
+
+No new dependency, permission, Android component or host callback is needed. Media3 1.4.1 remains supported. Verify remote navigation through the extra sports row and paging through New channels on the box.
+
+## Earlier integration changes in v0.20.0
 
 Use 0.20.0 for the existing live_version resource. Standalone version code is 21. Media3 1.4.1 remains compatible. This update adds no runtime dependency, permission, service, activity, resource contract, launcher change or required host callback. All schedule processing and directory checks run in the existing publisher. The TV still reads the compact XMLTV file.
 
