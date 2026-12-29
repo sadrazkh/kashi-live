@@ -1,0 +1,38 @@
+[
+  {
+    "id": "GanjeHozourTV2.us",
+    "name": "Ganj e Hozour TV 2",
+    "fa": "گنج حضور ۲",
+    "country": "US",
+    "cats": "general",
+    "lang": "fas",
+    "url": "https://media.parvizshahbazi.com/ganjehozour/Gh02/playlist.m3u8"
+  },
+  {
+    "id": "GanjeHozourTV3.us",
+    "name": "Ganj e Hozour TV 3",
+    "fa": "گنج حضور ۳",
+    "country": "US",
+    "cats": "general",
+    "lang": "fas",
+    "url": "https://media.parvizshahbazi.com/ganjehozour/Gh03/playlist.m3u8"
+  },
+  {
+    "id": "GanjeHozourTV4.us",
+    "name": "Ganj e Hozour TV 4",
+    "fa": "گنج حضور ۴",
+    "country": "US",
+    "cats": "general",
+    "lang": "fas",
+    "url": "https://media.parvizshahbazi.com/ganjehozour/Gh04/playlist.m3u8"
+  },
+  {
+    "id": "GanjeHozourTV5.us",
+    "name": "Ganj e Hozour TV 5",
+    "fa": "گنج حضور ۵",
+    "country": "US",
+    "cats": "general",
+    "lang": "fas",
+    "url": "https://media.parvizshahbazi.com/ganjehozour/Gh05/playlist.m3u8"
+  }
+]

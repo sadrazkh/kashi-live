@@ -1,0 +1,173 @@
+"""Find public playlist leads. All reported matches need independent review."""
+import argparse
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+import hashlib
+import http.client
+import json
+from pathlib import Path
+import re
+import sqlite3
+from urllib.parse import urlsplit
+
+from build_catalog import accepted, DATABASE, TOOLS, load, normalize
+from domestic10 import read
+from gemwatch14 import DIRECTORIES, TWO_COLUMN, key
+
+INTEREST = re.compile(r"persi(an|a)|iran|farsi|^gem|^nat(ional)?geo|sport|football|soccer|"
+                      r"futbol|racing|motorsport|boxing|fight|document|nature|wildlife|history|"
+                      r"فارسی|ایران|ورزش|مستند|جم|نشنال|فوتبال|حیاتوحش")
+GROUPS = {"sports", "documentary"}
+
+
+def catalog():
+    with closing(sqlite3.connect(DATABASE.as_uri()+"?mode=ro",uri=True)) as db:
+        stations = [dict(id=i,name=n,fa=f,categories=c.split(","),languages=l.split(","))
+                    for i,n,f,c,l in db.execute("SELECT id,name,fa,cats,langs FROM channel")]
+        paths = dict(db.execute("SELECT url,id FROM stream"))
+    packs = json.loads((TOOLS/"packs23.json").read_bytes())
+    for r in json.loads((TOOLS/"daily22.json").read_bytes()) + sum(packs.values(), []):
+        stations.append(dict(r, categories=r["cats"].split(","), languages=[r["lang"]]))
+        paths[r["url"]] = r["id"]
+    return stations,paths
+
+
+def playlist(body):
+    if re.search(r"^#EXT-X-(?:STREAM-INF|TARGETDURATION|KEY|SESSION-KEY):", body, re.I|re.M):
+        return
+    hint = None
+    for line_no, raw in enumerate(body.splitlines(), 1):
+        s = raw.strip()
+        if not s:
+            continue
+        if s.upper().startswith("#EXTINF:") and len(s) <= 2048:
+            hint = None
+            boundary = re.match(r"""(?:[^"',]|"[^"]*"|'[^']*')*,""", s)
+            if boundary:
+                attrs = {k.lower():v for k,_,v in re.findall(
+                    r"""(?:^|\s)(tvg-id|group-title|tvg-language)\s*=\s*(["'])(.*?)\2""",
+                    s[:boundary.end()],re.I)}
+                hint = dict(channel=attrs.get("tvg-id","").split("@")[0],
+                            title=s[boundary.end():].strip()[:120],
+                            group=attrs.get("group-title","")+" "+attrs.get("tvg-language",""))
+        elif s.upper().startswith("#EXTGRP:") and hint:
+            hint["group"] += s[8:80]
+        else:
+            if hint and accepted({"url":s}) and "//" not in urlsplit(s).path:
+                yield line_no, dict(hint,url=s)
+            hint = None
+
+
+def directories(source):
+    try:
+        body = read(source)
+        if source == TWO_COLUMN:
+            body = "\n".join("#EXTINF:-1,"+n+"\n"+u for n,u in
+                              re.findall(r"^(GEM [^,\r\n]{1,80}),(https://[^\s,]+)\r?$",body,re.M))
+        rows = list(playlist(body))[:6000]
+        return rows, None if rows else "no eligible EXTINF"
+    except Exception as e:
+        return [],type(e).__name__
+
+
+def analyze(data, stations, paths, lists):
+    blocked = {r["channel"] for r in data["blocklist"]}
+    blocked.update(c["id"] for c in data["channels"] if c["closed"] or c["is_nsfw"])
+    forbidden = {r["url"] for r in data["streams"] if r["channel"] in blocked}
+    ids = {r["id"] for r in stations}
+    focus = {r["id"] for r in data["feeds"] if set(r["languages"]) & {"fas","far","pes","prs","prd"}}
+    names = defaultdict(set)
+    for r in data["channels"]+stations:
+        if GROUPS.intersection(r["categories"]) or "fas" in r.get("languages",[]):
+            focus.add(r["id"])
+        for title in [r["name"],r.get("fa",""),*r.get("alt_names",[])]:
+            if len(key(title)) >= 3:
+                names[key(title)].add(r["id"])
+    hosts = {(i,urlsplit(u).hostname) for u,i in paths.items()}
+    seen,found,counts = {},[],{}
+    unidentified = 0
+    for label,entries in lists:
+        distinct = set()
+        for number,row in entries:
+            u = row["url"]
+            if not accepted(row) or u in paths or u in forbidden or "//" in urlsplit(u).path:
+                continue
+            if label=="directory" and not row["channel"]:
+                unidentified += 1
+            title = row.get("title") or ""
+            if len(title)>120 or re.search(r"[\x00-\x1f\u202a-\u202e\u2066-\u2069]|https?://",title,re.I):
+                continue
+            matches = names.get(key(title),set())
+            code = row["channel"] or ""
+            if code in blocked or matches & blocked or (code and not re.fullmatch(r"[\w+.-]{1,90}",code)):
+                continue
+            if not (code in focus or matches & focus or INTEREST.search(normalize(title+row.get("group","")))):
+                continue
+            candidate = code or (next(iter(matches)) if len(matches)==1 else "")
+            host = urlsplit(u).hostname
+            kind = ("conflict" if (code and matches and code not in matches) or len(matches)>1 else
+                    "unassigned" if not candidate else "new" if candidate not in ids else
+                    "same-host" if (candidate,host) in hosts else "alternate")
+            uid = hashlib.sha256(u.encode()).hexdigest()[:24]
+            distinct.add(uid)
+            if uid in seen:
+                r = seen[uid]
+                if kind == "conflict" or (candidate and r["id"] and candidate != r["id"]):
+                    r["kind"]="conflict"
+                elif not r["id"] and candidate and r["kind"] != "conflict":
+                    r.update(id=candidate,kind=kind)
+                if label not in r["locations"] and len(r["locations"])<8:
+                    r["locations"][label]=number
+                continue
+            item = dict(id=candidate,title=title,host=host,kind=kind,ref=uid,locations={label:number})
+            seen[uid] = item
+            found.append(item)
+        counts[label]=len(distinct)
+    return dict(unassignedScanned=unidentified,bySource=counts,review=found)
+
+
+def linked(index):
+    # Review links to lists only. Never follow links from untrusted repository content.
+    links = re.findall(r"https://raw\.githubusercontent\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/"
+                       r"[A-Za-z0-9_./%+-]{1,230}\.m3u8?(?=[\s)\]<>\"']|$)",index,re.I)
+    return sorted({s for s in links if ".." not in s and s not in DIRECTORIES.values()})[:30]
+
+
+def weekly():
+    leads = {}
+    for url in dict.fromkeys("/".join(u.split("/")[:5]) for u in DIRECTORIES.values()
+                             if u.startswith("https://raw.githubusercontent.com/")):
+        try:
+            links = linked(read(url+"/HEAD/README.md"))
+            if links:
+                leads[url]=links
+        except (OSError,ValueError, http.client.HTTPException):
+            continue
+    return leads
+
+
+if __name__ == "__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder",type=Path)
+    parser.add_argument("--online",action="store_true")
+    parser.add_argument("--weekly",action="store_true")
+    parser.add_argument("--out",type=Path,required=True)
+    args=parser.parse_args()
+    data,hashes=load(args.folder,False)
+    lists=[("directory",list(enumerate(data["streams"],1)))]
+    unavailable={}
+    if args.online:
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            for label,(rows,error) in zip(DIRECTORIES,pool.map(directories,DIRECTORIES.values())):
+                if error:
+                    unavailable[label]=error
+                else:
+                    lists.append((label,rows))
+    result=analyze(data,*catalog(),lists)
+    result.update(exports=hashes,errors=unavailable,sources=DIRECTORIES)
+    if args.weekly and args.online:
+        result["linkedLists"]=weekly()
+    args.out.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf8")
+    print("Unassigned routes examined",result["unassignedScanned"],"unique leads",len(result["review"]),
+          "source failures",len(unavailable))

@@ -181,7 +181,7 @@ def add_satellites(data, hashes, approved):
            for r in extra):
         hashes["free18"] = hashlib.sha256(extra_data).hexdigest()
     updates = []
-    for source in ("farsi21", "sports21", "free21", "farsi22", "sports22", "free22", "supplement23", "dari23b", "farsi23", "sports23"):
+    for source in ("farsi21", "sports21", "free21", "farsi22", "sports22", "free22", "supplement23", "dari23b", "farsi23", "sports23", "sports24", "farsi24"):
         payload = (TOOLS / (source + ".json")).read_bytes()
         rows = json.loads(payload)
         if all(r["id"] not in excluded and (approved is None or (r["id"], r["url"]) in approved)
@@ -256,6 +256,10 @@ def populate(db, data, hashes, approved=None):
         extra = aliases.get(i, [])
         fa = extra[0] if extra else ""
         score = priority.get(i, 1000 if "fas" in languages else 0)
+        if i in {"NRTSport.iq", "WomensSportsNetwork.us", "eSportsMaxTV.ve", "etvNewsSport.za"}:
+            c["categories"] = sorted(set(c["categories"]) | {"sports"})
+        if i == "IRIBMostanad.ir":
+            c["categories"] = sorted(set(c["categories"]) | {"documentary"})
         db.execute("INSERT INTO channel VALUES(?,?,?,?,?,?,?)", (
             i, c["name"], fa, c["country"], ",".join(sorted(languages)), ",".join(sorted(c["categories"])), score))
         names = [c["name"]] + c["alt_names"] + extra

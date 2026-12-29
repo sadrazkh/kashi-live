@@ -1,5 +1,9 @@
 # Kashi Live delivery plan
 
+## Version 0.24.0 delivery and acceptance
+
+Review the weekly linked playlist queue and twice-daily [source reports](DISCOVERY24.md). Preserve independent checks for broadcaster identity, permission, programme overlap and regional availability. Targets remain 301 Persian and 350 sports entries. The 0.24 candidate has 241 and 285 respectively. Verify the most promising new routes on additional networks. Recheck long playback and the 48-hour sample history separately. A working schedule cannot establish an eligible public stream.
+
 ## Version 0.23.0 delivery and acceptance
 
 Deliver optional packs independently of the APK. Validate selective fetch, checksum failure, removal and retained bundled rows. Keep 0.22 clients on the original feed. Test the release against Media3 1.4.1. The APK contains 236 Persian entries. Reaching 301 needs another 65 distinct stations with verified language and public, usable streams. Continue checking the 13 GEM stations for independent providers. Additional sports, overall channel and guide goals remain open. Continue reviewing the broadcaster reports and alternative origins before publication.

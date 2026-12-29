@@ -293,9 +293,25 @@ internal class Playlist(context: Context) {
                                 insert.bindString(1, id)
                                 insert.bindString(2, name)
                                 insert.bindString(3, group)
-                                insert.bindString(4, guide)
+                                // Never infer a region from "Nat Geo" alone or override a supplied guide ID.
+                                val normalized = SearchKey.normalize(name)
+                                val geo = normalized.replace("nationalgeographic","natgeo")
+                                    .replace("نشنالجئوگرافیک","natgeo").replace("نشنالجیوگرافیک","natgeo")
+                                    .replace("نشنالجغرافی","natgeo").replace("نشنالژئوگرافیک","natgeo")
+                                val edition = if (guide.isNotBlank()) guide else when (geo) {
+                                    "natgeouk","natgeoukhd" -> "NationalGeographic.uk"
+                                    "natgeowilduk","natgeowildukhd" -> "NationalGeographicWild.uk"
+                                    else -> ""
+                                }
+                                insert.bindString(4, edition)
                                 insert.bindString(5, url)
-                                insert.bindString(6, SearchKey.normalize(name))
+                                val aliases = if (geo.startsWith("natgeo") || edition.startsWith("NationalGeographic.") ||
+                                    edition.startsWith("NationalGeographicWild.")) {
+                                    val wild = "wild" in geo || "وایلد" in geo || edition.startsWith("NationalGeographicWild.")
+                                    if (wild) " natgeowild nationalgeographicwild نشنالجئوگرافیکوایلد نشنالجیوگرافیکوایلد نشنالجغرافیوایلد نشنالژئوگرافیکوایلد"
+                                    else " natgeo nationalgeographic نشنالجئوگرافیک نشنالجیوگرافیک نشنالجغرافی نشنالژئوگرافیک"
+                                } else ""
+                                insert.bindString(6, normalized + aliases)
                                 insert.bindString(7, SearchKey.normalize(group))
                                 val row=insert.executeInsert()
                                 if(row<0 && online==null && append)

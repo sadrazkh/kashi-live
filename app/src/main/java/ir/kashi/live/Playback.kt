@@ -606,7 +606,8 @@ internal class Playback(
                 val replaced = recovery.stable()
                 recovery.current?.let {
                     if(local==null) {
-                        health.stable(it,startupMs,stalls,bufferingMs,replaced)
+                        health.stable(it,startupMs,stalls,bufferingMs,replaced,
+                            if (preference == VideoLimit.AUTO && !limited) player.videoSize.height else 0)
                         health.rememberPicture(stationId,player.videoSize.height)
                     }
                     verified?.invoke(it,startupMs,stalls,audioOnly())

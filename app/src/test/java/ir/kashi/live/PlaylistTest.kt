@@ -15,6 +15,18 @@ class PlaylistTest {
     private val playlist get() = Playlist(RuntimeEnvironment.getApplication())
     private val a = "https://tv.example.org/a.m3u8"
     private val b = "https://tv.example.org/b.mpd"
+    @Test fun nationalGeographicRequiresExplicitEditionAndKeepsProviderId() {
+        playlist.replace(("#EXTM3U\n#EXTINF:-1,National Geographic UK\n$a\n" +
+            "#EXTINF:-1,Nat Geo Wild UK HD\n$b\n" +
+            "#EXTINF:-1,Nat Geo\nhttps://tv.example.org/c.m3u8\n" +
+            "#EXTINF:-1 tvg-id=\"original\",Nat Geo UK\nhttps://tv.example.org/d.m3u8").byteInputStream())
+        val hits = playlist.search("نشنال جئوگرافیک",10,0)
+        assertEquals(4,hits.size)
+        assertEquals(listOf("NationalGeographic.uk","NationalGeographicWild.uk",null,"original"),
+            hits.map { playlist.guideId(it.id) })
+        assertEquals(hits[1].id,playlist.search("national geographic wild",10,0).single().id)
+    }
+
     private val list = """
         #EXTM3U
         #EXTINF:-1 tvg-id="One.ir" group-title="ورزش، خبر, Live",شبكه ٣

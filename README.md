@@ -12,6 +12,13 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.24.0 preview
+
+- The APK includes 6,757 stations with 241 tagged Persian and 285 tagged sports. Daily additions and all optional packs bring the total to 6,837. The five new IDs are Telewebion Sport 1 and [Ganj e Hozour 2–5](docs/FARSI24.md). Four existing stations gained a sports tag. [Two sports alternates](docs/SPORTS24.md) supplement existing stations.
+- [Automatic discovery](docs/DISCOVERY24.md) now checks public lists, unassigned entries, linked playlist references and rotating samples of reviewed channels. Publication requires review. The [GEM report](docs/GEM24.md) covers 13 current and 20 missing stations. No independent GEM backup was confirmed.
+- The guide includes selected English documentaries. For **National Geographic UK** or **Nat Geo Wild UK**, import an authorized M3U playlist with the matching edition. Refresh the guide after import. The UK listings do not provide live access. See [availability](docs/NATGEO24.md) and [matching rules](docs/DISCOVERY24.md).
+- Automatic source selection takes observed picture height into account when startup and buffering are similar. Manual quality choices are respected.
+
 ## Version 0.23.0 preview
 
 - Open **Settings → Channel packs**. Choose Europe (25), North America (39), Azerbaijan (2) or More countries (8), then select **Save and download**. Clearing a selection and saving removes only the optional additions on the next successful sync. Close settings to see the updated list. Automatic updates run during use on an unmetered connection when enabled. [Pack inventory](docs/PACKS23.md)

@@ -1,5 +1,15 @@
 # Kashi Live preview verification
 
+## Version 0.24.0 preview
+
+Version code 25. The aligned preview is 1,953,895 bytes, 888 more than 0.23.0. Its SHA-256 is b7ccea7c4cb71f4e836e943c07b1a2186afe9520f4814bf3fd4eac3591a75a2b. The signing certificate matches the previous preview. All 194 Android tests and 133 Python tests passed locally. The isolated Media3 1.4.1 compile passed. The local JVM retained the guideKeys JIT exclusion.
+
+Rebuilding the 6,757-channel catalog from pinned inputs reproduced e10fffab034166348e95ba38d5178b5179d1ccd6811d3b873b6fa47d826d43b8. All old term and stream rows survived. Five existing category assignments were expanded. The database has 9,748 streams, 241 Persian entries and 285 sports entries. See [discovery and schedules](DISCOVERY24.md) for scope and limitations.
+
+An Android 14 emulator upgraded from 0.23.0 and displayed 6,837 services with the previous pack choices. After ADB text input the system keyboard was visible once and consumed navigation until Back. On a separate cold launch it was hidden and Down focused the first card. Searching telewebionsport, selecting the first result and opening the player showed live status and 1920×1080. Other new paths were checked at playlist level only. Long tuning, independent failover, phone pairing and device-specific network behavior remain unverified. UK guide matching was tested with a synthetic personal playlist. No UK playback was claimed.
+
+Integration requires syncing all Live sources and assets and updating live_version. No new permission, dependency, Android component or service.
+
 ## Version 0.23.0 preview
 
 Version code 24. The aligned preview is 1,953,007 bytes, 6,843 more than 0.22.0. Its SHA-256 is 6dfbcd266e92a763c15db65164ab69763a335ae9a6bb1e830446835e8902114c. The signing certificate matches the previous preview. All 192 Android tests and 126 Python tests passed locally. The separate Media3 1.4.1 compatibility build compiled successfully. The local JVM retained the guideKeys JIT exclusion.

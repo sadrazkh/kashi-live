@@ -1,0 +1,31 @@
+[
+  {
+    "id": "TelewebionSport1.ir",
+    "name": "Telewebion Sport 1",
+    "fa": "تلوبیون ورزشی ۱",
+    "country": "IR",
+    "lang": "fas",
+    "cats": "sports",
+    "url": "https://live-aburayhan1101.telewebion.ir/ek/sport1/live/1080p/index.m3u8"
+  },
+  {
+    "id": "ShootingSportsLife.us",
+    "name": "Shooting Sports Life",
+    "fa": "ورزش تیراندازی",
+    "country": "US",
+    "lang": "eng",
+    "cats": "sports",
+    "url": "https://linear-1312.frequency.stream/dist/stirr/1312/hls/master/playlist.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "MSGSportsZone.us",
+    "name": "MSG SportsZone",
+    "fa": "ام اس جی اسپورت زون",
+    "country": "US",
+    "lang": "eng",
+    "cats": "sports",
+    "url": "https://37ed58e7.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fTVNHU3BvcnRzWm9uZV9ITFM/playlist.m3u8",
+    "alternate": true
+  }
+]

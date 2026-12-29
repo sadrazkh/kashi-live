@@ -11,6 +11,26 @@ from persian_feed import build
 
 
 class Watch(unittest.TestCase):
+    def test_missing_services_may_share_the_primary_provider(self):
+        rows = gemwatch14.inventory()
+        self.assertEqual(len(set(gemwatch14.MISSING)),20)
+        self.assertTrue(set(gemwatch14.MISSING).isdisjoint(r["id"] for r in rows))
+        body = """#EXTINF:-1,GEM Fit
+https://ib.abntv.live/hls/otherfit.m3u8
+#EXTINF:-1,GEM Series +
+https://ib.abntv.live/hls/seriesplus.m3u8
+#EXTINF:-1 tvg-id="GEMSeries.tr",GEM Series +
+https://station.example.org/conflicting.m3u8
+#EXTINF:-1,GEM River
+https://station.example.org/live.m3u8
+#EXTINF:-1,GEM TV
+https://station.example.org/unknown.m3u8
+#EXTINF:-1,GEM River Plus
+https://station.example.org/live.m3u8?session=secret"""
+        self.assertEqual(list(matches(body, rows)), [
+            ("GEMSeriesPlus.tr", "ib.abntv.live", 4),
+            ("GEMRiver.tr", "station.example.org", 8)])
+
     def test_gem_pair_list(self):
         urls = list(gemwatch14.DIRECTORIES.values())
         self.assertEqual(len(set(urls)), len(urls))

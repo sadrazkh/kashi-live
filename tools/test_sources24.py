@@ -1,0 +1,95 @@
+import gzip
+import io
+import json
+import unittest
+import xml.etree.ElementTree as ET
+
+import discovery24 as discovery
+import documentaries24 as docs
+import manifest24 as hls
+
+
+class Review(unittest.TestCase):
+    def test_labels_and_untrusted_links(self):
+        body = """#EXTM3U
+#EXTINF:-1 tvg-id="Alpha.ir" group-title="Sport, HD",Alpha
+https://example.org/public.m3u8
+#EXTINF:-1,Private
+#EXTVLCOPT:http-user-agent=x
+https://example.org/p.m3u8
+#EXTINF:-1,Token
+https://example.org/p.m3u8?token=x"""
+        result = list(discovery.playlist(body))
+        self.assertEqual(len(result),1)
+        self.assertEqual(result[0][1]["title"],"Alpha")
+        self.assertFalse(list(discovery.playlist(body+"\n#EXT-X-TARGETDURATION:8")))
+        raw="https://raw.githubusercontent.com/abc/test/main/free.m3u"
+        self.assertEqual(discovery.linked(raw+"\n"+raw+"\n"+raw+"?secret=1"),[raw])
+
+    def test_cross_directory_matches_are_review_only(self):
+        data = dict(feeds=[],blocklist=[dict(channel="Blocked.ir")],streams=[],channels=[])
+        stations=[dict(id="A.ir",name="Alpha TV",categories=[],languages=["fas"])]
+        text = """#EXTINF:-1,Alpha TV
+https://alt.net/tv.m3u8
+#EXTINF:-1 tvg-id="Blocked.ir",Sports
+https://alt.net/ban.m3u8
+#EXTINF:-1,Alpha
+https://old.net/primary.m3u8
+#EXTINF:-1,Wildlife
+https://alt.net/other.m3u8"""
+        entries=list(discovery.playlist(text))
+        result=discovery.analyze(data,stations,{"https://old.net/primary.m3u8":"A.ir"},
+                                 [("directory",entries),("two",entries)])
+        self.assertEqual([r["kind"] for r in result["review"]],["alternate","unassigned"])
+        self.assertEqual(result["review"][0]["locations"],{"directory":2,"two":2})
+        self.assertNotIn("m3u8",json.dumps(result))
+
+    def test_sample_only_fetches_same_origin_manifests(self):
+        root="https://example.org/master.m3u8"
+        files={root:"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=5\nv.m3u8",
+               "https://example.org/v.m3u8":"#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:27\n#EXTINF:5,\nseg.ts"}
+        self.assertEqual(hls.sample(root,files.__getitem__),27)
+        for link in ["https://elsewhere.org/v.m3u8","v.m3u8?key=x"]:
+            with self.assertRaises(ValueError):
+                hls.sample(root,lambda u:files[u].replace("v.m3u8",link))
+
+    def test_rotation_and_advancement(self):
+        rows=hls.rotation(1,3)
+        self.assertEqual(len(rows),3)
+        self.assertNotEqual(rows,hls.rotation(3,3))
+        self.assertEqual(hls.rotation(2,3),hls.rotation(3,3))
+        # Use keyed observations to stay independent of worker scheduling.
+        samples={r["url"]:iter([n,n+1 if n==1 else n]) for n,r in enumerate(rows)}
+        result=hls.audit(rows,lambda _:None,lambda r:next(samples[r["url"]]))
+        self.assertEqual([r["advanced"] for r in result],[False,True,False])
+
+    def test_uk_edition_and_dates(self):
+        page = ('<meta property="og:url" content="https://www.natgeotv.com/uk/schedule/natgeo/20261229">'
+                '<li class="acilia-schedule-event is-today" data-datetime-timestamp="1798542000" '
+                'data-end-timestamp="1798545600"><h3 >Sea &amp; Sky</h3></li>')
+        self.assertEqual(list(docs.uk_events(page,"natgeo","20261229")),
+                         [("NationalGeographic.uk",1798542000,1798545600,"Sea & Sky")])
+        with self.assertRaises(ValueError):
+            list(docs.uk_events(page,"natgeowild","20261229"))
+
+    def test_documentary_scope_and_previous(self):
+        now = 1798542000
+        show = (b'<programme channel="DocumentaryPlus.us" start="20261229110000 +0000" '
+                b'stop="20261229120000 +0000"><title>Sea</title></programme>')
+        data = b'<!DOCTYPE tv SYSTEM "xmltv.dtd"><tv>'+show+show.replace(b".us",b".uk")+b"</tv>"
+        self.assertEqual(len(list(docs.listings(io.BytesIO(data),docs.stations(),now))),1)
+        empty = gzip.compress(b"<tv/>")
+        def download(url,limit):
+            if url==docs.SOURCE:
+                return gzip.compress(data)
+            raise OSError()
+        full = docs.extend(empty,None,now,download)
+        cached = docs.extend(empty,full,now,lambda *_:empty)
+        self.assertEqual(ET.fromstring(gzip.decompress(cached))[0].get("channel"),"DocumentaryPlus.us")
+        self.assertEqual(docs.extend(empty,full,now+7200,lambda *_:empty),empty)
+        with self.assertRaises(ValueError):
+            list(docs.listings(io.BytesIO(b'<!DOCTYPE tv [<!ENTITY x "a">]><tv/>'),{},now))
+
+
+if __name__ == "__main__":
+    unittest.main()

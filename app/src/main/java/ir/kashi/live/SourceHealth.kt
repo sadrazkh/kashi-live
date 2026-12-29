@@ -120,13 +120,20 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
     }
 
     fun stable(source: Source, startupMs: Long = 0, stalls: Int = 0, bufferingMs: Long = 0,
-               replacedAfterStalls: Source? = null) {
+               replacedAfterStalls: Source? = null, videoHeight: Int = 0) {
         // A burst alone may be a network issue. Wait for a working equivalent on this device.
         if (replacedAfterStalls != null && replacedAfterStalls.url != source.url &&
             replacedAfterStalls.feed == source.feed && replacedAfterStalls.lang == source.lang) {
             record(replacedAfterStalls, false)
         }
-        val cost = startupMs.coerceIn(0,12_000) / 100 +
+        // A single stall outweighs the full picture bonus. Unknown heights retain legacy scoring.
+        val pictureCost = when (videoHeight) {
+            in 1..479 -> 20
+            in 480..719 -> 14
+            in 720..1079 -> 5
+            else -> 0
+        }
+        val cost = startupMs.coerceIn(0,12_000) / 100 + pictureCost +
             stalls.coerceIn(0,8) * 50 + bufferingMs.coerceIn(0,24_000) / 100
         record(source,true,cost)
     }

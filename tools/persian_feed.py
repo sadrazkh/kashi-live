@@ -118,6 +118,11 @@ if __name__ == "__main__":
     old = args.previous.read_bytes() if args.previous and args.previous.is_file() else None
     now = int(datetime.now(timezone.utc).timestamp())
     content = build([domestic10, domestic20, satellite10, extra11, foreign11, broadcast11, farda12, provinces13, gemguide13, persiana13, world14, cards14, gemauto14, regional16, satellite16, provincial19], now, old, automatic=args.automatic)
+    from documentaries24 import extend
+    try:
+        content = extend(content, old, now)
+    except Exception as exc:
+        print("Documentary supplement unavailable", type(exc).__name__)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     temp = args.out.with_suffix(".tmp")
     temp.write_bytes(content)

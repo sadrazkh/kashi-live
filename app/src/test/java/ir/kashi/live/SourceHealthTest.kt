@@ -29,6 +29,15 @@ class SourceHealthTest {
         app.getSharedPreferences("library", Context.MODE_PRIVATE).edit().putBoolean("remember", true).apply()
     }
 
+    @Test fun pictureBreaksTiesButStabilityWins() {
+        val paths = listOf(first,second)
+        health.stable(first,900,videoHeight=480)
+        health.stable(second,900,videoHeight=1080)
+        assertEquals(second,health.order(paths).first())
+        health.stable(second,900,stalls=1,videoHeight=1080)
+        assertEquals(first,health.order(paths).first())
+    }
+
     @Test fun channelReportCountsDistinctSourcesWithoutDisplayingAddresses() {
         health.stable(first)
         val live = Programme("Current show",time-1,time+60000)

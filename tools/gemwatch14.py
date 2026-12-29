@@ -10,6 +10,15 @@ from gem12 import inventory
 
 
 DIRECTORIES = {
+    "Persian channels Kakhademi": "https://raw.githubusercontent.com/kakhademi/Persian-New-2025.09.25-IPTV/HEAD/persian_channels.m3u",
+    "Sorted IPTV Persian": "https://raw.githubusercontent.com/THEROCKSSS/sorted-iptv/HEAD/playlists/languages/persian.m3u",
+    "Validated Farsi": "https://raw.githubusercontent.com/AdeelWajid/iptv_validated_list/HEAD/playlists/languages/fas.m3u",
+    "Validated Turkey": "https://raw.githubusercontent.com/AdeelWajid/iptv_validated_list/HEAD/playlists/countries/tr.m3u",
+    "Validated Iran": "https://raw.githubusercontent.com/AdeelWajid/iptv_validated_list/HEAD/playlists/countries/ir.m3u",
+    "Shovo Turkey": "https://raw.githubusercontent.com/shovo127/IPTV-By-Shovo/HEAD/streams/tr.m3u",
+    "Shovo GEM": "https://raw.githubusercontent.com/shovo127/IPTV-By-Shovo/HEAD/streams/tr_gem.m3u",
+    "Shovo OneTV": "https://raw.githubusercontent.com/shovo127/IPTV-By-Shovo/HEAD/streams/tr_onetv.m3u",
+    "Shovo Iran": "https://raw.githubusercontent.com/shovo127/IPTV-By-Shovo/HEAD/streams/ir.m3u",
     "MyIPTV Iran": "https://raw.githubusercontent.com/mehrdad-dd/myiptv/main/core.m3u",
     "IPTV for Iran": "https://raw.githubusercontent.com/hodhodfarsi/iptv-for-iran/main/ir2.m3u",
     "Persian Satellite TV": "https://raw.githubusercontent.com/eliasbrandt-dev/persian-satellite-tv/main/persian-satellite-tv.m3u",
@@ -69,6 +78,12 @@ DIRECTORIES = {
 
 TWO_COLUMN = DIRECTORIES["GEM Online two-column list"]
 
+# Search terms only. GEMTV.tr collides with another network and is excluded.
+MISSING = tuple("GEM" + name + ".tr" for name in (
+    "24B AZ Academy Crypto Drama DramaPlus Latino Mifa MifaPlus ModernEconomy "
+    "Onyx Property River RiverPlus Rubix RubixPlus Series SeriesPlus TVPlus Travel"
+).split())
+
 
 def key(title):
     title = re.sub(r"^(?:\[(?:IR|TR|FA|IRAN|FARSI|PERSIAN)\]|🇮🇷|🇹🇷)\s*", "", title, flags=re.I)
@@ -83,6 +98,11 @@ def key(title):
 def matches(body, reviewed):
     known = {urlsplit(r["url"]).hostname for r in reviewed}
     stations = {key(r["id"].split(".")[0]): r["id"] for r in reviewed}
+    for station in MISSING:
+        title = station.split(".")[0]
+        stations.setdefault(key(title), station)
+        if title.endswith("Plus"):
+            stations.setdefault(key(title[:-4] + "+"), station)
     aliases = labels()
     for station in list(stations.values()):
         for title in aliases.get(station, []):
@@ -133,10 +153,11 @@ def matches(body, reviewed):
         if "//" in parsed.path:
             continue
         host = parsed.hostname
-        if (host in known or not accepted(dict(url=line)) or host.endswith(".workers.dev")
-                or any(host.endswith("."+name) for name in known)):
+        if not accepted(dict(url=line)) or host.endswith(".workers.dev"):
             continue
-        if host == "abntv.live" or host.endswith(".abntv.live") or (station, host) in seen:
+        same_provider = (host in known or host == "abntv.live" or host.endswith(".abntv.live")
+                         or any(host.endswith("."+name) for name in known))
+        if (station not in MISSING and same_provider) or (station, host) in seen:
             continue
         seen.add((station, host))
         yield station, host, line_no
@@ -179,12 +200,14 @@ def audit():
         print(f"- [{label}]({url}) found {len(entries)} possible matches")
         observed.update((station, host) for station, host, _ in entries)
         for station, host, line in entries[:32]:
-            print(f"  - {station} on {host} at line {line}")
+            role = "missing channel" if station in MISSING else "alternate"
+            print(f"  - {station} on {host} at line {line} ({role})")
     print()
     print("Counts include up to 64 pairs per directory. The first 32 are shown.")
     kind = "Directories read" if TWO_COLUMN in DIRECTORIES.values() else "Directories with EXTINF records"
     print(f"{kind}: {available}/{len(DIRECTORIES)}.")
     print(f"Distinct station and host pairs across available lists: {len(observed)}.")
+    print("Missing channel IDs with leads:", len({s for s, _ in observed if s in MISSING}))
     print("A different hostname alone does not establish an independent upstream.")
 
 

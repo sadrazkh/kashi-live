@@ -2,31 +2,53 @@ name: Review new Persian and sports sources
 on:
   schedule:
     - cron: '39 3,15 * * *'
+    - cron: '19 4 * * 0'
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tools/discover22.py', 'tools/broadcasters23.py', '.github/workflows/discovery.yml']
+    paths: ['tools/discover22.py', 'tools/discovery24.py', 'tools/gemwatch14.py', 'tools/manifest24.py', 'tools/broadcasters23.py', '.github/workflows/discovery.yml']
 permissions:
   contents: read
 jobs:
   review:
     if: github.repository == 'sadrazkh/kashi-live'
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Compare public directory metadata against the reviewed catalog
         run: python3 -B tools/discover22.py --fetch build/metadata > candidates.json
+      - name: Cross-reference public lists and review new linked directories on Sundays
+        run: |
+          extra=()
+          if [ "${{ github.event.schedule }}" = '19 4 * * 0' ] || [ "${{ github.event_name }}" = 'workflow_dispatch' ]; then extra+=(--weekly); fi
+          python3 -B tools/discovery24.py build/metadata --online "${extra[@]}" --out review.json
       - uses: actions/upload-artifact@v4
         with:
           name: channels-for-review
-          path: candidates.json
+          path: |
+            candidates.json
+            review.json
           retention-days: 7
+  health:
+    if: github.repository == 'sadrazkh/kashi-live' && github.event.schedule != '19 4 * * 0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -B tools/manifest24.py --out samples.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: playlist-samples
+          path: samples.json
+          retention-days: 28
   broadcasters:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:

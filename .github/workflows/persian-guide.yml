@@ -17,6 +17,7 @@ on:
       - 'tools/*19.py'
       - 'tools/*20.py'
       - 'tools/persian_feed.py'
+      - 'tools/documentaries24.py'
   schedule:
     - cron: '23 */4 * * *'
     # Check publication after the Tehran day changes and again in the morning.
@@ -76,6 +77,7 @@ jobs:
           KASHI_OCR: ${{ steps.ocr.outcome == 'success' && '1' || '0' }}
         run: |
           python -B tools/test_guide20.py
+          python -B tools/test_sources24.py
           python -B tools/test_domestic20.py
           python -B tools/test_domestic10.py
           python -B tools/test_satellite10.py
