@@ -135,7 +135,9 @@ def intervals(slots, day, now):
 def collect(now):
     if os.getenv("KASHI_OCR") != "1":
         return
+    from pathlib import Path
     import tesserocr
+    folder = os.getenv("TESSDATA_PREFIX") or str(next(Path("/usr/share/tesseract-ocr").glob("*/tessdata")))
     from PIL import Image
     seen=set()
     for day,label,url in bulletins(read(URL),now):
@@ -150,7 +152,7 @@ def collect(now):
             with Image.open(io.BytesIO(raw),formats=["JPEG"]) as img:
                 if img.size!=(800,576):
                     continue
-                with tesserocr.PyTessBaseAPI(lang="fas",psm=7) as api:
+                with tesserocr.PyTessBaseAPI(path=folder,lang="fas",psm=7) as api:
                     slots=extract(img.convert("RGB"),label,api)
             yield from intervals(slots,day,now)
         except Exception as error:
