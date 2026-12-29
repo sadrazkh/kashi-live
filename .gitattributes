@@ -27,3 +27,7 @@ tools/sports21.json text eol=lf
 tools/free21.json text eol=lf
 app/src/main/assets/arrivals.txt text eol=lf
 docs/guide-0.17.csv text eol=lf
+tools/farsi22.json text eol=lf
+tools/sports22.json text eol=lf
+tools/free22.json text eol=lf
+tools/daily22.json text eol=lf

@@ -1,4 +1,5 @@
 """Watch public list metadata for a possible second origin. Never open candidate URLs."""
+from concurrent.futures import ThreadPoolExecutor
 import re
 from urllib.parse import urlsplit
 
@@ -23,11 +24,29 @@ DIRECTORIES = {
     "Shayanline": "https://raw.githubusercontent.com/shayanline/iptv-iran/main/playlists/iran-all-streams.m3u",
     "Open TV Atlas": "https://iman-py.github.io/open-tv-atlas/playlists/fas/all.m3u",
     "Persiana EPG": "https://raw.githubusercontent.com/Samhouston010/persiana-tv-epg/main/final.m3u",
+    "Iran GEM IPTV": "https://raw.githubusercontent.com/shahabfarshidi-cell/iran-gem-iptv/HEAD/iran.txt",
+    "Shahram Iranian IPTV": "https://raw.githubusercontent.com/shahram7/iranianiptv/HEAD/playlist.m3u",
+    "Shahrokh IranTV": "https://raw.githubusercontent.com/shahrokhtorkan/IPTV/HEAD/IranTV.m3u",
+    "Shahrokh IPTV": "https://raw.githubusercontent.com/shahrokhtorkan/IPTV/HEAD/iptv.m3u",
+    "Momo Iran": "https://raw.githubusercontent.com/Momo1530/iptv-iran/HEAD/playlists/momo.m3u",
+    "Ebrahimi Iran": "https://raw.githubusercontent.com/mebrahimid72/Iran-IPTV-Lists/HEAD/iptv-iran.m3u",
+    "Abtin Iran v3": "https://raw.githubusercontent.com/Abtin-Iri/iran-iptv-ch-/HEAD/iran_tv_complete_all_channels_v3.m3u",
+    "Zarei Iran free IPTV": "https://raw.githubusercontent.com/Thehosseinzarei/iran-free-iptv-playlist/HEAD/playlist.m3u",
+    "Aghamorad Iran": "https://raw.githubusercontent.com/aghamorad/iptv-ir/HEAD/ir.m3u",
+    "Tehranifard Persian": "https://raw.githubusercontent.com/hamidtehranifard/persian-iptv/HEAD/persian.m3u",
+    "Reza Farsi movies and music": "https://raw.githubusercontent.com/Reza389177/reza-iptv/HEAD/farsi-movies-music.m3u",
+    "Iran Selection": "https://raw.githubusercontent.com/IR-Playlist/Selection/HEAD/Iran-Selection.m3u",
+    "Lashkari Iran": "https://raw.githubusercontent.com/lashkari20/iptv/HEAD/ir-m3u-bestfreeiptv-10-03-22%20%281%29.m3u",
+    "IPTV-org Afghanistan": "https://iptv-org.github.io/iptv/countries/af.m3u",
+    "Open TV Atlas Turkish": "https://iman-py.github.io/open-tv-atlas/playlists/tur/all.m3u",
+    "Free-TV Turkey": "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_turkey.m3u8",
+    "Türkiye and Azerbaijan": "https://raw.githubusercontent.com/Yusiff0/IPTV-Azerbaycan-ve-Turkiye-kanallari/HEAD/az_tr.m3u",
 }
 
 
 def key(title):
-    title = re.sub(r"^(?:IR|TR|FA|FARSI|PERSIAN)\s*[:|\-]\s*", "", title, flags=re.I)
+    title = re.sub(r"^(?:\[(?:IR|TR|FA|IRAN|FARSI|PERSIAN)\]|🇮🇷|🇹🇷)\s*", "", title, flags=re.I)
+    title = re.sub(r"^(?:IR|IRAN|TR|FA|FARSI|PERSIAN)\s*[:|\-]\s*", "", title, flags=re.I)
     for _ in range(3):
         title = re.sub(r"\s*\[(?:HD|FHD|SD|UHD|4K|\d{3,4}p)\]\s*$", "", title, flags=re.I)
         title = re.sub(r"\s*(?:\(\d{3,4}p\)|\b(?:HD|FHD|UHD|SD|TV|4K|1080p|720p))\s*$",
@@ -73,7 +92,8 @@ def matches(body, reviewed):
             if len(hints) == 1:
                 hint = hints.pop()
             continue
-        if line.upper().startswith(("#EXTVLCOPT:", "#KODIPROP:", "#EXTHTTP:")):
+        if line.upper().startswith(("#EXTVLCOPT:", "#KODIPROP:", "#EXTHTTP:", "#EXT-X-KEY:",
+                                    "#EXT-X-SESSION-KEY:", "#EXT-X-STREAM-INF:")):
             hint = None
         if not line or line.startswith("#"):
             continue
@@ -96,6 +116,19 @@ def matches(body, reviewed):
         yield station, host, line_no
 
 
+def inspect_directory(url, reviewed):
+    # domestic10.read refuses redirects and caps both transfer and decompression at 768 KiB.
+    try:
+        body = read(url)
+        if not re.search(r"^[ \t]*#EXTINF:", body, re.I | re.M):
+            return "no EXTINF records", []
+        if re.search(r"^[ \t]*#EXT-X-(?:TARGETDURATION|STREAM-INF|KEY|SESSION-KEY):", body, re.I | re.M):
+            return "HLS manifest", []
+        return None, list(matches(body, reviewed))
+    except Exception as error:
+        return type(error).__name__, []
+
+
 def audit():
     reviewed = inventory()
     observed = set()
@@ -104,15 +137,14 @@ def audit():
     print()
     print("Review only. Candidate hosts have not been contacted or added to playback.")
     print()
-    for label, url in DIRECTORIES.items():
-        try:
-            body = read(url)
-            if not re.search(r"^[ \t]*#EXTINF:", body, re.I | re.M):
-                print(f"- {label} unavailable (no EXTINF records)")
-                continue
-            entries = list(matches(body, reviewed))
-        except Exception as error:
-            print(f"- {label} unavailable ({type(error).__name__})")
+    # Keep the scheduled report deterministic even when some directories are slow.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        checks = [(label, url, pool.submit(inspect_directory, url, reviewed))
+                  for label, url in DIRECTORIES.items()]
+    for label, url, check in checks:
+        error, entries = check.result()
+        if error:
+            print(f"- {label} unavailable ({error})")
             continue
         available += 1
         print(f"- [{label}]({url}) found {len(entries)} possible matches")

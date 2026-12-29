@@ -15,22 +15,34 @@ internal class SatelliteList(private val app: Context) {
 
     fun reset() {
         Catalog.resetCatalog(app)
-        state.edit().putLong("next", System.currentTimeMillis() + 24 * HOUR_MS).apply()
+        state.edit().remove("etag").remove("checked").putLong("next", System.currentTimeMillis() + 24 * HOUR_MS).apply()
     }
 
     fun update(force: Boolean, stop: () -> Boolean): Boolean {
         val now = System.currentTimeMillis()
         if (stop() || (!force && state.getLong("next", 0) - now in 1..24 * HOUR_MS)) return false
         state.edit().putLong("next", now + HOUR_MS).apply()
+        val current = Catalog.installedGeneration(app)
+        val tag = if (!force && current != null && current == state.getString("checked", null))
+            state.getString("etag", null) else null
         val conn = URL(FEED).openConnection() as HttpsURLConnection
         try {
             conn.connectTimeout = 5000
             conn.readTimeout = 6000
             conn.instanceFollowRedirects = false
             conn.useCaches = false
+            if (tag != null) conn.setRequestProperty("If-None-Match", tag)
+            if (conn.responseCode == 304 && tag != null) {
+                if (!stop()) state.edit().putLong("next", now + 24 * HOUR_MS).apply()
+                return false
+            }
             check(conn.responseCode == 200 && conn.contentLengthLong <= LIMIT)
             val changed = conn.inputStream.use { install(it, stop) }
-            if (!stop()) state.edit().putLong("next", now + 24 * HOUR_MS).apply()
+            if (!stop()) {
+                val etag = conn.getHeaderField("ETag")?.takeIf { v -> v.length in 1..128 && v.all { it.code in 32..126 } }
+                state.edit().putLong("next", now + 24 * HOUR_MS).putString("etag", etag)
+                    .putString("checked", Catalog.installedGeneration(app)).apply()
+            }
             return changed
         } finally { conn.disconnect() }
     }
@@ -63,24 +75,40 @@ internal class SatelliteList(private val app: Context) {
                 val url = row.getString("url")
                 require(ID.matches(id) && country == id.takeLast(2).uppercase() && ids.add(id))
                 require(LABEL.matches(name) && LABEL.matches(fa) && CATEGORY.matches(cats))
-                require(PATH.matches(url) && urls.add(url))
-                append(db, id, name, fa, country, cats, url)
+                require(row.length() == if (row.has("lang")) 7 else 6)
+                val lang = if (row.has("lang")) row.getString("lang") else "fas"
+                require(lang.matches(LANGUAGE) && urls.add(url))
+                require(if (row.has("lang")) pathAllowed(url) else PATH.matches(url))
+                append(db, id, name, fa, country, cats, url, lang, index)
             }
         }
     }
 
+    private fun pathAllowed(url: String): Boolean {
+        if (url.length > 512 || !DIRECT.matches(url) || ".." in url || "//" in url.drop(8)) return false
+        val host = url.substringAfter("https://").substringBefore('/')
+        return PATH.matches(url) || PROVIDER.matches(host)
+    }
+
     private fun append(db: SQLiteDatabase, id: String, name: String, fa: String,
-                       country: String, cats: String, url: String) {
+                       country: String, cats: String, url: String, lang: String, position: Int) {
+        db.rawQuery("SELECT id FROM stream WHERE url=?",arrayOf(url)).use {
+            if (it.moveToFirst()) {
+                require(it.getString(0) == id)
+                return
+            }
+        }
         // An existing service may gain a preferred path on its own provider only.
         val feed = db.rawQuery("SELECT url,feed,lang FROM stream WHERE id=? ORDER BY rank", arrayOf(id)).use {
             if (!it.moveToFirst()) null else {
-                if (it.getString(0) == url) return
-                require(it.getString(2) == "fas" && it.getString(0).substringBefore("/hls/") == url.substringBefore("/hls/"))
+                require(lang == "fas" && PATH.matches(url) && it.getString(2) == "fas" && it.getString(0).substringBefore("/hls/") == url.substringBefore("/hls/"))
                 it.getString(1)
             }
         }
         if (feed == null) {
-            db.execSQL("INSERT INTO channel VALUES(?,?,?,?,'fas',?,1000)", arrayOf(id,name,fa,country,cats))
+            db.execSQL("INSERT INTO channel VALUES(?,?,?,?,?,?,?)",
+                arrayOf<Any>(id,name,fa,country,lang,cats,if (lang=="fas") 1000 else 0))
+            db.execSQL("INSERT INTO provenance VALUES(?,?)",arrayOf("arrival/"+id,position.toString()))
             for (title in listOf(name, fa)) {
                 val words = title.trim().split(' ')
                 for (i in 0 until minOf(8,words.size)) {
@@ -91,14 +119,17 @@ internal class SatelliteList(private val app: Context) {
                 }
             }
         }
-        db.execSQL("INSERT INTO stream VALUES(?,?,?,'fas','',-1)", arrayOf(id,url,feed ?: "Main"))
+        db.execSQL("INSERT INTO stream VALUES(?,?,?,?,'',-1)", arrayOf(id,url,feed ?: "Main",lang))
     }
 
     private companion object {
-        const val FEED = "https://raw.githubusercontent.com/sadrazkh/kashi-live/main/tools/reviewed9.json"
+        const val FEED = "https://raw.githubusercontent.com/sadrazkh/kashi-live/lineup-v1/channels.json"
         const val LIMIT = 65536
         val ID = Regex("[A-Za-z0-9+_-]{1,64}[.][a-z]{2}")
-        val LABEL = Regex("""[\p{L}\p{M}\p{N} .+&()\u200c-]{1,80}""")
+        val LABEL = Regex("""[\p{L}\p{M}\p{N} .+&()!,’'\u200c-]{1,80}""")
+        val LANGUAGE = Regex("fas|eng|ara|tur|aze|fra|deu|ita|spa|prd|por|hin|urd")
+        val DIRECT = Regex("""https://[a-z0-9.-]+/[A-Za-z0-9_./+-]+\.m3u8""")
+        val PROVIDER = Regex("""(?:live-[a-z0-9]{1,32}\.telewebion\.ir|[a-z0-9-]{1,63}\.(?:[a-z0-9-]{1,63}\.){0,3}(?:amagi\.tv|wurl\.com|wurl\.tv)|streams2\.sofast\.tv|[a-z0-9-]{1,40}\.(?:wns|persiana)\.live)""")
         val CATEGORY = Regex("[a-z]{2,24}(,[a-z]{2,24}){0,3}")
         val PATH = Regex("""https://(ib\.abntv\.live/hls/gem[a-z0-9]{1,32}|((derakhtz|nour|irw|ifilm)hls\.wns\.live|(china|pod|setmix|voy)hls\.persiana\.live|familyhls\.4utv\.live)/hls/stream|live\.ontodaytv\.com/hls/ontoday|stream\.novin\.live/hls/playlist)\.m3u8""")
     }

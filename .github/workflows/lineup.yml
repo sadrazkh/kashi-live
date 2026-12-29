@@ -1,0 +1,34 @@
+name: Publish reviewed channel updates
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/daily22.json', 'tools/reviewed9.json', 'tools/lineup22.py', '.github/workflows/lineup.yml']
+permissions:
+  contents: write
+concurrency:
+  group: lineup-v1
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'sadrazkh/kashi-live' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate reviewed entries and publish one file
+        run: |
+          set -eu
+          python3 -B -m unittest discover -s tools -p 'test_lineup22.py'
+          python3 -B tools/lineup22.py channels.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tree=$(printf "100644 blob %s\tchannels.json\n" "$(git hash-object -w channels.json)" | git mktree)
+          parent=()
+          if git ls-remote --exit-code origin refs/heads/lineup-v1 >/dev/null; then
+            git fetch --depth=1 origin refs/heads/lineup-v1
+            if [ "$(git rev-parse FETCH_HEAD^{tree})" = "$tree" ]; then exit 0; fi
+            parent=(-p FETCH_HEAD)
+          fi
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m "Update reviewed channel supplement")
+          git push origin "$commit:refs/heads/lineup-v1"

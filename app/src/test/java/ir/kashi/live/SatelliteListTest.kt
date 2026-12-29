@@ -56,6 +56,31 @@ class SatelliteListTest {
         Catalog(app).use { assertNull(it.channel("GEMTest.tr")) }
     }
 
+    @Test fun multilingualFeedInstallsAtomicallyAndCanBeRetired() {
+        list.reset()
+        val daily = File(file.parentFile,"daily22.json").readText()
+        val feed = file.readText().trimEnd().dropLast(1) + "," + daily.substringAfter('[')
+        val first = org.json.JSONArray(daily).getJSONObject(0)
+        val id = first.getString("id")
+        val baseline = Catalog(app).use { it.count() }
+        assertTrue(install(feed))
+        assertFalse(install(feed))
+        Catalog(app).use { db ->
+            assertEquals(baseline + org.json.JSONArray(daily).length(), db.count())
+            assertEquals(id, db.arrivals.first())
+            assertEquals(id, db.search(first.getString("fa"), first.getString("lang")).first().id)
+            assertEquals(first.getString("lang"), db.sources(id).single().lang)
+        }
+        for (bad in listOf(feed.replace("streams2.sofast.tv","evil.example"),
+                feed.replace("streams2.sofast.tv/","streams2.sofast.tv/../"),feed.dropLast(3))) {
+            assertTrue(runCatching { install(bad) }.isFailure)
+            Catalog(app).use { assertNotNull(it.channel(id)) }
+        }
+        assertTrue(install(file.readText()))
+        Catalog(app).use { assertNull(it.channel(id)) }
+        list.reset()
+    }
+
     @Test fun rejectedInputKeepsThePreviousCatalog() {
         list.reset()
         assertTrue(install("[$extra]"))

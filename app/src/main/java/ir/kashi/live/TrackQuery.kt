@@ -38,3 +38,10 @@ internal fun qualitySearch(text:String):String? {
     val match=highQuality.find(value) ?: return null
     return value.take(match.range.first).trim()
 }
+
+private val withBackups = Regex("""(?:^|\s+)(?:(?:دارای|با)\s+(?:لینک\s+)?پشتیبان|with\s+(?:backup(?:s)?|multiple\s+sources))$""", RegexOption.IGNORE_CASE)
+internal fun backupSearch(text:String):String? {
+    val value = text.trim()
+    val match = withBackups.find(value) ?: return null
+    return value.take(match.range.first).trim()
+}

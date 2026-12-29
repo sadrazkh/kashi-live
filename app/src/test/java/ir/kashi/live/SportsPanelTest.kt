@@ -76,12 +76,12 @@ class SportsPanelTest {
     @Test fun reviewedStationsAndBilingualSportsSearch() {
         Catalog(org.robolectric.RuntimeEnvironment.getApplication()).use { db ->
             val ids = db.arrivals
-            assertEquals(100,ids.distinct().size)
+            assertEquals(101,ids.distinct().size)
             assertEquals(ids,db.personal(ids,"",128,0).map { it.id })
             assertFalse("IranPress.ir" in ids)
             assertEquals("KaroonTV.ir",db.broadcastKeys()["karoon"])
             assertEquals("IRIB1Plus.ir",db.broadcastKeys()["tv1plus"])
-            assertEquals("CaspianTV.ir",db.personal(ids,"کاسپین",10,0).first().id)
+            assertEquals("ImamHusseinTV6.iq",db.personal(ids,"امام حسین ۶",10,0).first().id)
             for ((scope,label) in ChannelGroups.specialties) {
                 val results = db.search("",scope)
                 assertEquals(ChannelGroups.ids(scope),results.map { it.id }.toSet())
@@ -91,6 +91,23 @@ class SportsPanelTest {
                 "basketball" to "HoopTV.us","موتوری" to "MotoGPChannel.uk","football clubs" to "Inter247.it")) {
                 assertTrue(query,db.search(query,"").any { it.id == id })
             }
+        }
+    }
+
+    @Test fun compositeFiltersAndLocalTies() {
+        Catalog(org.robolectric.RuntimeEnvironment.getApplication()).use { db ->
+            val football = db.search("فوتبال ترکیه","")
+            assertTrue(football.any { it.id == "TRTSpor.tr" })
+            assertTrue(football.all { it.country=="TR" && it.id in ChannelGroups.ids("football") })
+            assertEquals(football,db.search("football turkey",""))
+            assertEquals("ورزش عربی",backupSearch("ورزش عربی دارای پشتیبان"))
+            assertEquals("arabic sports",backupSearch("arabic sports with backups"))
+            assertNull(backupSearch("Backup TV"))
+            db.prefer(listOf("GEMFood.tr"))
+            assertEquals("GEMFood.tr",db.search("gem","").first().id)
+            assertEquals("GEMFit.tr",db.search("جم فیت","").first().id)
+            assertEquals(db.search("gem",""),db.search("gem","",4)+db.search("gem","",56,4))
+            assertTrue(db.search("ورزش فارسی","").any { it.id == "VarzeshTV.ir" })
         }
     }
 

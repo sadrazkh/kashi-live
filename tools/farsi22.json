@@ -1,0 +1,31 @@
+[
+  {
+    "id": "ImamHusseinTV6.iq",
+    "name": "Imam Hussein TV 6",
+    "fa": "امام حسین ۶",
+    "country": "IQ",
+    "cats": "religious",
+    "lang": "fas",
+    "url": "https://live.imamhossaintv.com/live/ih6.m3u8"
+  },
+  {
+    "id": "SimayeAzadi.uk",
+    "name": "Simaye Azadi",
+    "fa": "سیمای آزادی",
+    "country": "UK",
+    "lang": "fas",
+    "cats": "general",
+    "url": "https://simaytv.akamaized.net/hls/live/a162cb6c-3be1-4e57-87dc-a75a50b3b8d9/simayhls/index.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "IranInternational.uk",
+    "name": "Iran International",
+    "fa": "ایران اینترنشنال",
+    "country": "UK",
+    "lang": "fas",
+    "cats": "news",
+    "url": "https://d234zyvf3b6a4t.cloudfront.net/out/v1/abe3211a88b84dafa7a48b8fb2678895/index.m3u8",
+    "alternate": true
+  }
+]

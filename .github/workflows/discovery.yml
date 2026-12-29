@@ -1,0 +1,26 @@
+name: Review new Persian and sports sources
+on:
+  schedule:
+    - cron: '39 3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/discover22.py', '.github/workflows/discovery.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.repository == 'sadrazkh/kashi-live'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compare public directory metadata against the reviewed catalog
+        run: python3 -B tools/discover22.py --fetch build/metadata > candidates.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: channels-for-review
+          path: candidates.json
+          retention-days: 7

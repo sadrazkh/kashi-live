@@ -37,12 +37,17 @@ internal class QueryParser(codes: List<String>) {
         if (joined in setOf("جم", "جمتیوی", "جمگروپ", "gem", "gemtv", "gemgroup"))
             return Query("gem", language = "fas")
         val language = words.firstNotNullOfOrNull(languages::get)
-        val category = words.firstNotNullOfOrNull(categories::get)
+        val category = words.firstNotNullOfOrNull { ChannelGroups.sportSearch(it) ?: categories[it] }
         val rest = words.filterNot { word ->
             (language != null && languages[word] == language) ||
-                (category != null && categories[word] == category)
+                (category != null && (ChannelGroups.sportSearch(word) ?: categories[word]) == category)
         }.joinToString("")
         // "France 24" and "Iran International" are names, even when a language is appended.
+        if (rest == "حیاتوحش" || rest == "wildlife") {
+            if (category == "documentary" || category == null) return Query("", language=language, category="wild")
+        }
+        if (rest in setOf("جم","gem","gemgroup","جمگروپ") && (language == null || language == "fas"))
+            return Query("gem", language="fas", category=category)
         val country = countries[rest]
         val includeName = country != null && category == null && language == null
         return Query(if (country == null) StationAliases.resolve(rest) ?: rest else "", country, language, category,
@@ -60,7 +65,7 @@ internal class QueryParser(codes: List<String>) {
         }
 
         val languages = aliases(
-            "fas" to "فارسی|پارسی|persian|farsi|parsi|ایرانی", "eng" to "انگلیسی|english", "ara" to "عربی|arabic",
+            "prd" to "دری|dari", "fas" to "فارسی|پارسی|persian|farsi|parsi|ایرانی", "eng" to "انگلیسی|english", "ara" to "عربی|arabic",
             "tur" to "ترکی|turkish|ترکیاستانبولی|türkçe|turkce|torki", "fra" to "فرانسوی|french", "deu" to "آلمانی|german",
             "rus" to "روسی|russian", "spa" to "اسپانیایی|spanish", "ita" to "ایتالیایی|italian",
             "kur" to "کردی|kurdish", "urd" to "اردو|urdu", "hin" to "هندی|hindi",
@@ -71,7 +76,7 @@ internal class QueryParser(codes: List<String>) {
             "sports" to "ورزش|ورزشی|sport|sports|varzeshi|فوتبال|football|soccer|futbal|footbal",
             "music" to "موسیقی|موزیک|music|آهنگ", "movies" to "فیلم|سینمایی|movie|movies|film|cinema|فیلمسینمایی",
             "series" to "سریال|series", "kids" to "کودک|کودکان|kids|کارتون|cartoon|cartoons",
-            "documentary" to "مستند|documentary", "entertainment" to "سرگرمی|entertainment",
+            "documentary" to "مستند|documentary|documentaries", "entertainment" to "سرگرمی|entertainment",
             "education" to "آموزشی|education", "general" to "عمومی|general",
             "animation" to "انیمیشن|animation", "culture" to "فرهنگی|culture",
             "comedy" to "کمدی|طنز|comedy", "religious" to "مذهبی|religious"

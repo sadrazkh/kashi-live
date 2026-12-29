@@ -1,0 +1,58 @@
+[
+  {
+    "id": "TAYTV.tr",
+    "name": "TAY TV",
+    "fa": "تای تی وی",
+    "country": "TR",
+    "cats": "sports",
+    "lang": "tur",
+    "url": "https://duhnet.hipodrom.com/S2/HLS_LIVE/mislitaynp/playlist.m3u8",
+    "group": "racing"
+  },
+  {
+    "id": "TVRISport.id",
+    "name": "TVRI Sport",
+    "fa": "تی وی آر آی اسپورت",
+    "country": "ID",
+    "cats": "sports",
+    "lang": "ind",
+    "url": "https://ott-balancer.tvri.go.id/live/eds/SportHD/hls/SportHD.m3u8"
+  },
+  {
+    "id": "Rete8Sport.it",
+    "name": "Rete 8 Sport",
+    "fa": "رته ۸ اسپورت",
+    "country": "IT",
+    "cats": "sports",
+    "lang": "ita",
+    "url": "https://64b16f23efbee.streamlock.net/rete8sport/rete8sport/playlist.m3u8"
+  },
+  {
+    "id": "HTSporTV.tr",
+    "name": "HTSpor TV",
+    "fa": "اچ تی اسپورت",
+    "country": "TR",
+    "cats": "sports",
+    "lang": "tur",
+    "url": "https://ciner-live.ercdn.net/htspor/htspor.m3u8",
+    "group": "sportsnews"
+  },
+  {
+    "id": "TV85.tr",
+    "name": "TV 8.5",
+    "fa": "تی وی هشت و نیم",
+    "country": "TR",
+    "cats": "entertainment,sports",
+    "lang": "tur",
+    "url": "https://rkhubpaomb.turknet.ercdn.net/fwjkgpasof/tv8bucuk/tv8bucuk_1080p.m3u8"
+  },
+  {
+    "id": "PlusTvSport.it",
+    "name": "Plus TV Sport",
+    "fa": "پلاس تی وی اسپورت",
+    "country": "IT",
+    "cats": "sports",
+    "lang": "ita",
+    "url": "https://jr7yvkmwda4v-hls-live.mariatvcdn.it/liveu/9aa7fdc4068e56587206b298b423cb82.sdp/playlist.m3u8"
+  }
+]

@@ -573,9 +573,14 @@ class MainActivity : Activity() {
             }
             return rows(db,query,"",availability!!.second,offset,replay)
         }
-        val hd=qualitySearch(query)
+        val backup = backupSearch(query)
+        val hd = backup ?: qualitySearch(query)
         if (hd!=null) {
-            val matches=SourceHealth(applicationContext).observedHd()+db.highDefinition()
+            val matches=if (backup==null) SourceHealth(applicationContext).observedHd()+db.highDefinition()
+            else db.multiple(links?.changedIds().orEmpty()+playlist.alternativeIds()) { id ->
+                val original=db.sources(id)
+                playlist.alternatives(id,links?.sources(id,original) ?: original)
+            }.toSet()
             if(ids!=null) return rows(db,hd,"",ids.filter { it in matches },offset,replay)
             if(scope=="mine") return playlist.personal(matches.filter { it.startsWith("m3u:") },hd)
                 .drop(offset).take(PAGE+1)
@@ -672,6 +677,8 @@ class MainActivity : Activity() {
         val query = if (fromTimeline) "" else home.input.text.toString().trim()
         val scope = if (fromTimeline) "" else filter
         val ids = if (play != null) selectionIds else personalIds()
+        val recent = if (targetPage == 0 && play == null && ids == null && query.isNotBlank())
+            (if (library.remember) library.recent.take(32) else emptyList()) else null
         pendingPlay = play != null
         val job = Runnable {
             if (revision != ticket) return@Runnable
@@ -689,6 +696,13 @@ class MainActivity : Activity() {
                             lastUpdate = time
                         }
                     }
+                    // Freeze this small tie-breaker for paging, replay and channel changes.
+                    if (recent != null) {
+                        val health = SourceHealth(applicationContext)
+                        catalog.prefer(recent.filter { id ->
+                            !id.startsWith("m3u:") && health.recentSuccess(catalog.sources(id))
+                        })
+                    } else if (query.isBlank()) catalog.prefer(emptyList())
                     val offset = targetPage * PAGE
                     val rows = samePage ?: rows(catalog,query,scope,ids,offset,play != null)
                     val chosen = play?.let { rows.take(PAGE).getOrNull(it) }

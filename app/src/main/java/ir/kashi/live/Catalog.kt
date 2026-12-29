@@ -38,7 +38,10 @@ class Catalog(context: Context) : Closeable {
 
     // Read only on demand. Optional catalog mirrors retain the original SQLite schema.
     internal val arrivals by lazy {
-        context.applicationContext.assets.open("arrivals.txt").bufferedReader().use { it.readLines() }
+        val added = db.rawQuery("SELECT substr(source,9) FROM provenance WHERE source LIKE 'arrival/%' ORDER BY CAST(sha256 AS INTEGER)",null).use {
+            buildList { while (it.moveToNext()) add(it.getString(0)) }
+        }
+        added + context.applicationContext.assets.open("arrivals.txt").bufferedReader().use { it.readLines() }
     }
 
     internal fun guideKeys(): List<String> = db.rawQuery("SELECT id FROM channel", null).use {
@@ -145,6 +148,9 @@ class Catalog(context: Context) : Closeable {
         return find(interpret(query), filter, limit, offset)
     }
 
+    private var preferred = emptyList<String>()
+    internal fun prefer(ids:List<String>) { preferred = ids.distinct().take(32) }
+
     private fun find(query: Query, filter: String, limit: Int, offset: Int, saved: List<String> = emptyList(),
                      correctAlias: Boolean = true): List<Channel> {
         val key = query.name
@@ -194,11 +200,15 @@ class Catalog(context: Context) : Closeable {
             }
         }
         val filters = args.toTypedArray()
+        val fav = if (saved.isEmpty()) preferred.toTypedArray() else emptyArray()
+        val boost = if (fav.isEmpty()) "" else {
+            "CASE WHEN c.id IN (" + preferred.joinToString(",") { "?" } + ") THEN 0 ELSE 1 END, "
+        }
         val page = arrayOf(limit.toString(), offset.toString())
         if (key.isEmpty()) {
             return rows(
-                "SELECT $COLUMNS FROM channel c WHERE 1$scope ORDER BY c.priority DESC, c.id LIMIT ? OFFSET ?",
-                filters + page
+                "SELECT $COLUMNS FROM channel c WHERE 1$scope ORDER BY ${boost}c.priority DESC, c.id LIMIT ? OFFSET ?",
+                filters + fav + page
             )
         }
 
@@ -208,8 +218,8 @@ class Catalog(context: Context) : Closeable {
             """SELECT $COLUMNS FROM term t CROSS JOIN channel c ON c.id=t.id
                WHERE t.k>=? AND t.k<?$scope GROUP BY c.id
                ORDER BY min(2*t.kind + CASE WHEN t.k=? THEN 0 ELSE 1 END),
-                        c.priority DESC, min(length(t.k)), c.id LIMIT ? OFFSET ?""",
-            arrayOf(key, key + END) + filters + arrayOf(key) + page
+                        ${boost}c.priority DESC, min(length(t.k)), c.id LIMIT ? OFFSET ?""",
+            arrayOf(key, key + END) + filters + arrayOf(key) + fav + page
         )
         if (matches.isNotEmpty() || key.length !in 5..96) return matches
         if (offset > 0 && db.rawQuery(
@@ -307,6 +317,9 @@ class Catalog(context: Context) : Closeable {
             val version = context.getString(R.string.live_version).filter { it.isDigit() || it == '.' }
             return File(dir, "channels-$version-" + info.lastUpdateTime + "-$generation.db")
         }
+
+        @Synchronized
+        internal fun installedGeneration(context: Context): String? = location(context).takeIf { it.isFile }?.name
 
         @Synchronized
         internal fun resetCatalog(context: Context) {

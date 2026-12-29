@@ -13,11 +13,18 @@ from persian_feed import build
 class Watch(unittest.TestCase):
     def test_unavailable_directories_are_separate_from_zero_matches(self):
         lists = {s: f"https://example.org/{s}.m3u" for s in ("empty", "html", "fail", "ok")}
-        responses = ["#EXTM3U", "<html>Rate limit</html>", TimeoutError(),
-                     "#EXTM3U\n#EXTINF:-1,Other TV\nhttps://example.org/view.m3u8"]
+        responses = dict(zip(lists.values(), ["#EXTM3U", "<html>Rate limit</html>", TimeoutError(),
+                     "#EXTM3U\n#EXTINF:-1,Other TV\nhttps://example.org/view.m3u8"]))
+
+        def fetch(url):
+            result = responses[url]
+            if isinstance(result, Exception):
+                raise result
+            return result
+
         output = StringIO()
         with patch.object(gemwatch14, "DIRECTORIES", lists), \
-                patch.object(gemwatch14, "read", side_effect=responses), \
+                patch.object(gemwatch14, "read", side_effect=fetch), \
                 redirect_stdout(output):
             gemwatch14.audit()
         report = output.getvalue()
@@ -43,7 +50,7 @@ https://relay.workers.dev/fit.m3u8"""
                 patch.object(gemwatch14, "read", return_value=body) as fetch, \
                 redirect_stdout(output):
             gemwatch14.audit()
-        self.assertEqual([call.args[0] for call in fetch.call_args_list], list(lists.values()))
+        self.assertCountEqual([call.args[0] for call in fetch.call_args_list], list(lists.values()))
         report = output.getvalue()
         self.assertEqual(report.count("found 2 possible matches"), 2)
         self.assertIn("pairs across available lists: 2.", report)
@@ -109,6 +116,32 @@ https://fourth.example.org/view.m3u8
 https://fifth.example.org/view.m3u8"""
         self.assertEqual(list(matches(body,gemwatch14.inventory())), [
             ("GEMFit.tr","first.example.org",2),("GEMFood2.tr","second.example.org",4)])
+
+    def test_directory_set_and_rejection_of_hls_playlists(self):
+        urls = list(gemwatch14.DIRECTORIES.values())
+        self.assertEqual(len(set(urls)), len(urls))
+        self.assertGreaterEqual(len(urls), 30)
+        self.assertTrue(all(url.startswith("https://") for url in urls))
+        for tag in ("TARGETDURATION", "KEY", "SESSION-KEY", "STREAM-INF"):
+            body = f"#EXTM3U\n#EXT-X-{tag}:8\n#EXTINF:8,GEM Fit\nhttps://sample.example.org/a.m3u8"
+            with patch.object(gemwatch14, "read", return_value=body) as fetch:
+                result = gemwatch14.inspect_directory(urls[0], gemwatch14.inventory())
+                self.assertEqual(result, ("HLS manifest", []))
+                fetch.assert_called_once_with(urls[0])
+
+    def test_flag_and_bracket_prefixes_keep_editions_separate(self):
+        text = """#EXTINF:-1,🇮🇷 GEM Fit [FHD]
+https://sample.example.org/fit.m3u8
+#EXTINF:-1,[IR] GEM Food ۲ HD
+https://sample.example.org/two.m3u8
+#EXTINF:-1 tvg-name="GEM Food",[FA] GEM Food ۲ HD
+https://sample.example.org/conflict.m3u8
+#EXTINF:-1,IRAN | GEM Food HD
+https://sample.example.org/food.m3u8"""
+        self.assertEqual(list(matches(text, gemwatch14.inventory())), [
+            ("GEMFit.tr", "sample.example.org", 2),
+            ("GEMFood2.tr", "sample.example.org", 4),
+            ("GEMFood.tr", "sample.example.org", 8)])
 
     def test_distinct_stations_and_expiry(self):
         now = 1798473600

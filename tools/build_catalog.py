@@ -181,7 +181,7 @@ def add_satellites(data, hashes, approved):
            for r in extra):
         hashes["free18"] = hashlib.sha256(extra_data).hexdigest()
     updates = []
-    for source in ("farsi21", "sports21", "free21"):
+    for source in ("farsi21", "sports21", "free21", "farsi22", "sports22", "free22"):
         payload = (TOOLS / (source + ".json")).read_bytes()
         rows = json.loads(payload)
         if all(r["id"] not in excluded and (approved is None or (r["id"], r["url"]) in approved)
@@ -189,7 +189,7 @@ def add_satellites(data, hashes, approved):
             hashes[source] = hashlib.sha256(payload).hexdigest()
         updates.extend(rows)
     if len({r["id"] for r in updates}) != len(updates) or len({r["url"] for r in updates}) != len(updates):
-        raise ValueError("Duplicate station or URL in 0.21 supplements")
+        raise ValueError("Duplicate station or URL in catalog supplements")
     data["local_labels"] = {r["id"]: [r["fa"]] for r in updates if not r.get("alternate")}
     for row in entries + additions + current + reviewed + sports + free + extra + updates:
         i = row["id"]

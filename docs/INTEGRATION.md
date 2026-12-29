@@ -1,4 +1,10 @@
-# Kashi Live v0.21.0 integration notes
+# Kashi Live v0.22.0 integration notes
+
+Set the existing live_version string to 0.22.0. The standalone version code is 23. Sync the complete Live assets including catalog.db and arrivals.txt. Media3 1.4.1 remains supported. There is no new component, permission, library or host callback. No host change was made here.
+
+The default catalog uses the [bounded daily supplement](LINEUP22.md) in the existing foreground sync. A configured custom mirror continues to own its catalog independently. Check unmetered refresh, category selection, phone search, a stream change and rollback on the box.
+
+## Earlier integration changes in v0.21.0
 
 Set the existing live_version string to 0.21.0. The standalone version code is 22. Include the complete Live assets directory with the refreshed catalog.db and arrivals.txt. The latter contains only station IDs, read on the catalog worker when opening New channels. The SQLite schema and optional mirror validation remain unchanged. A custom mirror must include the reviewed stations to display them.
 

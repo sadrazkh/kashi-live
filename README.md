@@ -12,6 +12,12 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.22.0 preview
+
+- The APK includes 6,732 stations, with 232 tagged Persian and 274 tagged sports. See the [Persian](docs/FARSI22.md), [sports](docs/SPORTS22.md) and [international](docs/FREE22.md) reviews. These count 101 new station IDs and two additional Persian paths. The separate [GEM review](docs/GEM22.md) found no independent new backup.
+- The [daily channel update](docs/LINEUP22.md) can add six more services to this build. It runs while Live is open on an unmetered connection. Open **Channel categories → New channels** after the check. The built-in catalog works offline.
+- Search **فوتبال ترکیه**, **ورزش فارسی**, **دری**, **ورزش عربی دارای پشتیبان**, **football Turkey** or **Arabic sports with backups**. A recently successful station can move ahead of matches of the same type. Exact name matches keep priority over prefixes. Saved list order remains under viewer control.
+
 ## Version 0.21.0 preview
 
 - Open **Channel categories → New channels** for the 100 additions. The first ten are [nine Persian services and one Arabic service](docs/FARSI21.md), followed by [27 sports channels](docs/SPORTS21.md) and [63 international channels](docs/FREE21.md). The full catalog now has 6,631 channels, including 231 in Persian and 268 in sports.

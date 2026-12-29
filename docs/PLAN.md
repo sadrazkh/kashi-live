@@ -1,5 +1,11 @@
 # Kashi Live delivery plan
 
+## Version 0.22.0 delivery and acceptance
+
+Keep direct channel playback ahead of schedule coverage. Validate distinct station IDs against the 0.21.0 catalog and sample two moving playlists. Recheck the 13 existing GEM routes and report the directory availability rate separately. Check conditional delivery, invalid updates, rollback, Farsi and English filtering, and a signed preview below 2,000,000 bytes.
+
+The targets of 301 Persian stations, 351 sports stations, 7,000 total, 120 Persian stations with multiple sources and 81 daily guide stations remain open. Keep the 0.21.0 longer-term goals below. Record the release count separately from the optional daily supplement.
+
 ## Version 0.21.0 delivery and acceptance
 
 Prioritize distinct Persian and sports services. Compare IDs, terms and addresses against the previous database, record two advancing HLS sequence numbers per new station and keep backup URLs out of the new station count. Test both UI languages and remote selection. Ship no runtime crawler. Preserve the SQLite schema, host integration and signed preview ceiling of 2,000,000 bytes.

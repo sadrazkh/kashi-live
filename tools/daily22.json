@@ -1,0 +1,56 @@
+[
+  {
+    "id": "BestActionTV.us",
+    "name": "Best Action TV",
+    "fa": "بهترین اکشن",
+    "country": "US",
+    "cats": "movies",
+    "lang": "eng",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/9a4a5412-ca99-48d3-9013-d1811b95b9d2/manifest.m3u8"
+  },
+  {
+    "id": "BestDramaTV.us",
+    "name": "Best Drama TV",
+    "fa": "بهترین درام",
+    "country": "US",
+    "cats": "movies",
+    "lang": "eng",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/9800ea5c-2183-4160-9f01-70e5d6428a50/manifest.m3u8"
+  },
+  {
+    "id": "BestThrillerTV.us",
+    "name": "Best Thriller TV",
+    "fa": "بهترین تریلر",
+    "country": "US",
+    "cats": "movies",
+    "lang": "eng",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/ce168a85-c8d4-41d6-a597-cc8fd7baddd9/manifest.m3u8"
+  },
+  {
+    "id": "CowboyMovieChannel.us",
+    "name": "Cowboy Movie Channel",
+    "fa": "سینمای وسترن کابوی",
+    "country": "US",
+    "cats": "movies",
+    "lang": "eng",
+    "url": "https://streams2.sofast.tv/sofastplayout/32eb332e-f644-46e5-ad91-e55ad80d14f7_0_HLS/master.m3u8"
+  },
+  {
+    "id": "CuisineCulture.us",
+    "name": "Cuisine Culture",
+    "fa": "فرهنگ آشپزی",
+    "country": "US",
+    "cats": "cooking",
+    "lang": "eng",
+    "url": "https://streams2.sofast.tv/umaxx/v1/01970b146c091ebd470414fa6dc31a/01970b14d5f11ea506ec1fab16cfb0/playlist.m3u8"
+  },
+  {
+    "id": "DIYArt.us",
+    "name": "DIY Art",
+    "fa": "هنر دست‌ساز",
+    "country": "US",
+    "cats": "education",
+    "lang": "eng",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/2cafac16-f982-4563-9951-ccd6ab0c2c6b/manifest.m3u8"
+  }
+]

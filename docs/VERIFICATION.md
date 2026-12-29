@@ -1,5 +1,13 @@
 # Kashi Live preview verification
 
+## Version 0.22.0 preview
+
+Version code 23. The locally signed and aligned APK is 1,946,164 bytes, 23,624 more than 0.21.0. Its SHA-256 is 2a44878d72bf014300e2e8d85b812fc8330e8fd768fe207cb341b237b3dcc63d. The signing certificate matches the previous preview. All 190 Android tests and 120 Python tests passed locally. The isolated Media3 1.4.1 compilation succeeded. The local test JVM retained the previous guideKeys JIT exclusion.
+
+The packaged database and arrivals file match the build inputs. The rebuilt catalog SHA-256 is 6192fdb0690037db2f7cf8dba1fdc6505dd727ec71baac76bcb718c66093ffd4. All previous channel, term and stream rows remain unchanged. The APK has 6,732 channels, 9,721 direct stream rows, 232 Persian channels and 274 sports channels. Of 101 new stations, one is Persian, six are sports or mixed sports and entertainment, and 94 are international. The count of Persian stations with multiple paths for the same feed and language reached 86. See the [two alternate paths](FARSI22.md), [sports evidence](SPORTS22.md), [international sample](FREE22.md), [GEM watch](GEM22.md) and [publication process](LINEUP22.md).
+
+Offline Android tests exercised supplement installation, search, removal, reset, rejection and preservation of a working catalog. The first daily supplement adds six separate stations. Live polling, input from a paired phone, regional access, audio language, playback, sustained failover and recording still require testing on physical hardware. Advancing playlist sequence numbers establish only manifest activity at the times sampled.
+
 ## Version 0.21.0 preview
 
 Standalone version code 22. The aligned, signature-checked APK is 1,922,540 bytes, up 22,057 from 0.20.0. SHA-256 is bd505771b7a256fa87e807e1e7b824a5b58f19bb5a481f561320071b87b3f686. The signing certificate matches the previous preview. The offline suites passed 188 Android tests across 38 suites without skips and 116 Python tests. The isolated Media3 1.4.1 compilation succeeded. The local JetBrains test JVM excluded Catalog.guideKeys from JIT compilation as in 0.20.0.

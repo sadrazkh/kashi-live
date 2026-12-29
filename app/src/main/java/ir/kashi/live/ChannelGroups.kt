@@ -3,7 +3,7 @@ package ir.kashi.live
 /** Editorial routes use channel IDs, never titles guessed from live content. */
 internal object ChannelGroups {
     private val football = setOf(
-        "GoalTV.us","IRIB3.ir","VarzeshTV.ir","CBCSport.az","ASpor.tr","TRTSpor.tr",
+        "GoalTV.us","IRIB3.ir","VarzeshTV.ir","CBCSport.az","ASpor.tr","TRTSpor.tr","HTSporTV.tr","TV85.tr",
         "FIFAPlus.uk","FIFAPlusWomen.uk","RealMadridTV.es","RealMadridTVEnglish.es",
         "InterTV.it","Inter247.it","BetisTV.es","LazioStyleChannel.it","SportitaliaSolocalcio.it","TUDN.us"
     )
@@ -55,11 +55,11 @@ internal object ChannelGroups {
         "wrestling" to setOf("TNAWrestling.us","WWESuperstarCentral.us"),
         "esports" to setOf("EsportsEdge.us","MGGTV.fr","eSportsMaxTV.ve","TeamLiquid.us"),
         "rugby" to setOf("RugbyPassFAST.uk"),
-        "racing" to setOf("SkyRacing1.au","SkyRacing2.au","TJKTV.tr","TJKTV2.tr","ATGLive.se"),
+        "racing" to setOf("TAYTV.tr","SkyRacing1.au","SkyRacing2.au","TJKTV.tr","TJKTV2.tr","ATGLive.se"),
         "golf" to setOf("GolfPass.us","GolfChannel.us","GolfChannel.cz","PGATour.us","30AGolfKingdom.us"),
         "hockey" to setOf("NHLNetwork.us","NHLAntenaPlay.ro","FloHockey.us"),
         "cricket" to setOf("CricketGold.au","Willow.us","WillowSports.us"),
-        "sportsnews" to setOf("FoxSportsFAST.us","JimRomeShow.us",
+        "sportsnews" to setOf("HTSporTV.tr","FoxSportsFAST.us","JimRomeShow.us",
             "YahooSportsNetwork.us","LeaderboardSportsNews.au","CBSSportsHQ.us","FoxSportsNews.au","ASpor.tr","NBCSportsNOW.us"),
         "adventure" to setOf("AbsintheTV.us","AmericasBoatingChannel.us","XtremeOutdoorHistory.us","HuntFishTV.us","GameFishTV.us","MeatEater.us",
             "XGamesTV.us","XtremSports.us","SurfingPlus.us","AdrenalinePlus.us","SportFishingTV.us","RedBullTV.at","FUELTV.pt","WorldofFreesports.de","RallyTV.us","FastFunBox.nl"),
@@ -72,7 +72,7 @@ internal object ChannelGroups {
         "wild" to setOf("EarthTouch.uk","JackHanna.uk","RiverMonsters.uk","NatureMoments.us",
             "FREEVibesNature.us","EvolutionEarth.uk","NatureTimeFinland.fi","WildPlanet.uk","BraveWilderness.us","CuriosityAnimales.us","WildNature.us","GEMNature.tr","WildEarth.za","BBCEarth.uk","LoveNature.ca","INWILD.nl","NatureTime.ca",
             "AnimalPlanetLatinAmerica.us","TerraMaterWILD.de","EPlanetTV.ir"),
-        "history" to setOf("PBSHistory.au","WorldWarTV.uk","MilitaryHeroes.us","PBSGenealogy.us",
+        "history" to setOf("Heritage+.us","BiographyTheIcons.us","PBSHistory.au","WorldWarTV.uk","MilitaryHeroes.us","PBSGenealogy.us",
             "HistoryHunters.uk","HistoryWarfareNow.us","HistoryModernMarvels.us","TrueHistoryChannel.us","HistoryHit.uk","AutenticHistory.de","History.br","History.mx","History2LatinAmerica.us","HistoireTV.fr"),
         "travel" to setOf("VoyagesPlus.us","HeritageTourism.us",
             "TravelEscapes.us","TravelTV4K.us","PersianaTravel.fr","PersianaVoyage.fr","ChinaTravel.cn","AdventureEarth.de","TheExplorers.ru"),
