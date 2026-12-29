@@ -1,5 +1,9 @@
 # Kashi Live preview verification
 
+## Version 0.24.1 preview
+
+Version code 26. The [corrected catalog passed GitHub verification](https://github.com/sadrazkh/kashi-live/actions/runs/52543745598) before the version bump. A comparison with v0.24.0 showed that the only logical change in SQLite was the provenance digest of farsi24.json. Both LF and CRLF Git archives of the correction produced matching digests for all 23 inputs. SQLite integrity checks passed. The corrected catalog SHA-256 is d4594bea45886ba0d645d10d56c007af50fc9de9f6aff72eca04679acc71de5c.
+
 ## Version 0.24.0 preview
 
 Version code 25. The aligned preview is 1,953,895 bytes, 888 more than 0.23.0. Its SHA-256 is b7ccea7c4cb71f4e836e943c07b1a2186afe9520f4814bf3fd4eac3591a75a2b. The signing certificate matches the previous preview. All 194 Android tests and 133 Python tests passed locally. The isolated Media3 1.4.1 compile passed. The local JVM retained the guideKeys JIT exclusion.

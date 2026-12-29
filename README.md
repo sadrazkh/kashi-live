@@ -12,6 +12,10 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.24.1 preview
+
+This patch fixes the catalog input checksum that failed verification on GitHub for v0.24.0. The rebuilt database matches the committed line endings of farsi24.json. Channel IDs, playback URLs, search terms and user settings are unchanged. Integrators can update the Live submodule to v0.24.1 and set live_version to 0.24.1. There are no new Android dependencies, components or permissions.
+
 ## Version 0.24.0 preview
 
 - The APK includes 6,757 stations with 241 tagged Persian and 285 tagged sports. Daily additions and all optional packs bring the total to 6,837. The five new IDs are Telewebion Sport 1 and [Ganj e Hozour 2–5](docs/FARSI24.md). Four existing stations gained a sports tag. [Two sports alternates](docs/SPORTS24.md) supplement existing stations.

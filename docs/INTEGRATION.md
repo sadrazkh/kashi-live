@@ -1,4 +1,10 @@
-# Kashi Live v0.23.0 integration notes
+# Kashi Live v0.24.1 integration notes
+
+The standalone version code is 26. Use the v0.24.1 tag, the existing live_version string set to 0.24.1 and the complete Live assets. The corrected catalog.db records the SHA-256 of the committed farsi24.json bytes. The lineup and player code are unchanged from v0.24.0.
+
+Media3 1.4.1 remains supported. This patch introduces no Android dependency, permission, activity, service or host callback. The host application is maintained separately.
+
+## Earlier integration changes in v0.23.0
 
 Set live_version to 0.23.0. The standalone version code is 24. Sync all sources and assets including ChannelPacks.kt, catalog.db, arrivals.txt and pack-hosts.txt. No new Android component, permission, callback or runtime library is required. A custom mirror owns its own lineup and hides the optional packs button. Check the settings dialog, remote focus and rollback on the target box.
 
