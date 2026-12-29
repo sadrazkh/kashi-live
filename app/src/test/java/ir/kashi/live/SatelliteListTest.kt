@@ -81,6 +81,35 @@ class SatelliteListTest {
         list.reset()
     }
 
+    @Test fun packsAreSelectiveAtomicAndReversible() {
+        list.reset()
+        val root = org.json.JSONObject(File(file.parentFile,"packs23.json").readText())
+        val hashes = org.json.JSONObject()
+        val payloads = ChannelPacks.keys.associateWith { key ->
+            val data = root.getJSONArray(key).toString().toByteArray()
+            hashes.put(key,java.security.MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) })
+            data
+        }
+        val edition = org.json.JSONObject().put("version",1).put("base",org.json.JSONArray(file.readText())).put("packs",hashes)
+        val requested=mutableSetOf<String>()
+        fun apply(keys:Set<String>,bad:Boolean=false) = list.installEdition(edition.toString().byteInputStream(),keys,{false}) {
+            requested.add(it)
+            if (bad) byteArrayOf(1,2) else payloads.getValue(it)
+        }
+        val baseline = Catalog(app).use { it.count() }
+        list.select(setOf("world"))
+        assertTrue(apply(list.selected()))
+        assertEquals(setOf("world"),requested)
+        assertTrue(runCatching { apply(setOf("america"),true) }.isFailure)
+        Catalog(app).use { assertEquals(baseline+root.getJSONArray("world").length(),it.count()) }
+        assertTrue(apply(ChannelPacks.keys.toSet()))
+        Catalog(app).use { assertEquals(baseline+ChannelPacks.keys.sumOf { key -> root.getJSONArray(key).length() },it.count()) }
+        assertTrue(apply(emptySet()))
+        Catalog(app).use { assertEquals(baseline,it.count()) }
+        list.reset()
+        assertTrue(list.selected().isEmpty())
+    }
+
     @Test fun rejectedInputKeepsThePreviousCatalog() {
         list.reset()
         assertTrue(install("[$extra]"))

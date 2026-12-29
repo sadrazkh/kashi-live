@@ -9,7 +9,7 @@ internal class SportsPanel(private val ui:TvUi, private val browse:(String,Strin
     private val saved=prefs.getStringSet("teams",emptySet()).orEmpty().toMutableSet()
     override val view = ui.line(true).apply {
         setBackgroundColor(BG)
-        setPadding(ui.d(28),ui.d(16),ui.d(28),ui.d(16))
+        setPadding(ui.d(28),ui.d(12),ui.d(28),ui.d(12))
         put(ui.line().apply {
             put(ui.label(liveText("دسته‌بندی شبکه‌ها", "Channel categories"),22,true),0,FILL,1f)
             put(live,ui.d(126),FILL)
@@ -17,7 +17,7 @@ internal class SportsPanel(private val ui:TvUi, private val browse:(String,Strin
             put(ui.action(liveText("مسابقات فردا", "Sports tomorrow")) { guide(GuideMode.SPORT_NEXT,"") },ui.d(140),FILL,gap=ui.d(8))
             put(ui.action(liveText("بازگشت", "Back"),15,dismiss),ui.d(100),FILL,gap=ui.d(8))
         },FILL,ui.d(42))
-        fun title(text:String) = put(ui.label(text,16,true,GREEN),FILL,ui.d(27),gap=ui.d(3))
+        fun title(text:String) = put(ui.label(text,16,true,GREEN),FILL,ui.d(25),gap=ui.d(2))
         fun choices(group:Map<String,String>) {
             put(ui.line().apply {
                 group.entries.forEachIndexed { i,(code,label) ->
@@ -29,6 +29,7 @@ internal class SportsPanel(private val ui:TvUi, private val browse:(String,Strin
         choices(ChannelGroups.sportLabels)
         choices(ChannelGroups.moreSports)
         choices(ChannelGroups.specialties)
+        choices(ChannelGroups.regions)
         title(liveText("تیم‌ها  ·  انتخاب برای جست‌وجوی جدول، نگه‌داشتن برای افزودن به علاقه‌ها", "Teams  ·  Select to search the guide, hold to add to favorites"))
         put(ui.line().apply {
             teams.sortedByDescending { it in saved }.forEachIndexed { i,team ->

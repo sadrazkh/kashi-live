@@ -1,0 +1,676 @@
+{
+  "europe": [
+    {
+      "id": "FlussMonster.de",
+      "name": "Fluss Monster",
+      "fa": "هیولاهای رودخانه آلمان",
+      "country": "DE",
+      "cats": "documentary",
+      "lang": "deu",
+      "url": "https://rivermonstergermany-rakuten.amagi.tv/playlist.m3u8"
+    },
+    {
+      "id": "GrahamNortonGermany.de",
+      "name": "Graham Norton Germany",
+      "fa": "گراهام نورتون آلمان",
+      "country": "DE",
+      "cats": "entertainment",
+      "lang": "deu",
+      "url": "https://amg00654-itv-amg00654c37-rakuten-de-7600.playouts.now.amagi.tv/playlist.m3u8"
+    },
+    {
+      "id": "HellsKitchenGermany.de",
+      "name": "Hell's Kitchen Germany",
+      "fa": "آشپزخانه جهنمی آلمان",
+      "country": "DE",
+      "cats": "cooking",
+      "lang": "deu",
+      "url": "https://hellskitchengermany-rakuten.amagi.tv/playlist.m3u8"
+    },
+    {
+      "id": "Krimi.de",
+      "name": "Krimi",
+      "fa": "کریمی",
+      "country": "DE",
+      "cats": "series",
+      "lang": "deu",
+      "url": "https://4dad3dcf.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmFrdXRlblRWLWV1X0FSRFBsdXNLcmltaV9ITFM/playlist.m3u8"
+    },
+    {
+      "id": "Lindenstrasse.de",
+      "name": "Lindenstrasse",
+      "fa": "لیندن اشتراسه",
+      "country": "DE",
+      "cats": "series",
+      "lang": "deu",
+      "url": "https://ad2ef2da.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmFrdXRlblRWLWV1X0FSRFBsdXNMaW5kZW5zdHJhZV9ITFM/playlist.m3u8"
+    },
+    {
+      "id": "LooLooKidsGermany.de",
+      "name": "LooLoo Kids TV Germany",
+      "fa": "لولو کیدز آلمان",
+      "country": "DE",
+      "cats": "kids",
+      "lang": "deu",
+      "url": "https://amg02757-amg02757c3-rakuten-de-6135.playouts.now.amagi.tv/playlist/amg02757-loolookids-llkdefast-rakutende/playlist.m3u8"
+    },
+    {
+      "id": "WickedTunaGermany.de",
+      "name": "Wicked Tuna Germany",
+      "fa": "صید ماهی تن آلمان",
+      "country": "DE",
+      "cats": "documentary",
+      "lang": "deu",
+      "url": "https://amg00353-amg00353c28-rakuten-us-4895.playouts.now.amagi.tv/playlist.m3u8"
+    },
+    {
+      "id": "CrmenesReales.es",
+      "name": "Crímenes Reales",
+      "fa": "جنایت واقعی",
+      "country": "ES",
+      "cats": "documentary",
+      "lang": "spa",
+      "url": "https://amg01796-amg01796c13-rakuten-gb-6739.playouts.now.amagi.tv/playlist.m3u8"
+    },
+    {
+      "id": "Ideasen5minutos.es",
+      "name": "Ideas en 5 minutos",
+      "fa": "ایده در پنج دقیقه",
+      "country": "ES",
+      "cats": "education",
+      "lang": "spa",
+      "url": "https://soul-5mincraftspa-rakuten.amagi.tv/playlist.m3u8"
+    },
+    {
+      "id": "BBCTopGearFrance.fr",
+      "name": "BBC Top Gear France",
+      "fa": "تخت گاز فرانسه",
+      "country": "FR",
+      "cats": "auto",
+      "lang": "fra",
+      "url": "https://amg00793-amg00793c45-rakuten-fr-5539.playouts.now.amagi.tv/playlist.m3u8"
+    },
+    {
+      "id": "DriveTV.fr",
+      "name": "Drive TV",
+      "fa": "درایو تی وی",
+      "country": "FR",
+      "cats": "auto",
+      "lang": "fra",
+      "url": "https://amg01796-amg01796c2-rakuten-uk-3887.playouts.now.amagi.tv/playlist.m3u8"
+    },
+    {
+      "id": "EnquetesdeChoc.fr",
+      "name": "Enquetes de Choc",
+      "fa": "تحقیقات شوکه کننده",
+      "country": "FR",
+      "cats": "documentary",
+      "lang": "fra",
+      "url": "https://fastmedia-enquetesdechoc-rakuten.amagi.tv/playlist.m3u8"
+    },
+    {
+      "id": "France24FASTEnglish.fr",
+      "name": "France 24 FAST English",
+      "fa": "فرانس ۲۴ فست",
+      "country": "FR",
+      "cats": "news",
+      "lang": "eng",
+      "url": "https://amg00106-amg00106c1-rakuten-uk-4654.playouts.now.amagi.tv/playlist/amg00106-france24fast-france24-rakutenuk/playlist.m3u8"
+    },
+    {
+      "id": "Homicidelachanedufaitdivers.fr",
+      "name": "Homicide la chaîne du fait divers",
+      "fa": "پرونده قتل",
+      "country": "FR",
+      "cats": "documentary",
+      "lang": "fra",
+      "url": "https://rakutenaa-fastmedia-homicide-rakuten-pw6g3.amagi.tv/playlist/rakutenAA-fastmedia-homicide-rakuten/playlist.m3u8"
+    },
+    {
+      "id": "ITVUnVillageFranais.fr",
+      "name": "ITV Un Village Français",
+      "fa": "روستای فرانسوی",
+      "country": "FR",
+      "cats": "series",
+      "lang": "fra",
+      "url": "https://amg00654-itv-amg00654c32-rakuten-fr-6134.playouts.now.amagi.tv/playlist/amg00654-itvstudiosfast-unvillagesfrancais-rakutenfr/playlist.m3u8"
+    },
+    {
+      "id": "LeMeilleurdArthur.fr",
+      "name": "Le Meilleur d'Arthur",
+      "fa": "برترین برنامه‌های آرتور",
+      "country": "FR",
+      "cats": "entertainment",
+      "lang": "fra",
+      "url": "https://amg02393-awpg-amg02393c2-rakuten-uk-2464.playouts.now.amagi.tv/playlist/amg02393-awpg-lemeilleurdarthur-rakutenuk/playlist.m3u8"
+    },
+    {
+      "id": "LeMeilleurdelaTVRealite.fr",
+      "name": "Le Meilleur de la TV Realite",
+      "fa": "بهترین ریالیتی شوها",
+      "country": "FR",
+      "cats": "entertainment",
+      "lang": "fra",
+      "url": "https://amg02393-awpg-amg02393c4-rakuten-uk-3886.playouts.now.amagi.tv/playlist/amg02393-awpg-lemeilleurdelatvrealite-rakutenuk/playlist.m3u8"
+    },
+    {
+      "id": "LesAnges.fr",
+      "name": "Les Anges",
+      "fa": "فرشته‌ها",
+      "country": "FR",
+      "cats": "entertainment",
+      "lang": "fra",
+      "url": "https://amg02393-awpg-amg02393c5-rakuten-uk-2463.playouts.now.amagi.tv/playlist/amg02393-awpg-lesanges-rakutenuk/playlist.m3u8"
+    },
+    {
+      "id": "LesSecretsdeNosRgions.fr",
+      "name": "Les Secrets de Nos Régions",
+      "fa": "رازهای مناطق فرانسه",
+      "country": "FR",
+      "cats": "documentary",
+      "lang": "fra",
+      "url": "https://amg02393-awpg-amg02393c6-rakuten-uk-2460.playouts.now.amagi.tv/playlist/amg02393-awpg-lessecretsdenosregions-rakutenuk/playlist.m3u8"
+    },
+    {
+      "id": "MotusLaChane.fr",
+      "name": "Motus La Chaîne",
+      "fa": "موتوس",
+      "country": "FR",
+      "cats": "entertainment",
+      "lang": "fra",
+      "url": "https://rakutenaa-fastmedia-motuslachaine-rakuten-547u3.amagi.tv/playlist/rakutenAA-fastmedia-motuslachaine-rakuten/playlist.m3u8"
+    },
+    {
+      "id": "QuiVeutGagnerDesMillionsLaChane.fr",
+      "name": "Qui Veut Gagner Des Millions La Chaîne",
+      "fa": "چه کسی می‌خواهد میلیونر شود",
+      "country": "FR",
+      "cats": "entertainment",
+      "lang": "fra",
+      "url": "https://amg02393-awpg-amg02393c1-rakuten-uk-2461.playouts.now.amagi.tv/playlist/amg02393-awpg-quiveutgagnerdesmillions-rakutenuk/playlist.m3u8"
+    },
+    {
+      "id": "YaQueLaVritQuiCompteLaChane.fr",
+      "name": "Y'a Que La Vérité Qui Compte La Chaîne",
+      "fa": "فقط حقیقت",
+      "country": "FR",
+      "cats": "entertainment",
+      "lang": "fra",
+      "url": "https://rakutenaa-fastmedia-yaquelaverite-rakuten-81p2x.amagi.tv/playlist/rakutenAA-fastmedia-yaquelaverite-rakuten/playlist.m3u8"
+    },
+    {
+      "id": "BBCTopGearItaly.it",
+      "name": "BBC Top Gear Italy",
+      "fa": "تخت گاز ایتالیا",
+      "country": "IT",
+      "cats": "auto",
+      "lang": "ita",
+      "url": "https://amg00793-amg00793c43-rakuten-it-5537.playouts.now.amagi.tv/playlist.m3u8"
+    },
+    {
+      "id": "HellsKitchenItaly.it",
+      "name": "Hell's Kitchen Italy",
+      "fa": "آشپزخانه جهنمی ایتالیا",
+      "country": "IT",
+      "cats": "cooking",
+      "lang": "ita",
+      "url": "https://amg00654-itv-amg00654c20-rakuten-it-3615.playouts.now.amagi.tv/playlist.m3u8"
+    },
+    {
+      "id": "YuGiOhItaly.it",
+      "name": "Yu-Gi-Oh! Italy",
+      "fa": "یوگی اوه ایتالیا",
+      "country": "IT",
+      "cats": "animation,kids",
+      "lang": "ita",
+      "url": "https://amg01796-amg01796c17-rakuten-it-7492.playouts.now.amagi.tv/playlist/amg01796-fastmediafast-yugioh3it-rakutenit/playlist.m3u8"
+    }
+  ],
+  "america": [
+    {
+      "id": "NoovoCinma.ca",
+      "name": "Noovo Cinéma",
+      "fa": "نووو سینما",
+      "country": "CA",
+      "cats": "movies",
+      "lang": "fra",
+      "url": "https://dk4ogs46bjxcw.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-xr1ct045l70mz/Noovo_Cinema.m3u8"
+    },
+    {
+      "id": "NoovoComdies.ca",
+      "name": "Noovo Comédies",
+      "fa": "نووو کمدی",
+      "country": "CA",
+      "cats": "comedy",
+      "lang": "fra",
+      "url": "https://d2s8iafdyzconc.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-6x2p3ho0vw00a/Noovo_Comedies_Home.m3u8"
+    },
+    {
+      "id": "NoovoTlralits.ca",
+      "name": "Noovo Téléréalités",
+      "fa": "نووو ریالیتی",
+      "country": "CA",
+      "cats": "entertainment",
+      "lang": "fra",
+      "url": "https://d29qczaufx5vc3.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-dxg2k6h0o2l6i/Noovo_Telerealites.m3u8"
+    },
+    {
+      "id": "BeyondParanormal.us",
+      "name": "Beyond Paranormal",
+      "fa": "فراطبیعی",
+      "country": "US",
+      "cats": "documentary",
+      "lang": "eng",
+      "url": "https://a-cdn.klowdtv.com/live3/beyondparanormal_720p/playlist.m3u8"
+    },
+    {
+      "id": "BlackEnterpriseStreamingTelevision.us",
+      "name": "Black Enterprise Streaming Television",
+      "fa": "بلک انترپرایز",
+      "country": "US",
+      "cats": "business",
+      "lang": "eng",
+      "url": "https://a-cdn.klowdtv.com/live3/blackenterprise_720p/playlist.m3u8"
+    },
+    {
+      "id": "FaithNFreedomTV.us",
+      "name": "FaithNFreedomTV",
+      "fa": "ایمان و آزادی",
+      "country": "US",
+      "cats": "religious",
+      "lang": "eng",
+      "url": "https://a-cdn.klowdtv.com/live3/fnf_720p/playlist.m3u8"
+    },
+    {
+      "id": "RealCrimeUncovered.us",
+      "name": "Real Crime Uncovered",
+      "fa": "کشف جنایت",
+      "country": "US",
+      "cats": "documentary",
+      "lang": "eng",
+      "url": "https://a-cdn.klowdtv.com/live3/realcrimeuncovered_720p/playlist.m3u8"
+    },
+    {
+      "id": "WesternBound.us",
+      "name": "Western Bound",
+      "fa": "وسترن باوند",
+      "country": "US",
+      "cats": "movies",
+      "lang": "eng",
+      "url": "https://a-cdn.klowdtv.com/live3/westernbound_720p/playlist.m3u8"
+    },
+    {
+      "id": "21JumpStreet.us",
+      "name": "21 Jump Street",
+      "fa": "خیابان جامپ ۲۱",
+      "country": "US",
+      "cats": "series",
+      "lang": "eng",
+      "url": "https://d1oefjzrirx6fc.cloudfront.net/21_Jump_Street_SONO6.m3u8"
+    },
+    {
+      "id": "ABC2020.us",
+      "name": "ABC 20 20",
+      "fa": "ای بی سی بیست بیست",
+      "country": "US",
+      "cats": "news",
+      "lang": "eng",
+      "url": "https://d4bq78o8d5tf5.cloudfront.net/ABC_2020.m3u8"
+    },
+    {
+      "id": "AFVwithAlfonsoRibeiro.us",
+      "name": "AFV with Alfonso Ribeiro",
+      "fa": "ویدیوهای بامزه آمریکا",
+      "country": "US",
+      "cats": "comedy",
+      "lang": "eng",
+      "url": "https://d1o5yzickeowpa.cloudfront.net/playlist.m3u8"
+    },
+    {
+      "id": "WAPA+.us",
+      "name": "WAPA+",
+      "fa": "واپا پلاس",
+      "country": "US",
+      "cats": "general",
+      "lang": "spa",
+      "url": "https://d15svg0m77868y.cloudfront.net/v1/hemisphere_wapaplus_1/samsungheadend_us/latest/main/hls/playlist.m3u8"
+    },
+    {
+      "id": "LatinoClassicTV.us",
+      "name": "Latino Classic TV",
+      "fa": "کلاسیک لاتین",
+      "country": "US",
+      "cats": "movies",
+      "lang": "spa",
+      "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/4d419a88-a62c-496f-b8a1-984e746f8259/manifest.m3u8"
+    },
+    {
+      "id": "LuxuryDreamsTV.us",
+      "name": "Luxury Dreams TV",
+      "fa": "رویاهای لوکس",
+      "country": "US",
+      "cats": "lifestyle",
+      "lang": "eng",
+      "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/2f8307f7-cae4-4b19-afc0-32f4ba4ab4d0/manifest.m3u8"
+    },
+    {
+      "id": "MiMiedoCanal.us",
+      "name": "Mi Miedo Canal",
+      "fa": "ترس من",
+      "country": "US",
+      "cats": "movies",
+      "lang": "spa",
+      "url": "https://streams2.sofast.tv/sofast3/v1/019835b204cf1ea50649363a59b188/019835c7f7dd1ea506ec3d330f48ad/playlist.m3u8"
+    },
+    {
+      "id": "MiRazaCanal.us",
+      "name": "Mi Raza Canal",
+      "fa": "می رازا",
+      "country": "US",
+      "cats": "general",
+      "lang": "spa",
+      "url": "https://streams2.sofast.tv/umaxx/v1/01971c1e82751ebd47042b72b0c032/01971c2023791ea506492f5bf73b63/playlist.m3u8"
+    },
+    {
+      "id": "MiRazaCanalPlus.us",
+      "name": "Mi Raza Canal Plus",
+      "fa": "می رازا پلاس",
+      "country": "US",
+      "cats": "general",
+      "lang": "spa",
+      "url": "https://streams2.sofast.tv/sofast3/v1/019835b55bef1ebd4704326f84ec86/019835ca63dd1ebd416a5a78cf461/playlist.m3u8"
+    },
+    {
+      "id": "MundoSeries.us",
+      "name": "Mundo Series",
+      "fa": "دنیای سریال",
+      "country": "US",
+      "cats": "series",
+      "lang": "spa",
+      "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/e3189902-0967-48a7-9d32-9401e34471c6/manifest.m3u8"
+    },
+    {
+      "id": "MyMoney.us",
+      "name": "My Money",
+      "fa": "پول من",
+      "country": "US",
+      "cats": "business",
+      "lang": "eng",
+      "url": "https://d3bqd6nz14unwy.cloudfront.net/scheduler/scheduleMaster/468.m3u8"
+    },
+    {
+      "id": "AquiyAhora.us",
+      "name": "Aqui y Ahora",
+      "fa": "اینجا و اکنون",
+      "country": "US",
+      "cats": "news",
+      "lang": "spa",
+      "url": "https://linear-306.frequency.stream/mt/vizio/306/hls/master/playlist.m3u8"
+    },
+    {
+      "id": "Baggage.us",
+      "name": "Baggage",
+      "fa": "بگیج",
+      "country": "US",
+      "cats": "entertainment",
+      "lang": "eng",
+      "url": "https://d2juxqbzlqzsb4.cloudfront.net/playlist.m3u8"
+    },
+    {
+      "id": "EscapePerfecto.us",
+      "name": "Escape Perfecto",
+      "fa": "فرار عالی",
+      "country": "US",
+      "cats": "entertainment",
+      "lang": "spa",
+      "url": "https://d1k068ma0trhah.cloudfront.net/playlist.m3u8"
+    },
+    {
+      "id": "Galanes.us",
+      "name": "Galanes",
+      "fa": "گالانس",
+      "country": "US",
+      "cats": "series",
+      "lang": "spa",
+      "url": "https://linear-325.frequency.stream/mt/vizio/325/hls/master/playlist.m3u8"
+    },
+    {
+      "id": "GrandesParejas.us",
+      "name": "Grandes Parejas",
+      "fa": "زوج‌های معروف",
+      "country": "US",
+      "cats": "series",
+      "lang": "spa",
+      "url": "https://linear-318.frequency.stream/mt/vizio/318/hls/master/playlist.m3u8"
+    },
+    {
+      "id": "LaFeaMsBella.us",
+      "name": "La Fea Más Bella",
+      "fa": "زشت‌ترین زیبا",
+      "country": "US",
+      "cats": "series",
+      "lang": "spa",
+      "url": "https://linear-575.frequency.stream/mt/vizio/575/hls/master/playlist.m3u8"
+    },
+    {
+      "id": "Las3Maras.us",
+      "name": "Las 3 Marías",
+      "fa": "سه ماریا",
+      "country": "US",
+      "cats": "series",
+      "lang": "spa",
+      "url": "https://linear-328.frequency.stream/mt/vizio/328/hls/master/playlist.m3u8"
+    },
+    {
+      "id": "PamGriersSoulFlix.us",
+      "name": "Pam Grier's Soul Flix",
+      "fa": "فیلم‌های پم گریر",
+      "country": "US",
+      "cats": "movies",
+      "lang": "eng",
+      "url": "https://6a6e5678.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fU291bEZsaXhfSExT/playlist.m3u8"
+    },
+    {
+      "id": "Rebelde.us",
+      "name": "Rebelde",
+      "fa": "ربلده",
+      "country": "US",
+      "cats": "series",
+      "lang": "spa",
+      "url": "https://linear-335.frequency.stream/mt/vizio/335/hls/master/playlist.m3u8"
+    },
+    {
+      "id": "SharkTankLatino.us",
+      "name": "Shark Tank Latino",
+      "fa": "شارک تنک لاتین",
+      "country": "US",
+      "cats": "business",
+      "lang": "spa",
+      "url": "https://d1dclv062w81ra.cloudfront.net/playlist.m3u8"
+    },
+    {
+      "id": "SonyOneDramon.us",
+      "name": "Sony One Dramon",
+      "fa": "سونی وان درامون",
+      "country": "US",
+      "cats": "series",
+      "lang": "spa",
+      "url": "https://d1zt9t8ot2vk4.cloudfront.net/playlist.m3u8"
+    },
+    {
+      "id": "TodoNovelasMsPasiones.us",
+      "name": "Todo Novelas Más Pasiones",
+      "fa": "دنیای تله نوولا",
+      "country": "US",
+      "cats": "series",
+      "lang": "spa",
+      "url": "https://448a93b8.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fVG9kb05vdmVsYXNfSExT/playlist.m3u8"
+    },
+    {
+      "id": "UnaFamiliaDeDiez.us",
+      "name": "Una Familia De Diez",
+      "fa": "خانواده ده نفره",
+      "country": "US",
+      "cats": "comedy",
+      "lang": "spa",
+      "url": "https://linear-450.frequency.stream/mt/vizio/450/hls/master/playlist.m3u8"
+    },
+    {
+      "id": "BravoVault.us",
+      "name": "Bravo Vault",
+      "fa": "آرشیو براوو",
+      "country": "US",
+      "cats": "entertainment",
+      "lang": "eng",
+      "url": "https://xumo-xumoent-vc-114-x0p7i.fast.nbcuni.com/live/master.m3u8"
+    },
+    {
+      "id": "MillionDollarListingVault.us",
+      "name": "Million Dollar Listing Vault",
+      "fa": "خانه‌های میلیون دلاری",
+      "country": "US",
+      "cats": "lifestyle",
+      "lang": "eng",
+      "url": "https://xumo-xumoent-ch838-coy7x.fast.nbcuni.com/live/master.m3u8"
+    },
+    {
+      "id": "RealHousewivesVault.us",
+      "name": "Real Housewives Vault",
+      "fa": "آرشیو خانه‌داران",
+      "country": "US",
+      "cats": "entertainment",
+      "lang": "eng",
+      "url": "https://xumo-xumoent-vc-123-8gq0q.fast.nbcuni.com/live/master.m3u8"
+    },
+    {
+      "id": "TelemundoAccion.us",
+      "name": "Telemundo Accion",
+      "fa": "تلموندو اکشن",
+      "country": "US",
+      "cats": "movies",
+      "lang": "spa",
+      "url": "https://xumo-drct-ch835-ekq0p.fast.nbcuni.com/live/master.m3u8"
+    },
+    {
+      "id": "TelemundoNoticiasAhora.us",
+      "name": "Telemundo Noticias Ahora",
+      "fa": "تلموندو اخبار",
+      "country": "US",
+      "cats": "news",
+      "lang": "spa",
+      "url": "https://xumo-xumoent-ch827-uj0ch.fast.nbcuni.com/live/master.m3u8"
+    },
+    {
+      "id": "TelemundoRomance.us",
+      "name": "Telemundo Romance",
+      "fa": "تلموندو عاشقانه",
+      "country": "US",
+      "cats": "series",
+      "lang": "spa",
+      "url": "https://xumo-drct-ch836-57aiq.fast.nbcuni.com/live/master.m3u8"
+    },
+    {
+      "id": "TopChefVault.us",
+      "name": "Top Chef Vault",
+      "fa": "آرشیو سرآشپز برتر",
+      "country": "US",
+      "cats": "cooking",
+      "lang": "eng",
+      "url": "https://xumo-xumoent-vc-116-hrcw0.fast.nbcuni.com/live/master.m3u8"
+    }
+  ],
+  "world": [
+    {
+      "id": "NHBollyFlix.in",
+      "name": "NH BollyFlix",
+      "fa": "بالی فلیکس",
+      "country": "IN",
+      "cats": "movies",
+      "lang": "hin",
+      "url": "https://cc-r5hupcym5oehh.akamaized.net/v1/manifest/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-r5hupcym5oehh/d47d1910-8862-4b83-a8a6-00ac11307859/0.m3u8"
+    },
+    {
+      "id": "KDramabyCJENM.us",
+      "name": "K Drama by CJ ENM",
+      "fa": "سریال کره‌ای سی جی",
+      "country": "US",
+      "cats": "series",
+      "lang": "kor",
+      "url": "https://d2fdocl6hmu0hh.cloudfront.net/dfa54c7d_1154_425d_a2b8_6ea994157976/hls/playlist.m3u8"
+    },
+    {
+      "id": "KFoodbyCJENM.us",
+      "name": "K Food by CJ ENM",
+      "fa": "غذای کره‌ای سی جی",
+      "country": "US",
+      "cats": "cooking",
+      "lang": "kor",
+      "url": "https://dmxcualdgbo80.cloudfront.net/b2c874a8_68b3_49cb_9435_0264a4d32e4a/hls/playlist.m3u8"
+    },
+    {
+      "id": "KStoriesbyCJENM.us",
+      "name": "K Stories by CJ ENM",
+      "fa": "داستان‌های کره‌ای سی جی",
+      "country": "US",
+      "cats": "entertainment",
+      "lang": "kor",
+      "url": "https://d50a1g0nh14ou.cloudfront.net/e91c6419_2e45_4f6c_a646_b912658d73b8/hls/playlist.m3u8"
+    },
+    {
+      "id": "Bollywood4U.in",
+      "name": "Bollywood 4U",
+      "fa": "بالیوود فور یو",
+      "country": "IN",
+      "cats": "movies",
+      "lang": "hin",
+      "url": "https://streams2.sofast.tv/umaxx/v1/0196d96223231ea506ec2e7986613e/0196d96312d71ebd416a37ff7b3317/playlist.m3u8"
+    },
+    {
+      "id": "ComedyTadka.in",
+      "name": "Comedy Tadka",
+      "fa": "کمدی تادکا",
+      "country": "IN",
+      "cats": "comedy",
+      "lang": "hin",
+      "url": "https://streams2.sofast.tv/WiseM3U8_27/sofast/cleanhls/master.m3u8"
+    },
+    {
+      "id": "NaijaGoldReels.ng",
+      "name": "Naija Gold Reels",
+      "fa": "سینمای نیجریه",
+      "country": "NG",
+      "cats": "movies",
+      "lang": "eng",
+      "url": "https://streams2.sofast.tv/WiseM3U8_11/sofast/cleanhls/master.m3u8"
+    },
+    {
+      "id": "KDrama+.us",
+      "name": "K Drama+",
+      "fa": "کی دراما پلاس",
+      "country": "US",
+      "cats": "series",
+      "lang": "kor",
+      "url": "https://ee356a86.wurl.com/master/319dc4325e352117ff2ba16d22f2fb8968990c39/Vml6aW9fS2RyYW1hVVNfSExT/manifest.m3u8"
+    }
+  ],
+  "caucasus": [
+    {
+      "id": "BalacanTV.az",
+      "name": "Balacan TV",
+      "fa": "بالا جان",
+      "country": "AZ",
+      "cats": "kids",
+      "lang": "aze",
+      "url": "https://v2.catcast.tv/content/50634/seg-25745099-v1-a1/index.m3u8"
+    },
+    {
+      "id": "ShirvanTV.az",
+      "name": "Shirvan TV",
+      "fa": "شیروان",
+      "country": "AZ",
+      "cats": "general",
+      "lang": "aze",
+      "url": "https://a8.radyotelekom.com.tr/p/3326/hybrid/play.m3u8"
+    }
+  ]
+}

@@ -156,6 +156,9 @@ internal class SettingsPanel(
     }
     private val coverage = ui.label(liveText("در حال شمارش شبکه‌های فارسی…", "Counting Persian channels…"),14,color=MUTED)
     fun showCoverage(text: String) { coverage.text = text.faDigits() }
+    private val packs = ui.action(liveText("بسته‌های شبکه", "Channel packs"),15) {
+        ChannelPacks.choose(ui.activity) { refresh(false) }
+    }
     private val update = ui.action(liveText("تازه‌سازی لینک‌ها", "Refresh links"),16) { refresh(false) }
     private val reset = ui.action(liveText("بازگشت به نسخهٔ اولیه", "Restore original list"),15) { refresh(true) }
     private val remember = ui.action("",16) {
@@ -246,6 +249,8 @@ internal class SettingsPanel(
             label()
             auto.setOnClickListener { library.auto = !library.auto; label() }
             put(auto,ui.d(196),FILL)
+            if (!ui.activity.getString(R.string.mirror_url).startsWith("https://"))
+                put(packs,ui.d(170),FILL,gap=ui.d(10))
             put(ui.label((if (LiveLanguage.english) "${DeviceProfile.of(ui.activity).label} profile  ·  Refresh guide and lists during use" else "حالت ${DeviceProfile.of(ui.activity).label}  ·  دریافت جدول و فهرست حین استفاده"),14,color=MUTED),0,FILL,1f,ui.d(16))
         },FILL,ui.d(38),gap=ui.d(6))
     }
@@ -264,7 +269,9 @@ internal class SettingsPanel(
     }
     fun showState(loading:Boolean, last:Long, note:String = "") {
         update.text = if (loading) liveText("لغو تازه‌سازی", "Cancel refresh") else liveText("تازه‌سازی لینک‌ها", "Refresh links")
-        reset.isEnabled = !loading && last > 0
+        packs.isEnabled = !loading
+        packs.alpha = if (loading) .4f else 1f
+        reset.isEnabled = !loading && (last > 0 || SatelliteList(ui.activity).selected().isNotEmpty())
         reset.isFocusable = reset.isEnabled
         reset.alpha = if (reset.isEnabled) 1f else .4f
         status.text = when {

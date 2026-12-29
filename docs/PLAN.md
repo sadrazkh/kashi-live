@@ -1,5 +1,9 @@
 # Kashi Live delivery plan
 
+## Version 0.23.0 delivery and acceptance
+
+Deliver optional packs independently of the APK. Validate selective fetch, checksum failure, removal and retained bundled rows. Keep 0.22 clients on the original feed. Test the release against Media3 1.4.1. The Persian, sports, overall channel and guide goals remain open. Continue reviewing the broadcaster reports and alternative origins before publication.
+
 ## Version 0.22.0 delivery and acceptance
 
 Keep direct channel playback ahead of schedule coverage. Validate distinct station IDs against the 0.21.0 catalog and sample two moving playlists. Recheck the 13 existing GEM routes and report the directory availability rate separately. Check conditional delivery, invalid updates, rollback, Farsi and English filtering, and a signed preview below 2,000,000 bytes.

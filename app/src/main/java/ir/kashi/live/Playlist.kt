@@ -157,11 +157,23 @@ internal class Playlist(context: Context) {
             key=key.dropLast(suffix.length)
         }
         // These forms can only suggest a match. Name-based routing still requires approval.
-        return when(key) {
-            "جمفیتنس","جمورزشوسلامت","jemfit","gemfitness","gemفیت","جمfit" -> "gemfit"
-            "جمآشپزی","جماشپزی","جمغذا","jemfood","gemفود","جمfood","جمفود1","gemfood1" -> "gemfood"
-            "جمفوددو","جماشپزی2","gemfoodtwo","jemfood2","gemفود2","جمfood2" -> "gemfood2"
+        val gem = when {
+            key.startsWith("jem") -> "gem" + key.drop(3)
+            key.startsWith("جم") -> "gem" + key.drop(2)
             else -> key
+        }
+        return when(gem) {
+            "gemفیتنس","gemورزشوسلامت","gemfit","gemfitness","gemفیت","gemfittv","gemfitnes" -> "gemfit"
+            "gemاشپزی","gemغذا","gemfood","gemفود","gemفود1","gemfood1","gemfoodone","gemفودیک" -> "gemfood"
+            "gemفوددو","gemاشپزی2","gemfoodtwo","gemfood2","gemفود2" -> "gemfood2"
+            "gemفیلم" -> "gemfilm"
+            "gemکیدز","gemکودک" -> "gemkids"
+            "gemجونیور" -> "gemjunior"
+            "gemکمدی" -> "gemcomedy"
+            "gemپیکسل" -> "gempixel"
+            "gemکلاسیک" -> "gemclassic"
+            "gemنیچر","gemطبیعت" -> "gemnature"
+            else -> gem
         }
     }
 

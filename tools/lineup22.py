@@ -18,7 +18,7 @@ def valid_label(label):
         unicodedata.category(c)[0] in "LMN" or c in " .+&()!,’'\u200c-" for c in label)
 
 
-def encode(extra):
+def encode(extra, packs=False):
     seed = json.loads((TOOLS / "reviewed9.json").read_bytes())
     if not isinstance(extra, list) or len(extra) + len(seed) > 200:
         raise ValueError("Invalid channel count")
@@ -26,6 +26,7 @@ def encode(extra):
         ids = {i for i, in db.execute("SELECT id FROM channel")}
         urls = {u for u, in db.execute("SELECT url FROM stream")}
         titles = {normalize(n) for n, in db.execute("SELECT name FROM channel")}
+    approved = (DATABASE.parent / "pack-hosts.txt").read_text().splitlines() if packs else []
     for row in extra:
         if set(row) != {"id", "name", "fa", "country", "cats", "lang", "url"}:
             raise ValueError("Unexpected channel fields")
@@ -34,8 +35,8 @@ def encode(extra):
                 or not re.fullmatch(r"[A-Za-z0-9+_-]{1,64}[.][a-z]{2}", i)
                 or row["country"] != i[-2:].upper() or not all(valid_label(row[k]) for k in ("name","fa"))
                 or not re.fullmatch("[a-z]{2,24}(,[a-z]{2,24}){0,3}", row["cats"])
-                or row["lang"] not in "fas eng ara tur aze fra deu ita spa prd por hin urd".split()
-                or not accepted(row) or len(url) > 512 or not PROVIDER.fullmatch(urlsplit(url).netloc)
+                or row["lang"] not in "fas eng ara tur aze fra deu ita spa prd por hin urd tgk ind fin kor kur".split()
+                or not accepted(row) or len(url) > 512 or (not PROVIDER.fullmatch(urlsplit(url).netloc) and urlsplit(url).netloc not in approved)
                 or not re.fullmatch(r"/[A-Za-z0-9_./+-]+\.m3u8", urlsplit(url).path)
                 or ".." in url or "//" in url[8:]):
             raise ValueError("Invalid or duplicate release channel " + i)
@@ -50,3 +51,16 @@ def encode(extra):
 
 if __name__ == "__main__":
     Path(sys.argv[1]).write_bytes(encode(json.loads((TOOLS/"daily22.json").read_bytes())))
+
+    import hashlib
+    folder = Path(sys.argv[1]).parent
+    packs = json.loads((TOOLS / "packs23.json").read_bytes())
+    encode(json.loads((TOOLS / "daily22.json").read_bytes()) + sum(packs.values(), []), packs=True)
+    edition = dict(version=1, base=json.loads(Path(sys.argv[1]).read_bytes()), packs={})
+    for key, rows in packs.items():
+        if key not in ("europe", "america", "world", "caucasus") or not rows:
+            raise ValueError("Invalid pack")
+        payload = json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode()
+        (folder / (key+".json")).write_bytes(payload)
+        edition["packs"][key] = hashlib.sha256(payload).hexdigest()
+    (folder / "edition.json").write_bytes(json.dumps(edition, ensure_ascii=False).encode())

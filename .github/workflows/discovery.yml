@@ -1,11 +1,11 @@
 name: Review new Persian and sports sources
 on:
   schedule:
-    - cron: '39 3 * * *'
+    - cron: '39 3,15 * * *'
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tools/discover22.py', '.github/workflows/discovery.yml']
+    paths: ['tools/discover22.py', 'tools/broadcasters23.py', '.github/workflows/discovery.yml']
 permissions:
   contents: read
 jobs:
@@ -23,4 +23,17 @@ jobs:
         with:
           name: channels-for-review
           path: candidates.json
+          retention-days: 7
+  broadcasters:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -B tools/broadcasters23.py --output broadcasters.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: broadcaster-review
+          path: broadcasters.json
           retention-days: 7

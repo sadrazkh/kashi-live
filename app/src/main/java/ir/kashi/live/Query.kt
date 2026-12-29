@@ -65,7 +65,7 @@ internal class QueryParser(codes: List<String>) {
         }
 
         val languages = aliases(
-            "prd" to "دری|dari", "fas" to "فارسی|پارسی|persian|farsi|parsi|ایرانی", "eng" to "انگلیسی|english", "ara" to "عربی|arabic",
+            "tgk" to "تاجیکی|tajik|тоҷикӣ", "prd" to "دری|dari", "fas" to "فارسی|پارسی|persian|farsi|parsi|ایرانی", "eng" to "انگلیسی|english", "ara" to "عربی|arabic",
             "tur" to "ترکی|turkish|ترکیاستانبولی|türkçe|turkce|torki", "fra" to "فرانسوی|french", "deu" to "آلمانی|german",
             "rus" to "روسی|russian", "spa" to "اسپانیایی|spanish", "ita" to "ایتالیایی|italian",
             "kur" to "کردی|kurdish", "urd" to "اردو|urdu", "hin" to "هندی|hindi",

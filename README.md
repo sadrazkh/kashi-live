@@ -12,6 +12,12 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.23.0 preview
+
+- Open **Settings → Channel packs**. Choose Europe (25), North America (39), Azerbaijan (2) or More countries (8), then select **Save and download**. Clearing a selection and saving removes only the optional additions on the next successful sync. Close settings to see the updated list. Automatic updates run during use on an unmetered connection when enabled. [Pack inventory](docs/PACKS23.md)
+- The APK includes 6,743 stations. The existing daily supplement adds six. The maximum with all four packs at release is 6,823. Of 11 new bundled entries, one is a [multilingual station carrying Dari](docs/FARSI23.md) and ten are [sports, automotive, children’s, travel and documentary services](docs/SPORTS23.md). The strict Persian count remains 232. The sports category has 275 entries.
+- Open channel categories for Iranian and European football, Turkish and Arabic sports, billiards and Olympic sports. Search for **دری**, **تاجیکی**, **فرمول یک** or **موتورسواری**. Additional GEM name variants can be suggested for approval when matching a personal playlist. [GEM monitoring](docs/GEM23.md) found no verified second provider.
+
 ## Version 0.22.0 preview
 
 - The APK includes 6,732 stations, with 232 tagged Persian and 274 tagged sports. See the [Persian](docs/FARSI22.md), [sports](docs/SPORTS22.md) and [international](docs/FREE22.md) reviews. These count 101 new station IDs and two additional Persian paths. The separate [GEM review](docs/GEM22.md) found no independent new backup.

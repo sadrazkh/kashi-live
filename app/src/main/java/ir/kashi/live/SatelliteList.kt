@@ -3,6 +3,7 @@ package ir.kashi.live
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.net.URL
@@ -13,7 +14,15 @@ import javax.net.ssl.HttpsURLConnection
 internal class SatelliteList(private val app: Context) {
     private val state = app.getSharedPreferences("satellite-list-v1", 0)
 
+    fun selected(): Set<String> = state.getStringSet("packs",emptySet()).orEmpty().toSet()
+
+    fun select(keys: Set<String>) {
+        require(keys.all { it in ChannelPacks.keys })
+        state.edit().putStringSet("packs",keys.toSet()).remove("etag").remove("next").apply()
+    }
+
     fun reset() {
+        select(emptySet())
         Catalog.resetCatalog(app)
         state.edit().remove("etag").remove("checked").putLong("next", System.currentTimeMillis() + 24 * HOUR_MS).apply()
     }
@@ -25,7 +34,8 @@ internal class SatelliteList(private val app: Context) {
         val current = Catalog.installedGeneration(app)
         val tag = if (!force && current != null && current == state.getString("checked", null))
             state.getString("etag", null) else null
-        val conn = URL(FEED).openConnection() as HttpsURLConnection
+        val choices = selected()
+        val conn = URL(ROOT+"edition.json").openConnection() as HttpsURLConnection
         try {
             conn.connectTimeout = 5000
             conn.readTimeout = 6000
@@ -37,7 +47,19 @@ internal class SatelliteList(private val app: Context) {
                 return false
             }
             check(conn.responseCode == 200 && conn.contentLengthLong <= LIMIT)
-            val changed = conn.inputStream.use { install(it, stop) }
+            val changed = conn.inputStream.use { input ->
+                installEdition(input,choices,stop) { key ->
+                    val pack = URL(ROOT + key + ".json").openConnection() as HttpsURLConnection
+                    try {
+                        pack.instanceFollowRedirects = false
+                        pack.connectTimeout = 4000
+                        pack.readTimeout = 5000
+                        pack.useCaches = false
+                        check(pack.responseCode == 200 && pack.contentLengthLong <= LIMIT)
+                        pack.inputStream.use { bounded(it,stop) }
+                    } finally { pack.disconnect() }
+                }
+            }
             if (!stop()) {
                 val etag = conn.getHeaderField("ETag")?.takeIf { v -> v.length in 1..128 && v.all { it.code in 32..126 } }
                 state.edit().putLong("next", now + 24 * HOUR_MS).putString("etag", etag)
@@ -47,7 +69,7 @@ internal class SatelliteList(private val app: Context) {
         } finally { conn.disconnect() }
     }
 
-    internal fun install(input: InputStream, stop: () -> Boolean): Boolean {
+    private fun bounded(input: InputStream, stop: () -> Boolean): ByteArray {
         val out = ByteArrayOutputStream()
         val chunk = ByteArray(4096)
         while (true) {
@@ -57,11 +79,42 @@ internal class SatelliteList(private val app: Context) {
             require(n > 0 && out.size() + n <= LIMIT)
             out.write(chunk, 0, n)
         }
-        val bytes = out.toByteArray()
-        val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        return out.toByteArray()
+    }
+
+    private fun digest(bytes: ByteArray) =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    internal fun install(input: InputStream, stop: () -> Boolean): Boolean {
+        val bytes = bounded(input,stop)
+        return applyRows(JSONArray(bytes.decodeToString(throwOnInvalidSequence=true)),digest(bytes),stop)
+    }
+
+    internal fun installEdition(input: InputStream, choices: Set<String>, stop: () -> Boolean,
+                                fetch: (String) -> ByteArray): Boolean {
+        val root = JSONObject(bounded(input,stop).decodeToString(throwOnInvalidSequence=true))
+        require(root.getInt("version")==1 && choices.all { it in ChannelPacks.keys })
+        val base = root.getJSONArray("base")
+        val packs = root.getJSONObject("packs")
+        require(base.length() in 1..200)
+        var total = 0
+        for (key in choices.sorted()) {
+            check(!stop())
+            val expected = packs.getString(key)
+            val data = fetch(key)
+            total += data.size
+            require(data.size in 2..LIMIT && total <= 4*LIMIT && digest(data)==expected)
+            val extra = JSONArray(data.decodeToString(throwOnInvalidSequence=true))
+            require(extra.length() in 1..200 && base.length()+extra.length()<=800)
+            for (j in 0 until extra.length()) base.put(extra.getJSONObject(j))
+        }
+        check(!stop())
+        return applyRows(base,digest(base.toString().toByteArray()),stop)
+    }
+
+    private fun applyRows(rows: JSONArray, digest: String, stop: () -> Boolean): Boolean {
         return Catalog.supplement(app, digest, stop) { db ->
-            val rows = JSONArray(bytes.decodeToString(throwOnInvalidSequence = true))
-            require(rows.length() in 1..200)
+            require(rows.length() in 1..800)
             val ids = hashSetOf<String>()
             val urls = hashSetOf<String>()
             for (index in 0 until rows.length()) {
@@ -84,10 +137,14 @@ internal class SatelliteList(private val app: Context) {
         }
     }
 
+    private val packHosts by lazy {
+        app.assets.open("pack-hosts.txt").bufferedReader().use { it.readLines().toSet() }
+    }
+
     private fun pathAllowed(url: String): Boolean {
         if (url.length > 512 || !DIRECT.matches(url) || ".." in url || "//" in url.drop(8)) return false
         val host = url.substringAfter("https://").substringBefore('/')
-        return PATH.matches(url) || PROVIDER.matches(host)
+        return PATH.matches(url) || PROVIDER.matches(host) || host in packHosts
     }
 
     private fun append(db: SQLiteDatabase, id: String, name: String, fa: String,
@@ -123,11 +180,11 @@ internal class SatelliteList(private val app: Context) {
     }
 
     private companion object {
-        const val FEED = "https://raw.githubusercontent.com/sadrazkh/kashi-live/lineup-v1/channels.json"
+        const val ROOT = "https://raw.githubusercontent.com/sadrazkh/kashi-live/lineup-v1/"
         const val LIMIT = 65536
         val ID = Regex("[A-Za-z0-9+_-]{1,64}[.][a-z]{2}")
         val LABEL = Regex("""[\p{L}\p{M}\p{N} .+&()!,’'\u200c-]{1,80}""")
-        val LANGUAGE = Regex("fas|eng|ara|tur|aze|fra|deu|ita|spa|prd|por|hin|urd")
+        val LANGUAGE = Regex("fas|eng|ara|tur|aze|fra|deu|ita|spa|prd|por|hin|urd|tgk|ind|fin|kor|kur")
         val DIRECT = Regex("""https://[a-z0-9.-]+/[A-Za-z0-9_./+-]+\.m3u8""")
         val PROVIDER = Regex("""(?:live-[a-z0-9]{1,32}\.telewebion\.ir|[a-z0-9-]{1,63}\.(?:[a-z0-9-]{1,63}\.){0,3}(?:amagi\.tv|wurl\.com|wurl\.tv)|streams2\.sofast\.tv|[a-z0-9-]{1,40}\.(?:wns|persiana)\.live)""")
         val CATEGORY = Regex("[a-z]{2,24}(,[a-z]{2,24}){0,3}")

@@ -11,6 +11,20 @@ from persian_feed import build
 
 
 class Watch(unittest.TestCase):
+    def test_gem_pair_list(self):
+        urls = list(gemwatch14.DIRECTORIES.values())
+        self.assertEqual(len(set(urls)), len(urls))
+        body = """GEM Fit,https://a.example.org/fit.m3u8
+GEM Food,https://b.example.org/food.m3u8?session=secret
+GEM Food,https://a.example.org/food.m3u8
+GEM Fit,https://ib.abntv.live/hls/gemfit.m3u8"""
+        with patch.object(gemwatch14, "read", return_value=body):
+            rows = gemwatch14.inventory()
+            error, found = gemwatch14.inspect_directory(gemwatch14.TWO_COLUMN, rows)
+            self.assertIsNone(error)
+            self.assertEqual(found, [("GEMFit.tr","a.example.org",2), ("GEMFood.tr","a.example.org",6)])
+            self.assertEqual(gemwatch14.inspect_directory("https://example.org/all", rows)[1], [])
+
     def test_unavailable_directories_are_separate_from_zero_matches(self):
         lists = {s: f"https://example.org/{s}.m3u" for s in ("empty", "html", "fail", "ok")}
         responses = dict(zip(lists.values(), ["#EXTM3U", "<html>Rate limit</html>", TimeoutError(),

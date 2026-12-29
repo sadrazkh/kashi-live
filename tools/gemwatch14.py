@@ -1,5 +1,6 @@
 """Watch public list metadata for a possible second origin. Never open candidate URLs."""
 from concurrent.futures import ThreadPoolExecutor
+from itertools import islice
 import re
 from urllib.parse import urlsplit
 
@@ -41,7 +42,32 @@ DIRECTORIES = {
     "Open TV Atlas Turkish": "https://iman-py.github.io/open-tv-atlas/playlists/tur/all.m3u",
     "Free-TV Turkey": "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_turkey.m3u8",
     "Türkiye and Azerbaijan": "https://raw.githubusercontent.com/Yusiff0/IPTV-Azerbaycan-ve-Turkiye-kanallari/HEAD/az_tr.m3u",
+    "Bloodhound Turkish stations": "https://gist.githubusercontent.com/Bloodhoundl/f06faf7ebfb6b23c88219005b06be97f/raw",
+    "Thebitbrine": "https://gist.githubusercontent.com/thebitbrine/1ffd6a2444c4d897521b16f5f876717a/raw",
+    "Samfellow": "https://gist.githubusercontent.com/samfellow/607b8a4393069cfacee05c9c4d3ad25f/raw",
+    "AliSyH Farsi HD": "https://gist.githubusercontent.com/AliSyH/4d4d93f389cd2d55318555d842e44580/raw",
+    "AliSyH Farsi selection": "https://gist.githubusercontent.com/AliSyH/ecda2af236326188a47975573622eed9/raw",
+    "IPTV Iran Titan": "https://raw.githubusercontent.com/wireguardvpn20/IPTV-Iran-/HEAD/titaniptv.m3u8",
+    "Afshinkobi playlist 4": "https://raw.githubusercontent.com/afshinkobi/iptv/main/playlist%204.m3u",
+    "GEM Online two-column list": "https://raw.githubusercontent.com/iptv-restream/mxtv/main/countries/GEM%20ONLINE.txt",
+    "IPTV-org cooking": "https://iptv-org.github.io/iptv/categories/cooking.m3u",
+    "IPTV-org lifestyle": "https://iptv-org.github.io/iptv/categories/lifestyle.m3u",
+    "IPTV-org series": "https://iptv-org.github.io/iptv/categories/series.m3u",
+    "IPTV-org kids": "https://iptv-org.github.io/iptv/categories/kids.m3u",
+    "IPTV-org movies": "https://iptv-org.github.io/iptv/categories/movies.m3u",
+    "IPTV-org family": "https://iptv-org.github.io/iptv/categories/family.m3u",
+    "IPTV-org classic": "https://iptv-org.github.io/iptv/categories/classic.m3u",
+    "IPTV-org documentary": "https://iptv-org.github.io/iptv/categories/documentary.m3u",
+    "IPTV-org comedy": "https://iptv-org.github.io/iptv/categories/comedy.m3u",
+    "IPTV-org travel": "https://iptv-org.github.io/iptv/categories/travel.m3u",
+    "IPTV-org entertainment": "https://iptv-org.github.io/iptv/categories/entertainment.m3u",
+    "IPTV-org animation": "https://iptv-org.github.io/iptv/categories/animation.m3u",
+    "IPTV-org sports": "https://iptv-org.github.io/iptv/categories/sports.m3u",
+    "IPTV-org Middle East": "https://iptv-org.github.io/iptv/regions/mideast.m3u",
 }
+
+
+TWO_COLUMN = DIRECTORIES["GEM Online two-column list"]
 
 
 def key(title):
@@ -120,11 +146,14 @@ def inspect_directory(url, reviewed):
     # domestic10.read refuses redirects and caps both transfer and decompression at 768 KiB.
     try:
         body = read(url)
+        if url == TWO_COLUMN:
+            body = "\n".join("#EXTINF:-1," + title + "\n" + path
+                            for title, path in re.findall(r"^(GEM [^,\r\n]{1,80}),(https://[^\s,]+)\r?$", body, re.M))
         if not re.search(r"^[ \t]*#EXTINF:", body, re.I | re.M):
             return "no EXTINF records", []
         if re.search(r"^[ \t]*#EXT-X-(?:TARGETDURATION|STREAM-INF|KEY|SESSION-KEY):", body, re.I | re.M):
             return "HLS manifest", []
-        return None, list(matches(body, reviewed))
+        return None, list(islice(matches(body, reviewed), 64))
     except Exception as error:
         return type(error).__name__, []
 
@@ -138,7 +167,7 @@ def audit():
     print("Review only. Candidate hosts have not been contacted or added to playback.")
     print()
     # Keep the scheduled report deterministic even when some directories are slow.
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=6) as pool:
         checks = [(label, url, pool.submit(inspect_directory, url, reviewed))
                   for label, url in DIRECTORIES.items()]
     for label, url, check in checks:
@@ -152,7 +181,9 @@ def audit():
         for station, host, line in entries[:32]:
             print(f"  - {station} on {host} at line {line}")
     print()
-    print(f"Directories with EXTINF records: {available}/{len(DIRECTORIES)}.")
+    print("Counts include up to 64 pairs per directory. The first 32 are shown.")
+    kind = "Directories read" if TWO_COLUMN in DIRECTORIES.values() else "Directories with EXTINF records"
+    print(f"{kind}: {available}/{len(DIRECTORIES)}.")
     print(f"Distinct station and host pairs across available lists: {len(observed)}.")
     print("A different hostname alone does not establish an independent upstream.")
 
