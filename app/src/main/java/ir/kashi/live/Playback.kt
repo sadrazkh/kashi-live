@@ -34,16 +34,6 @@ import kotlin.math.roundToInt
 
 data class Source(val url: String, val feed: String, val lang: String, val quality: String)
 
-internal enum class VideoLimit(private val faLabel: String, private val enLabel: String, val height: Int, val bitrate: Int) {
-    AUTO("خودکار", "Automatic", Int.MAX_VALUE, Int.MAX_VALUE),
-    SAVE("کم‌مصرف", "Data saver", 360, 700_000),
-    SD("۴۸۰", "480", 480, 1_600_000),
-    HD("۷۲۰", "720", 720, 3_500_000),
-    FULL("۱۰۸۰", "1080", 1080, 7_000_000);
-
-    val label get() = liveText(faLabel, enLabel)
-}
-
 internal class StreamOption(val label: String, val active: Boolean, val select: () -> Unit)
 
 /** The view can be exercised with a deterministic source instead of buffering a real feed. */
@@ -53,6 +43,8 @@ internal interface LiveEngine {
     val downloadRate:String get()=""
     val activeSource: Source?
     val resolution: String get() = ""
+    val videoInfo:String get()=""
+    val heights:List<Int> get()=emptyList()
     fun onVerified(receive: (Source,Long,Int,Boolean) -> Unit) {}
     fun onResolution(receive: (String) -> Unit) {}
     fun start(name: String, sources: List<Source>)
@@ -99,7 +91,8 @@ internal class Recovery(input: List<Source>) {
         .distinctBy { it.url }.take(5).toList()
     // These five-second HLS segments can take more than seven seconds to
     // start. Avoid cancelling a slow first segment only to fetch it again.
-    private val longStart = when (first?.url) {
+    private var sustainedOnce=false
+    private val longStart get() = when (current?.url) {
         "https://ib.abntv.live/hls/gemf2.m3u8", "https://ib.abntv.live/hls/gemkids.m3u8" -> true
         else -> false
     }
@@ -150,6 +143,8 @@ internal class Recovery(input: List<Source>) {
         if (options.isNotEmpty()) start = (start + offset) % options.size
         offset = 0
         repeated = false
+        sustainedOnce=true
+        extended=false
         ready()
         val replaced = stuttering
         stuttering = null
@@ -157,10 +152,11 @@ internal class Recovery(input: List<Source>) {
     }
 
     fun timeout(now: Long): Long {
-        val end = deadline ?: (now + if (longStart && options.size > 1) 19_000 else 12_000).also { deadline = it }
+        val end = deadline ?: (now + if (longStart && (options.size > 1 || sustainedOnce)) 19_000 else 12_000).also { deadline = it }
         val remaining = (end - now).coerceAtLeast(0)
         val left = options.size - offset
         return when {
+            longStart && sustainedOnce && left==1 && !repeated -> minOf(remaining,7_000)
             longStart && offset == 0 -> minOf(remaining, if (left == 1) 12_000 else 9_000)
             left > 3 -> minOf(remaining / left, 4_000)
             left == 3 -> minOf(remaining, 5_000, remaining / 2)
@@ -219,7 +215,8 @@ internal class Playback(
     context: Context,
     private val surface: SurfaceView,
     private val onStatus: (String) -> Unit,
-    private val onPlaying: (Boolean) -> Unit
+    private val onPlaying: (Boolean) -> Unit,
+    dataSource: androidx.media3.datasource.DataSource.Factory? = null
 ) : LiveEngine {
     private val handler = Handler(Looper.getMainLooper())
     private val health = SourceHealth(context)
@@ -233,7 +230,7 @@ internal class Playback(
     private var lastSample=0L
     override val downloadRate get()=if(SystemClock.elapsedRealtime()-lastSample in 0L..15_000L) lastTransfer else ""
     private val player = ExoPlayer.Builder(context,sync)
-        .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultHttpDataSource.Factory()
+        .setMediaSourceFactory(DefaultMediaSourceFactory(dataSource ?: DefaultHttpDataSource.Factory()
             .setConnectTimeoutMs(4_000).setReadTimeoutMs(6_000)))
         .setLoadControl(DefaultLoadControl.Builder()
             .setBufferDurationsMs(4_000, 14_000, 900, 1_800)
@@ -341,6 +338,9 @@ internal class Playback(
         report(pictureSize)
     }
 
+    private var variants=emptyMap<Int,androidx.media3.common.TrackSelectionOverride>()
+    override val heights get()=variants.keys.toList()
+    override val videoInfo get()=if (frame && !closed) videoDetails(player.videoFormat) else ""
     private var preference = VideoLimit.AUTO
     private var limited = false
     private var connectedAt = 0L
@@ -361,11 +361,14 @@ internal class Playback(
     }
 
     private fun applyLimit(value: VideoLimit) {
-        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-            .setMaxVideoSize(Int.MAX_VALUE, value.height)
-            .setMaxVideoBitrate(value.bitrate)
-            .setForceLowestBitrate(value == VideoLimit.SAVE)
-            .build()
+        val current=player.trackSelectionParameters
+        val next=current.buildUpon().clearOverridesOfType(C.TRACK_TYPE_VIDEO)
+            .setMaxVideoSize(Int.MAX_VALUE,if (value==VideoLimit.SAVE) Int.MAX_VALUE else value.height)
+            .setForceLowestBitrate(value==VideoLimit.SAVE)
+            .apply {
+                if (!limited && variants.size>1) variants[value.height]?.let { setOverrideForType(it) }
+            }.build()
+        if (next!=current) player.trackSelectionParameters=next
     }
 
     private val tracks=TrackMenu(app,player)
@@ -494,6 +497,9 @@ internal class Playback(
         stopWatchingNetwork()
         listener?.let { player.removeListener(it) }
         listener = null
+        variants=emptyMap()
+        limited=false
+        applyLimit(preference)
         player.stop()
         player.clearMediaItems()
         caption("")
@@ -545,7 +551,11 @@ internal class Playback(
         val id = attempt
         val events = object : Player.Listener {
             override fun onTracksChanged(tracks:Tracks) {
-                if (attempt==id && !closed) this@Playback.tracks.changed(tracks)
+                if (attempt!=id || closed) return
+                this@Playback.tracks.changed(tracks)
+                variants=videoTracks(tracks)
+                if (!limited && preference!=VideoLimit.AUTO && preference!=VideoLimit.SAVE) applyLimit(preference)
+                report(pictureSize)
             }
             override fun onCues(cueGroup: CueGroup) {
                 if (attempt == id) caption(cueGroup.cues.mapNotNull { it.text }.joinToString("\n"))
@@ -603,7 +613,7 @@ internal class Playback(
     }
 
     private fun downshift() {
-        if (limited || preference == VideoLimit.SAVE || audioOnly()) return
+        if (limited || preference != VideoLimit.AUTO || audioOnly()) return
         limited = true
         applyLimit(lowerLimit(preference,player.videoSize.height))
     }

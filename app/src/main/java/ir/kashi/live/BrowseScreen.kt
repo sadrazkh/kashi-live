@@ -35,6 +35,7 @@ internal class BrowseScreen(
 ) {
     private fun d(n: Int) = ui.d(n)
     private val context = ui.activity
+    private val recentQuality=SourceHealth(context.applicationContext)
     var openSports: () -> Unit = {}
     private val sports = ui.action(liveText("دسته‌بندی", "Categories"),15) { openSports() }
     fun focusSports() { sports.requestFocus() }
@@ -543,6 +544,8 @@ internal class BrowseScreen(
             logos?.bind(c.id, image, badge)
             val seen=LanguageSettings.observed(tile.context,c.id)
             if(seen.isNotEmpty()) info.text=seen
+            val quality=recentQuality.pictureLabel(c.id)
+            if(quality.isNotEmpty()) info.text=quality+"  ·  "+info.text
             metadata = info.text.toString()
             mark.visibility = if (favorite) View.VISIBLE else View.GONE
             tile.contentDescription = listOfNotNull(title.text, info.text, if (favorite) liveText("علاقه‌مندی", "Favorite") else null)

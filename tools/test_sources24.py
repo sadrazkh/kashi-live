@@ -84,6 +84,12 @@ https://alt.net/other.m3u8"""
                 '#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="1",LANGUAGE="en-GB"')
         self.assertEqual(hls.advertised(tags),dict(resolutions=["1920x1080"],audio=["fa"],subtitles=["en-gb"]))
 
+    def test_variant_metadata_is_numeric_and_bounded(self):
+        tag = "#EXT-X-STREAM-INF:BANDWIDTH=4200000,AVERAGE-BANDWIDTH=3100000,RESOLUTION=1280x720,FRAME-RATE=29.970"
+        info = hls.advertised(tag+"\nprivate.m3u8\n"+tag)
+        self.assertEqual(info["variants"],[dict(size="1280x720",fps=29.97,averageBps=3100000)])
+        self.assertNotIn("private",json.dumps(info))
+
     def test_health_windows_count_gaps_and_conservative_retries(self):
         state = {}
         for slot,ok in [(10,True),(11,False),(11,True),(13,True)]:

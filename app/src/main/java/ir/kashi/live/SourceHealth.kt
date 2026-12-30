@@ -16,13 +16,22 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
         if(!enabled || channel.isBlank() || height<720) return
         val edit=pictures.edit()
         if(pictures.all.size>=CAPACITY) edit.clear()
-        edit.putLong(channel,now()).apply()
+        edit.putLong(channel,MARK + (now() shl 14) + height.coerceAtMost(16383)).apply()
+    }
+
+    private fun pictureTime(value:Long)=if (value>=MARK) (value-MARK) ushr 14 else value
+
+    fun pictureLabel(id:String):String {
+        if (!enabled) return ""
+        val value=pictures.getLong(id,0)
+        if (value<MARK || now()-pictureTime(value) !in 0L until 24*HOUR_MS) return ""
+        return qualityBadge((value and 16383).toInt())
     }
 
     fun observedHd():Set<String> {
         if(!enabled) return emptySet()
         val time=now()
-        return pictures.all.filterValues { it is Long && time-it in 0L until 24*HOUR_MS }.keys
+        return pictures.all.filterValues { it is Long && time-pictureTime(it) in 0L until 24*HOUR_MS }.keys
     }
 
     private val enabled get() = library.getBoolean("remember", true)

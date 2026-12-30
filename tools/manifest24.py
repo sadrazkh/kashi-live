@@ -40,17 +40,31 @@ def read(url):
 def advertised(master):
     """Record declarations only. Never return a variant URL or arbitrary tag values."""
     sizes, audio, subs = set(), set(), set()
+    variants = []
     for line in master.splitlines():
         if line.startswith("#EXT-X-STREAM-INF:"):
             match = re.search(r"(?:[:,])RESOLUTION=(\d{1,5}x\d{1,5})(?:,|$)", line)
             if match:
                 sizes.add(match[1])
+                fps = re.search(r"(?:[:,])FRAME-RATE=(\d{1,3}(?:\.\d{1,3})?)(?:,|$)",line)
+                rate = re.search(r"(?:[:,])AVERAGE-BANDWIDTH=(\d{1,9})(?:,|$)",line)
+                if (fps or rate) and len(variants)<12:
+                    entry = dict(size=match[1])
+                    if fps:
+                        entry["fps"] = float(fps[1])
+                    if rate:
+                        entry["averageBps"] = int(rate[1])
+                    if entry not in variants:
+                        variants.append(entry)
         elif line.startswith("#EXT-X-MEDIA:"):
             kind = re.search(r"(?:[:,])TYPE=(AUDIO|SUBTITLES)(?:,|$)", line)
             lang = re.search(r'(?:[:,])LANGUAGE="([a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})?)"',line)
             if kind and lang:
                 (audio if kind[1]=="AUDIO" else subs).add(lang[1].lower())
-    return dict(resolutions=sorted(sizes)[:16],audio=sorted(audio)[:16],subtitles=sorted(subs)[:16])
+    result = dict(resolutions=sorted(sizes)[:16],audio=sorted(audio)[:16],subtitles=sorted(subs)[:16])
+    if variants:
+        result["variants"] = variants
+    return result
 
 
 def history(rows, previous, now):
@@ -76,7 +90,7 @@ def history(rows, previous, now):
 def priority_paths():
     # Include GEM primaries and newly reviewed routes independently of the daily rotation.
     from gem12 import inventory
-    return inventory() + [row for name in ("routes25.json", "sport25.json", "farsi26.json", "sport26.json", "farsi27.json", "sport27.json", "farsi28.json", "sport28.json", "farsi29.json", "sport29.json")
+    return inventory() + [row for name in ("routes25.json", "sport25.json", "farsi26.json", "sport26.json", "farsi27.json", "sport27.json", "farsi28.json", "sport28.json", "farsi29.json", "sport29.json", "farsi30.json", "sport30.json")
                           for row in json.loads(Path(__file__).with_name(name).read_bytes())]
 
 

@@ -12,6 +12,12 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.30.0 preview
+
+- Press OK and choose Quality to inspect the current picture and select a supported height. Save a channel exception or change the default. [Playback and test instructions](docs/STATUS30.md) explain automatic selection, data saver and usage estimates.
+- The catalog has 6,783 stations, including 259 tagged Persian. [Nima TV 24](docs/FARSI30.md), six [GEM mirrors](docs/GEM30.md) and one [sports alternate](docs/SPORT30.md) were added. GEM Food 2 and Kids still lack verified progressive alternatives. No direct National Geographic feed passed review.
+- No new runtime libraries, components, permissions or servers. The debug test generator and media stay out of the preview.
+
 ## Version 0.29.0 preview
 
 - [Three arrivals](docs/FARSI29.md) bring the catalog to 6,782 stations including 258 tagged Persian. Ten Persian and five [sports and nature](docs/SPORT29.md) paths supplement existing or newly added stations.

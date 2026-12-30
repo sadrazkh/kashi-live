@@ -214,6 +214,16 @@ class RecoveryTest {
         assertFalse(normal.finishStartup(1000))
     }
 
+    @Test fun longGemStartupCannotConsumeTheReconnectBudgetAfterStablePlayback() {
+        val item=a.copy(url="https://ib.abntv.live/hls/gemf2.m3u8")
+        val plan=Recovery(listOf(item))
+        plan.stable()
+        assertEquals(7_000L,plan.timeout(0))
+        assertTrue(plan.advance(7_000,true))
+        assertEquals(11_750L,plan.timeout(7_250))
+        assertFalse(plan.advance(19_000,true))
+    }
+
     @Test fun expiryOfAnAttemptSliceGivesTheNextUrlTimeEvenWithFiveChoices() {
         val plan = Recovery(listOf(a,b,c,a.copy(url="d"),a.copy(url="e")))
         val expires = plan.timeout(0)

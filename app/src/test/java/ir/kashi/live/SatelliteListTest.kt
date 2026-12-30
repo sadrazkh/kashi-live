@@ -64,7 +64,7 @@ class SatelliteListTest {
                 assertEquals(before.count()+1,after.count())
                 assertEquals("GEMTest.tr", after.search("جم آزمایش","fas").first().id)
                 assertEquals("GEMTest.tr", after.search("gemtest","movies").first().id)
-                assertEquals(listOf("gemfitnew.m3u8","gemfit.m3u8","stream.m3u8"),after.sources("GEMFit.tr").map { it.url.substringAfterLast('/') })
+                assertEquals(listOf("gemfitnew.m3u8","gemfit.m3u8","stream.m3u8","stream.m3u8"),after.sources("GEMFit.tr").map { it.url.substringAfterLast('/') })
             }
         }
         list.reset()

@@ -16,7 +16,7 @@ class BackupSourcesTest {
     @Test fun bundledAlternatesPreservePrimaryLanguageEditionAndLimit() {
         Catalog(app).use { db ->
             val persian = db.search("","fas",db.count())
-            assertEquals(258,persian.size)
+            assertEquals(259,persian.size)
             assertEquals(persian.drop(256).map { it.id },db.search("","fas",256,256).map { it.id })
             assertEquals(db.count(), db.guideKeys().distinct().size)
             var withAlternate = 0

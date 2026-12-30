@@ -53,7 +53,18 @@ internal class PlayerScreen(
     var browseWhilePlaying: (() -> Unit)? = null
     private var browsing = false
     private val prefs = ui.activity.getSharedPreferences("video", Context.MODE_PRIVATE)
-    private var limit = VideoLimit.entries.find { it.name == prefs.getString("limit", "") } ?: VideoLimit.AUTO
+    private val qualityChoices=QualityChoices(prefs)
+    private var limit=VideoLimit.AUTO
+    private var localChoice=false
+    private var shortcut=false
+    private val qualityKey=button(liveText("کیفیت","Quality")) {
+        shortcut=true
+        view.removeCallbacks(dismiss)
+        sourceActions.visibility=View.GONE
+        actions.visibility=View.GONE
+        versions.visibility=View.VISIBLE
+        openOptions(Layer.LIMIT)
+    }
     private enum class Layer { NORMAL, SOURCES, SETTINGS, LIMIT, AUDIO, SUBTITLES }
     private var layer = Layer.NORMAL
 
@@ -96,8 +107,18 @@ internal class PlayerScreen(
         progress.visibility=if(event==null) View.GONE else View.VISIBLE
         if(event!=null) progress.progress=((now-event.start)*1000L/(event.end-event.start)).toInt()
         val rate=engine?.downloadRate.orEmpty()
+        val video=engine?.videoInfo.orEmpty()
+        val height=engine?.resolution?.substringAfter('×',"")?.toIntOrNull()
+        val actual=height?.let { (it.toString()+"p "+qualityBadge(it)).trim() }
+        qualityKey.text=liveText("کیفیت","Quality") + if (actual==null) "" else "  ·  $actual"
+        val policy=if (height==null) null else {
+            val requested=liveText("انتخاب","Mode")+"  "+limit.label
+            if (layer==Layer.NORMAL) requested else "$requested  ·  $actual"
+        }
         streamLine.text=listOfNotNull(
-            if(rate.isNotEmpty()) liveText("آخرین دریافت  ","Last download  ")+rate else null,
+            policy,
+            video.takeIf { it.isNotBlank() },
+            if(video.isEmpty() && rate.isNotEmpty()) liveText("آخرین دریافت  ","Last download  ")+rate else null,
             engine?.selectedLanguages?.takeIf { it.isNotBlank() }
         ).joinToString("  ·  ")
         streamLine.visibility=if(streamLine.text.isBlank()) View.GONE else View.VISIBLE
@@ -168,7 +189,8 @@ internal class PlayerScreen(
         }
         panel.put(header, FILL, ui.d(48))
         panel.put(ui.line().apply {
-            put(format,ui.d(132),FILL)
+            put(qualityKey,ui.d(161),FILL)
+            put(format,ui.d(135),FILL)
             put(recordKey.also { recording(RecordService.running != null) },ui.d(88),FILL,gap=ui.d(6))
             put(button(liveText("بازپخش", "Timeshift")) { replay() },ui.d(100),FILL,gap=ui.d(6))
             put(broadcast,0,FILL,1f,ui.d(8))
@@ -265,6 +287,7 @@ internal class PlayerScreen(
         progress.visibility=View.GONE
         captions.reset()
         this.channel = channel
+        limit=qualityChoices.current(channel.id)
         this.sources = sources.distinctBy { it.url }
         title.text = channel.displayName
         noted = false
@@ -300,11 +323,11 @@ internal class PlayerScreen(
                     finishCheck((if (LiveLanguage.english) "$size  ·  $ms ms  ·  Stalls: $stalls" else "$size  ·  $ms میلی‌ثانیه  ·  $stalls وقفه").faDigits())
                 }
             }
-            live.quality(limit)
             live.onDiscontinuity { if(!closed && engine===live) captions.rebase() }
             live.onCaption { text -> if (!closed && engine===live) captions.cue(text) }
         }
         current.station(channel?.id.orEmpty())
+        current.quality(limit)
         captions.rebase()
         current.start(title.text.toString(), ordered)
     }
@@ -326,7 +349,7 @@ internal class PlayerScreen(
         detail.text = engine?.activeSource?.let { source ->
             val index = sources.indexOf(source) + 1
             val number = if (index > 0 && sources.size > 1) (if (LiveLanguage.english) "Source $index of ${sources.size}" else "منبع $index از ${sources.size}").faDigits() else ""
-            listOf(number, sourceInfo(source)).filter { it.isNotBlank() }.joinToString("    •    ")
+            listOf(number, sourceInfo(source.copy(quality=""))).filter { it.isNotBlank() }.joinToString("    •    ")
         }.orEmpty()
         if (checking) {
             if (!playing) finishCheck(liveText("پخش ناموفق", "Playback failed"))
@@ -349,6 +372,8 @@ internal class PlayerScreen(
     private fun openPanel() {
         if (closed) return
         layer = Layer.NORMAL
+        shortcut=false
+        qualityKey.visibility=View.VISIBLE
         sourceActions.visibility = View.GONE
         help.visibility = View.GONE
         caption.visibility = View.GONE
@@ -365,6 +390,8 @@ internal class PlayerScreen(
     private fun hidePanel() {
         view.removeCallbacks(dismiss)
         layer = Layer.NORMAL
+        shortcut=false
+        qualityKey.visibility=View.VISIBLE
         sourceActions.visibility = View.GONE
         help.visibility = View.GONE
         if (caption.text.isNotBlank()) caption.visibility = View.VISIBLE
@@ -426,7 +453,7 @@ internal class PlayerScreen(
         peek.visibility = View.VISIBLE
         peek.text = (if (LiveLanguage.english) "Testing source ${checkIndex+1} of ${sources.size}    ·    Back to stop" else "آزمایش منبع ${checkIndex+1} از ${sources.size}    ·    بازگشت برای توقف").faDigits()
         view.removeCallbacks(dismissPeek)
-        view.postDelayed(checkTimeout,23_000)
+        view.postDelayed(checkTimeout,30_000)
         engine?.start(title.text.toString(),listOf(sources[checkIndex]))
     }
     private fun finishCheck(result:String) {
@@ -498,6 +525,7 @@ internal class PlayerScreen(
     private fun chooseSource() {
         currentActions()
         layer = Layer.SOURCES
+        qualityKey.visibility=View.GONE
         val current = sources.indexOf(engine?.activeSource).coerceAtLeast(0)
         versions.visibility = View.VISIBLE
         actions.visibility = View.GONE
@@ -555,6 +583,7 @@ internal class PlayerScreen(
     private fun openSettings(focus: Layer = Layer.LIMIT, info: String = "") {
         view.removeCallbacks(dismiss)
         layer = Layer.SETTINGS
+        qualityKey.visibility=View.GONE
         actions.visibility = View.GONE
         versions.visibility = View.VISIBLE
         versions.removeAllViews()
@@ -575,13 +604,37 @@ internal class PlayerScreen(
         },0,FILL,1f,ui.d(8))
     }
 
+    private fun returnFromOptions(item:Layer) {
+        if (item==Layer.LIMIT && shortcut) { openPanel(); qualityKey.requestFocus() }
+        else openSettings(item)
+    }
+
     private fun openOptions(item: Layer) {
+        val id=channel?.id.orEmpty()
+        val heights=engine?.heights.orEmpty()
         val available = when (item) {
-            Layer.LIMIT -> VideoLimit.entries.map { value ->
-                StreamOption(value.label, value == limit) {
-                    limit = value
-                    prefs.edit().putString("limit", value.name).apply()
-                    engine?.quality(value)
+            Layer.LIMIT -> {
+                localChoice=qualityChoices.custom(id)
+                qualityKey.visibility=View.GONE
+                fun applyChoice(value:VideoLimit?) {
+                    if (closed || channel?.id!=id) return
+                    qualityChoices.save(id,value,localChoice)
+                    limit=qualityChoices.current(id)
+                    engine?.quality(limit)
+                    refreshDetails()
+                }
+                buildList {
+                    add(StreamOption(VideoLimit.AUTO.label,limit==VideoLimit.AUTO) { applyChoice(VideoLimit.AUTO) })
+                    if (heights.size>1) add(StreamOption(VideoLimit.SAVE.label,limit==VideoLimit.SAVE) { applyChoice(VideoLimit.SAVE) })
+                    for (h in heights) {
+                        val value=VideoLimit(h)
+                        val label=(value.label+" "+qualityBadge(h)).trim()
+                        add(StreamOption(label,value==limit) {
+                            if (h in engine?.heights.orEmpty()) applyChoice(value)
+                            else ui.activity.note(liveText("کیفیت‌های منبع تغییر کرد","Source qualities changed"))
+                        })
+                    }
+                    if (localChoice) add(StreamOption(liveText("پیش‌فرض برنامه","Use default"),false) { applyChoice(null) })
                 }
             }
             else -> engine?.options(item == Layer.SUBTITLES).orEmpty()
@@ -605,22 +658,39 @@ internal class PlayerScreen(
         }
         layer = item
         help.text = when (item) {
-            Layer.LIMIT -> liveText("سقف کیفیت دلخواه را انتخاب کنید. پخش تک‌کیفیتی با کیفیت خود شبکه ادامه می‌یابد.", "Select a quality limit. Single-quality streams use the original resolution.")
+            Layer.LIMIT -> when {
+                heights.isEmpty() -> liveText("هنوز کیفیتی برای انتخاب گزارش نشده است.","No selectable video sizes reported yet.")
+                heights.size==1 -> liveText("این منبع فقط یک کیفیت دارد.","This source has one video quality.")
+                else -> liveText("ابتدا محدودهٔ ذخیره و سپس کیفیت تصویر را انتخاب کنید.","Choose where to save the setting, then select a quality.")
+            }
             Layer.AUDIO -> liveText("صدای این پخش را انتخاب کنید.", "Select audio for this stream.")
             else -> if(pickCaption!=null && available.size<=2) liveText("مسیر متنی شناسایی نشد. می‌توانید فایل SRT یا VTT باز کنید.", "No text tracks found. Open an SRT or VTT file.")
                 else liveText("زیرنویس متنی این پخش را انتخاب کنید.", "Choose text subtitles for this stream.")
         }
-        val size = if (item == Layer.LIMIT) 5 else PAGE
+        val size = PAGE
+        help.visibility=View.VISIBLE
+        refreshDetails()
         fun show(index: Int) {
             versions.removeAllViews()
             val first = index / size * size
             versions.put(button(liveText("بازگشت", "Back")) { back() }, ui.d(88), FILL)
+            if (item==Layer.LIMIT) {
+                fun scope()=if (localChoice) liveText("فقط این شبکه","This channel") else liveText("همهٔ شبکه‌ها","All channels")
+                lateinit var scopeKey:TextView
+                scopeKey=button(scope()) {
+                    localChoice=!localChoice
+                    scopeKey.text=scope()
+                    ui.style(scopeKey,localChoice)
+                }
+                ui.style(scopeKey,localChoice)
+                versions.put(scopeKey,ui.d(134),FILL,gap=ui.d(8))
+            }
             if (first > 0) versions.put(button(liveText("قبلی", "Previous")) { show(first - 1) }, ui.d(76), FILL, gap = ui.d(8))
             for (i in first until minOf(first + size, options.size)) {
                 val option = options[i]
                 val key = button(option.label) {
                     option.select()
-                    if (!picker && panel.visibility==View.VISIBLE) openSettings(item)
+                    if (!picker && panel.visibility==View.VISIBLE) returnFromOptions(item)
                 }
                 ui.style(key, option.active)
                 versions.put(key, 0, FILL, 1f, ui.d(8))
@@ -676,7 +746,7 @@ internal class PlayerScreen(
         }
         if (closed || panel.visibility != View.VISIBLE) return false
         when (layer) {
-            Layer.LIMIT, Layer.AUDIO, Layer.SUBTITLES -> openSettings(layer)
+            Layer.LIMIT, Layer.AUDIO, Layer.SUBTITLES -> returnFromOptions(layer)
             Layer.SETTINGS -> { openPanel(); settings.requestFocus() }
             Layer.SOURCES -> { openPanel(); choose.requestFocus() }
             Layer.NORMAL -> hidePanel()

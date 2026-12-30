@@ -1,0 +1,62 @@
+[
+  {
+    "id": "GEMBollywood.tr",
+    "name": "GEM Bollywood",
+    "fa": "جم بالیوود",
+    "country": "TR",
+    "cats": "movies",
+    "lang": "fas",
+    "url": "https://cp13.adabmedia.com/hls/live2/stream.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "GEMFood.tr",
+    "name": "GEM Food",
+    "fa": "جم فود",
+    "country": "TR",
+    "cats": "cooking",
+    "lang": "fas",
+    "url": "https://cp13.adabmedia.com/hls/gmfood/stream.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "GEMClassic.tr",
+    "name": "GEM Classic",
+    "fa": "جم کلاسیک",
+    "country": "TR",
+    "cats": "classic",
+    "lang": "fas",
+    "url": "https://cp13.adabmedia.com/hls/gmcl/stream.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "GEMJunior.tr",
+    "name": "GEM Junior",
+    "fa": "جم جونیور",
+    "country": "TR",
+    "cats": "kids",
+    "lang": "fas",
+    "url": "https://cp13.adabmedia.com/hls/gmjun/stream.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "GEMFit.tr",
+    "name": "GEM Fit",
+    "fa": "جم فیت",
+    "country": "TR",
+    "cats": "sports",
+    "lang": "fas",
+    "url": "https://cp13.adabmedia.com/hls/gmfit/stream.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "GEMEntertainment.tr",
+    "name": "GEM Entertainment",
+    "fa": "جم اینترتینمنت",
+    "country": "TR",
+    "cats": "entertainment",
+    "lang": "fas",
+    "url": "https://cp13.adabmedia.com/hls/gment/stream.m3u8",
+    "alternate": true
+  }
+]

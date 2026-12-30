@@ -14,7 +14,7 @@ from check_alternates10 import sample
 
 
 # Only GEM station/address pairs determine the review digest.
-REVIEWED = "a1f6bb891a2b978c206f0b2a3a57c38e0c37166c8dda1a8aafb8dd421accba99"
+REVIEWED = "191b6f22a6cbd6b6a45fad97f03ecc3e6485f4a12ae2c43f67a9a316f54e175d"
 
 
 def select(primary, backups):
@@ -43,7 +43,7 @@ def inventory():
     def load(name):
         return json.loads(Path(__file__).with_name(name).read_bytes())
 
-    extra = load("gem26.json") + load("gem27.json")
+    extra = load("gem26.json") + load("gem27.json") + load("gem30.json")
     rows = select(load("reviewed9.json") + [r for r in extra if not r.get("alternate")],
                   load("alternates11.json") + [r for r in extra if r.get("alternate")])
     pairs = sorted((row["id"], row["url"]) for row in rows)

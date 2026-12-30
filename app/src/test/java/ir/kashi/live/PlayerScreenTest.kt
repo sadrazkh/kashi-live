@@ -11,6 +11,8 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,6 +38,9 @@ class PlayerScreenTest {
         var toggles = 0
         var retries = 0
         var closes = 0
+        override var heights=listOf(360,720)
+        override var resolution="1280×720"
+        override val videoInfo="25 fps  ·  H.264"
         var quality = VideoLimit.AUTO
         var audioChoice = 0
         var emit: (String) -> Unit = {}
@@ -177,6 +182,40 @@ class PlayerScreenTest {
         assertEquals(listOf(channel), watched)
         assertEquals(1, fake.closes)
         assertFalse(screen.key(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_UP)))
+    }
+
+    @Test fun qualityShortcutSupportsRemoteAndStationPreference() {
+        fake.firstFrame()
+        tap("نمایش کنترل پخش")
+        assertTrue(find(screen.view,"کیفیت  ·  720p HD")!=null)
+        tap("کیفیت")
+        assertNull(find(screen.view,"۱۰۸۰"))
+        tap("همهٔ شبکه‌ها")
+        tap("۷۲۰")
+        assertEquals(VideoLimit.HD,fake.quality)
+        assertTrue(find(screen.view,"کیفیت")?.hasFocus()==true)
+        screen.show(channel.copy(id="Other.ir"),feeds)
+        assertEquals(VideoLimit.AUTO,fake.quality)
+        screen.show(channel,feeds)
+        assertEquals(VideoLimit.HD,fake.quality)
+        fake.firstFrame()
+        tap("نمایش کنترل پخش")
+        tap("کیفیت")
+        tap("بعدی")
+        tap("پیش‌فرض برنامه")
+        assertEquals(VideoLimit.AUTO,fake.quality)
+    }
+
+    @Test fun singleQualityDoesNotAdvertiseOtherResolutions() {
+        fake.heights=listOf(720)
+        fake.firstFrame()
+        tap("نمایش کنترل پخش")
+        tap("کیفیت")
+        assertNotNull(find(screen.view,"این منبع فقط یک کیفیت دارد"))
+        assertNull(find(screen.view,"کم‌مصرف"))
+        assertNull(find(screen.view,"۳۶۰"))
+        assertTrue(screen.back())
+        assertTrue(find(screen.view,"کیفیت")?.hasFocus()==true)
     }
 
     @Test fun qualityPersistsAndNestedMenusRestoreFocus() {

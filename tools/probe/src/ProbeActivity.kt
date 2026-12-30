@@ -16,7 +16,7 @@ import org.json.JSONObject
 import java.io.File
 import java.net.URI
 
-/** Debug harness for a dedicated emulator. Only reviewed catalog addresses are accepted. */
+/** Debug harness for a dedicated emulator. Only reviewed catalog addresses and a fixed local test pattern are accepted. */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class ProbeActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
@@ -39,7 +39,9 @@ class ProbeActivity : Activity() {
         Catalog(this).use { db ->
             for (id in intent.getStringExtra("stations").orEmpty().split(',').distinct().take(32)) {
                 if (!id.matches(Regex("[a-zA-Z0-9_.+-]{1,90}"))) continue
-                val sources = db.sources(id).take(5)
+                val sources = if (mode=="quality" && id=="Fixture.live")
+                    listOf(Source("asset:///quality/master.m3u8","Main","und",""))
+                    else db.sources(id).take(5)
                 if (sources.isEmpty()) {
                     report.appendText(JSONObject().put("id",id).put("result","missing").toString()+"\n")
                     continue
@@ -50,7 +52,7 @@ class ProbeActivity : Activity() {
                         (id=="GEMKids.tr" && it.url=="https://cp12.adabmedia.com/hls/gmkid/stream.m3u8")
                     }.map { it.copy(url=it.url.replace("cp12.","cp13.")) }
                     "backup" -> sources.drop(1)
-                    "primary" -> sources.take(1)
+                    "primary","quality" -> sources.take(1)
                     else -> sources
                 }
                 if (mode == "recovery") {
@@ -77,10 +79,12 @@ class ProbeActivity : Activity() {
         val recovery = sources.size > 1
         val data = JSONObject().put("id",id).put("host",URI(expected.url).host)
             .put("recovery",recovery)
-        val seconds = intent.getIntExtra("seconds",10).takeIf { it in setOf(10,30,120) } ?: 10
+        val seconds = intent.getIntExtra("seconds",10).takeIf { it in setOf(10,30,120,300) } ?: 10
         data.put("seconds",seconds).put("api",android.os.Build.VERSION.SDK_INT)
         val started = SystemClock.elapsedRealtime()
-        val live = Playback(this,video,{}, {})
+        var terminal=false
+        val live = Playback(this,video,{}, { playing -> if (!playing) terminal=true },if (id=="Fixture.live")
+            androidx.media3.datasource.DefaultDataSource.Factory(this) else null)
         engine = live
         // Debug classes are never minified. Keep the release engine free of test hooks.
         val player = Playback::class.java.getDeclaredField("player").run {
@@ -105,12 +109,15 @@ class ProbeActivity : Activity() {
         var sustained = false
         var lastProgress = 0L
         var longestGap = 0L
+        val changeQuality=intent.getStringExtra("mode")=="quality"
+        var target=0
+        var changed=false
         fun finishPath(outcome:String) {
             if (done || closed || test!=index) return
             done=true
             val rendered=(maxOf(highWater,frames())-initialFrames).coerceAtLeast(0)
             val result=if (outcome=="verified" && (firstFrame < 0 || rendered < 2 ||
-                live.activeSource != expected || (recovery && errors.length()==0))) "unconfirmed" else outcome
+                (changeQuality && !changed) || live.activeSource != expected || (recovery && errors.length()==0))) "unconfirmed" else outcome
             val gap=if (lastProgress==0L) 0 else maxOf(longestGap,SystemClock.elapsedRealtime()-lastProgress)
             val status=if (result=="verified" && (gap>=8000L || !player.isPlaying)) "stalled" else result
             data.put("maxFrameGapMs",gap).put("trace",trace)
@@ -129,7 +136,22 @@ class ProbeActivity : Activity() {
         fun sampleFrames() {
             if (closed || done || test!=index) return
             val now=SystemClock.elapsedRealtime()
+            if (terminal && player.playbackState==Player.STATE_IDLE && now-started>1000) {
+                finishPath(if (firstFrame<0) "timeout" else "stalled")
+                return
+            }
             val current=frames()
+            if (changeQuality && firstFrame>=0 && player.isPlaying) {
+                val height=player.videoSize.height
+                if (target==0 && height>0 && live.heights.size>1 && now-started-firstFrame>=2000) {
+                    target=live.heights.firstOrNull { it!=height } ?: 0
+                    data.put("choices",JSONArray(live.heights)).put("initial",height).put("requested",target)
+                    if (target>0) live.quality(VideoLimit(target))
+                } else if (target>0 && height==target && current>highWater) {
+                    changed=true
+                    data.put("decoded",height)
+                }
+            }
             player.videoFormat?.takeUnless { data.has("codec") }?.let { format ->
                 data.put("codec",format.sampleMimeType)
                 data.put("inputSize",JSONArray(listOf(format.width,format.height)))

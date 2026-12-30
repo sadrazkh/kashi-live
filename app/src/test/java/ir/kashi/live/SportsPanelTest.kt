@@ -78,7 +78,7 @@ class SportsPanelTest {
     @Test fun reviewedStationsAndBilingualSportsSearch() {
         Catalog(org.robolectric.RuntimeEnvironment.getApplication()).use { db ->
             val ids = db.arrivals
-            assertEquals(listOf("FunPlus.live","TunnelZamanTV.live","TelewebionParseh.ir"),ids.toList())
+            assertEquals(listOf("NimaTV24.live"),ids.toList())
             assertEquals("Stadium.us",db.search("استادیوم آمریکا","sports").first().id)
             assertTrue(db.search("","cricket").any { it.id=="ASports.pk" })
             for (id in listOf("GEMSeries.tr","GEMTV.tr","GEMDrama.tr","GEMRubix.tr","GEMRiver.tr")) {
@@ -91,10 +91,9 @@ class SportsPanelTest {
             assertTrue(ids.all { db.sources(it).isNotEmpty() })
             for (id in listOf("GEMFit.tr","GEMFood.tr","GEMFood2.tr")) {
                 val paths = db.sources(id)
-                assertEquals(2,paths.size)
+                val expected=listOf("ib.abntv.live","cp12.adabmedia.com","cp13.adabmedia.com")
+                assertEquals(expected.take(if(id=="GEMFood2.tr") 2 else 3),paths.map { java.net.URI(it.url).host })
                 assertEquals(1,paths.map { it.feed to it.lang }.distinct().size)
-                assertTrue(paths.first().url.startsWith("https://ib.abntv.live/"))
-                assertTrue(paths.last().url.startsWith("https://cp12.adabmedia.com/"))
             }
             assertEquals("FutbolNetwork.mx",db.search("Futbol Network","football").first().id)
             assertEquals("AyMSports.mx",db.search("AyM Sports","sports").first().id)

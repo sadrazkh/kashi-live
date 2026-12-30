@@ -49,7 +49,8 @@ internal object ChannelGroups {
     val cartoons get() = linkedMapOf("kids" to liveText("کودک", "Kids"), "animation" to liveText("انیمیشن", "Animation"), "little" to liveText("خردسال", "Preschool"),
         "fakids" to liveText("کودک فارسی", "Persian kids"), "toons" to liveText("کارتون", "Cartoons"))
     val docs get() = linkedMapOf("documentary" to liveText("همهٔ مستندها", "All documentaries"),"wild" to liveText("حیات وحش", "Wildlife"),"history" to liveText("تاریخ", "History"),
-        "travel" to liveText("سفر", "Travel"), "science" to liveText("علم و اکتشاف", "Science & discovery"))
+        "travel" to liveText("سفر", "Travel"), "science" to liveText("علم و اکتشاف", "Science & discovery"),
+        "nature" to liveText("طبیعت", "Nature"), "technology" to liveText("فناوری", "Technology"))
     val availability get() = linkedMapOf(
         "guide24" to liveText("دارای جدول در ۲۴ ساعت آینده", "Guide in the next 24 hours"),
         "sampled" to liveText("آزمایش ضبط موفق در ۲۴ ساعت گذشته", "Recording sample passed in the last 24 hours")
@@ -91,6 +92,9 @@ internal object ChannelGroups {
         "toons" to setOf("OneKids.iq","XtremaCartoons.ar","PowerkidsKartoon.in","KiddoMatix.in","Pokemon.uk","DennisandGnasher.uk","RabbidsInvasion.uk","SonicTheHedgehog.uk","StrawberryShortcake.uk","Slugterra.us","HotWheelsAction.us",
             "BarbieAndFriends.us","CartoonClassics.us","CartoonCartoons.us","CartoonNetwork.us","KartoonChannel.us","MeTVToons.us",
             "MrBeanAnimated.uk","ToonTime.us","Tooncast.us","CartoonitoLatinAmerica.us","LegoChannel.us"),
+        "nature" to setOf("BetterLifeNatureChannel.us","GEMNature.tr","PBSNature.us","NatureTime.ca",
+            "NatureTimeFinland.fi","NatureMoments.us","WildNature.us","LoveNature.ca","LoveNatureenEspanol.us","FREEVibesNature.us"),
+        "technology" to setOf("TechStorm.sg","MarkRoberTV.us","SpaceScienceNow.us","SpaceSeries.us"),
         "wild" to setOf("WildFlixHindi.in","EarthTouch.uk","JackHanna.uk","RiverMonsters.uk","NatureMoments.us",
             "FREEVibesNature.us","EvolutionEarth.uk","NatureTimeFinland.fi","WildPlanet.uk","BraveWilderness.us","CuriosityAnimales.us","WildNature.us","GEMNature.tr","WildEarth.za","BBCEarth.uk","LoveNature.ca","INWILD.nl","NatureTime.ca",
             "AnimalPlanetLatinAmerica.us","TerraMaterWILD.de","EPlanetTV.ir"),
@@ -122,7 +126,7 @@ internal object ChannelGroups {
             "GEMBollywood.tr","GEMClassic.tr","GEMComedy.tr","GEMEntertainment.tr",
             "GEMFilm.tr","GEMFit.tr","GEMFood.tr","GEMFood2.tr",
             "GEMJunior.tr","GEMKids.tr","GEMLife.tr","GEMNature.tr",
-            "GEMPixel.tr"
+            "GEMPixel.tr","GEMTV.tr","GEMDrama.tr","GEMRiver.tr","GEMRubix.tr","GEMSeries.tr"
         ),
         "football" to football,
         "iran_movies" to setOf("iFilmPersian.ir","NamayeshTV.ir","PersianaIranian.fr","AfraFilm.ir","CafeFilm.ir","IranFilmTV.ir","KhaneHonarmandan.live"),

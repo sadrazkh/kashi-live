@@ -30,7 +30,7 @@ class EngineTest {
             engine.onResolution { last = it }
             assertEquals("",last)
             assertEquals("",engine.resolution)
-            for (preset in VideoLimit.entries) engine.quality(preset)
+            for (preset in listOf(VideoLimit.AUTO,VideoLimit.SAVE,VideoLimit.SD,VideoLimit.HD,VideoLimit.FULL,VideoLimit(2160))) engine.quality(preset)
             engine.start("نمونه", emptyList())
             assertFalse(playing)
             assertTrue(status.contains("منبع"))
