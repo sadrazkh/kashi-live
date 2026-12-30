@@ -52,9 +52,9 @@ internal object ChannelGroups {
         "travel" to liveText("سفر", "Travel"), "science" to liveText("علم و اکتشاف", "Science & discovery"),
         "nature" to liveText("طبیعت", "Nature"), "technology" to liveText("فناوری", "Technology"))
     val availability get() = linkedMapOf(
-        "persianFamily" to liveText("فارسی، دری و تاجیکی","Persian, Dari & Tajik"),
         "guide24" to liveText("دارای جدول در ۲۴ ساعت آینده", "Guide in the next 24 hours"),
-        "sampled" to liveText("آزمایش ضبط موفق در ۲۴ ساعت گذشته", "Recording sample passed in the last 24 hours")
+        "sampled" to liveText("آزمایش ضبط موفق در ۲۴ ساعت گذشته", "Recording sample passed in the last 24 hours"),
+        "persianFamily" to liveText("فارسی، دری و تاجیکی","Persian, Dari & Tajik")
     )
     val sourceFilters get() = linkedMapOf(
         "multiple" to liveText("چند منبع هم‌زبان", "Multiple sources in the same language"),

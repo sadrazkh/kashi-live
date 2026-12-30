@@ -40,6 +40,8 @@ class SportsPanelTest {
             assertEquals("guide24",route)
             key(13,1).performClick()
             assertEquals("sampled",route)
+            key(13,2).performClick()
+            assertEquals("persianFamily",route)
             key(14,0).performClick()
             assertEquals("multiple",route)
             key(14,1).performClick()
