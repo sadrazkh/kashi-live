@@ -89,10 +89,11 @@ internal class Recovery(input: List<Source>) {
     private val options = input.asSequence()
         .filter { first != null && it.feed == first.feed && it.lang == first.lang }
         .distinctBy { it.url }.take(5).toList()
-    // These five-second HLS segments can take more than seven seconds to
-    // start. Avoid cancelling a slow first segment only to fetch it again.
+    // Slow segments or separate audio and video playlists can take more than seven seconds.
+    // Avoid restarting these known feeds halfway through the first load.
     private var sustainedOnce=false
     private val longStart get() = when (current?.url) {
+        "https://rta-tv.akamaized.net/live/SD/RTA-2/RTA/RTA-2.m3u8",
         "https://ib.abntv.live/hls/gemf2.m3u8", "https://ib.abntv.live/hls/gemkids.m3u8" -> true
         else -> false
     }

@@ -1,0 +1,41 @@
+[
+  {
+    "id": "RTANews.af",
+    "name": "RTA News",
+    "fa": "اخبار رادیو تلویزیون ملی افغانستان",
+    "country": "AF",
+    "lang": "pus",
+    "cats": "news",
+    "url": "https://rta-tv.akamaized.net/live/SD/RTA-2/RTA/RTA-2.m3u8"
+  },
+  {
+    "id": "AmuTV.us",
+    "name": "Amu TV",
+    "fa": "تلویزیون آمو",
+    "country": "US",
+    "lang": "prd",
+    "cats": "news",
+    "url": "https://jmc-live.ercdn.net/amutvbu/amutvbu_720p.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "PamirTV.ca",
+    "name": "Pamir TV",
+    "fa": "تلویزیون پامیر",
+    "country": "CA",
+    "lang": "pus",
+    "cats": "culture,music",
+    "url": "https://live.pamirtv.com/stream/ptv.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "AfghanistanInternational.uk",
+    "name": "Afghanistan International",
+    "fa": "افغانستان اینترنشنال",
+    "country": "UK",
+    "lang": "pus",
+    "cats": "news",
+    "url": "https://afintlbak.livetvstream.co.uk/aitv/chunklist_b1196000.m3u8",
+    "alternate": true
+  }
+]

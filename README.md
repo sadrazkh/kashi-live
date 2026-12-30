@@ -12,6 +12,10 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.32.0 preview
+
+The [catalog update](docs/STATUS32.md) includes 41 new stations and 17 additional addresses. Open Channel categories and select New channels. The total is 6,825 stations with 259 tagged Persian. The discovery job now groups unassigned international feeds for review.
+
 ## Version 0.31.0 preview
 
 - Channel categories now includes a combined Persian, Dari and Tajik filter. The union contains 288 stations. The [Persian count](docs/FARSI31.md) remains 259.

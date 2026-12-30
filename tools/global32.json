@@ -1,0 +1,492 @@
+[
+  {
+    "id": "LifetimeMovies.uk",
+    "name": "Lifetime Movies",
+    "fa": "لایف‌تایم موویز",
+    "country": "UK",
+    "lang": "eng",
+    "cats": "movies",
+    "url": "https://amg00276-amg00276c21-samsung-gb-5270.playouts.now.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "RealCrime.uk",
+    "name": "Real Crime",
+    "fa": "پرونده‌های جنایی واقعی",
+    "country": "UK",
+    "lang": "eng",
+    "cats": "documentary",
+    "url": "https://lds-realcrime-samsunguk.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "TVBlossom.live",
+    "name": "TV Blossom",
+    "fa": "تی‌وی بلاسم",
+    "country": "",
+    "lang": "und",
+    "cats": "entertainment",
+    "url": "https://amg00437-amg00437c3-firetv-us-5409.playouts.now.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "BangBangTV.live",
+    "name": "Bang Bang TV",
+    "fa": "بنگ بنگ تی‌وی",
+    "country": "",
+    "lang": "und",
+    "cats": "entertainment",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/6a98fce2-bf4c-4bfb-91f4-c43851bb3801/manifest.m3u8"
+  },
+  {
+    "id": "Chrono.live",
+    "name": "Chrono",
+    "fa": "کرونو",
+    "country": "",
+    "lang": "und",
+    "cats": "general",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/d375ebca-9cd0-475e-ad4d-0cde6634de9c/manifest.m3u8"
+  },
+  {
+    "id": "ColourBlind.live",
+    "name": "Colour Blind",
+    "fa": "کالر بلایند",
+    "country": "",
+    "lang": "und",
+    "cats": "entertainment",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/7e58f6fd-62bc-49bc-9ec6-2766ed521743/manifest.m3u8"
+  },
+  {
+    "id": "DangerVision.live",
+    "name": "Danger Vision",
+    "fa": "دنجر ویژن",
+    "country": "",
+    "lang": "und",
+    "cats": "entertainment",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/453971f3-855a-455e-9353-ebbb069583a4/manifest.m3u8"
+  },
+  {
+    "id": "EdgyTV.live",
+    "name": "Edgy TV",
+    "fa": "اجی تی‌وی",
+    "country": "",
+    "lang": "und",
+    "cats": "entertainment",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/49f275ac-7129-4492-93c0-854b3c3138f0/manifest.m3u8"
+  },
+  {
+    "id": "EdgyUrban.live",
+    "name": "Edgy Urban",
+    "fa": "اجی اربن",
+    "country": "",
+    "lang": "und",
+    "cats": "entertainment",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/50ce2783-e0fe-405b-bfa7-349c4ff4916b/manifest.m3u8"
+  },
+  {
+    "id": "EncorePlus.live",
+    "name": "Encore+",
+    "fa": "انکور پلاس",
+    "country": "",
+    "lang": "und",
+    "cats": "entertainment",
+    "url": "https://streams2.sofast.tv/sofastplayout/11d7f7fd-9c12-4c8a-b1a8-e879821e2187_1000014907_HLS/master.m3u8"
+  },
+  {
+    "id": "EscapeTV.live",
+    "name": "Escape TV",
+    "fa": "اسکیپ تی‌وی",
+    "country": "",
+    "lang": "und",
+    "cats": "entertainment",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/4da91549-1762-4d60-b8b7-db07ef7ee64b/manifest.m3u8"
+  },
+  {
+    "id": "JupiterTV.live",
+    "name": "Jupiter TV",
+    "fa": "ژوپیتر تی‌وی",
+    "country": "",
+    "lang": "und",
+    "cats": "entertainment",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/c7e85b21-ea01-42b4-85db-15dcfec98942/manifest.m3u8"
+  },
+  {
+    "id": "LOLTV.live",
+    "name": "LOL TV",
+    "fa": "لول تی‌وی",
+    "country": "",
+    "lang": "und",
+    "cats": "comedy",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/fc63d5fd-b50e-4d3e-abdf-697d9b6cbf70/manifest.m3u8"
+  },
+  {
+    "id": "Love2HateTV.live",
+    "name": "Love 2 Hate TV",
+    "fa": "لاو تو هیت",
+    "country": "",
+    "lang": "und",
+    "cats": "entertainment",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/4f3f3fb6-cec9-4a29-bc6c-90685947766e/manifest.m3u8"
+  },
+  {
+    "id": "MamaBenzTV.live",
+    "name": "Mama Benz TV",
+    "fa": "ماما بنز",
+    "country": "",
+    "lang": "und",
+    "cats": "lifestyle",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/65f99e10-8d57-460a-a6be-731d90cfe7b1/manifest.m3u8"
+  },
+  {
+    "id": "MercuryPlus.live",
+    "name": "Mercury+",
+    "fa": "مرکوری پلاس",
+    "country": "",
+    "lang": "und",
+    "cats": "entertainment",
+    "url": "https://streams2.sofast.tv/sofastplayout/b7867c83-0c17-4de2-a74b-beb972c4f342_1000015693_HLS/master.m3u8"
+  },
+  {
+    "id": "PeekFlick.live",
+    "name": "PeekFlick",
+    "fa": "پیک فلیک",
+    "country": "",
+    "lang": "und",
+    "cats": "entertainment",
+    "url": "https://streams2.sofast.tv/WiseM3U8_26/sofast/cleanhls/master.m3u8"
+  },
+  {
+    "id": "TensionsTV.live",
+    "name": "Tensions TV",
+    "fa": "تنشنز تی‌وی",
+    "country": "",
+    "lang": "und",
+    "cats": "entertainment",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/9db01cea-0af6-4382-b2c6-e23525f6640d/manifest.m3u8"
+  },
+  {
+    "id": "Trufa.live",
+    "name": "Trufa",
+    "fa": "تروفا",
+    "country": "",
+    "lang": "und",
+    "cats": "entertainment",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/728c02aa-8bf4-4711-a911-30c6d1ad8570/manifest.m3u8"
+  },
+  {
+    "id": "WeShort.live",
+    "name": "WeShort",
+    "fa": "وی شورت",
+    "country": "",
+    "lang": "und",
+    "cats": "movies",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/ea019bed-a45e-4dfe-a452-84f5f2f76ea9/manifest.m3u8"
+  },
+  {
+    "id": "WildestWishTV.live",
+    "name": "Wildest Wish TV",
+    "fa": "وایلدست ویش",
+    "country": "",
+    "lang": "und",
+    "cats": "lifestyle",
+    "url": "https://streams2.sofast.tv/sofast3/v1/0197e8dd18f31ebd4704322ec12ab7/0197e8dd477d1ea506ec3673c3696b/playlist.m3u8"
+  },
+  {
+    "id": "KOB4Albuquerque.us",
+    "name": "NBC 4 Albuquerque NM (KOB)",
+    "fa": "اخبار آلبوکرکی",
+    "country": "US",
+    "lang": "eng",
+    "cats": "news",
+    "url": "https://amg01942-amg01942c1-stirr-us-10167.playouts.now.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "MatchedMarriedMeet.us",
+    "name": "Matched Married Meet",
+    "fa": "مچد مرید میت",
+    "country": "US",
+    "lang": "eng",
+    "cats": "entertainment",
+    "url": "https://amg00276-amg00276c4-vizio-us-4058.playouts.now.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "RovrPets.us",
+    "name": "Rovr Pets",
+    "fa": "حیوانات خانگی روور",
+    "country": "US",
+    "lang": "eng",
+    "cats": "lifestyle",
+    "url": "https://amg00111-amg00111c3-vizio-us-7695.playouts.now.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "ShadesOfBlack.us",
+    "name": "Shades of Black",
+    "fa": "شیدز آو بلک",
+    "country": "US",
+    "lang": "eng",
+    "cats": "entertainment",
+    "url": "https://fuseaaaaa-fusebeats-vizio-gmqya.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "ShoutMovies.us",
+    "name": "Shout! Movies",
+    "fa": "شاوت موویز",
+    "country": "US",
+    "lang": "eng",
+    "cats": "movies",
+    "url": "https://amg00163-amg00163c15-vizio-us-7500.playouts.now.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "ThreeStoogesPlus.us",
+    "name": "The Three Stooges+",
+    "fa": "سه کله‌پوک پلاس",
+    "country": "US",
+    "lang": "eng",
+    "cats": "comedy",
+    "url": "https://amg02451-c3-amg02451c1-vizio-us-3670.playouts.now.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "TransformersTV.us",
+    "name": "Transformers TV",
+    "fa": "تبدیل‌شوندگان",
+    "country": "US",
+    "lang": "eng",
+    "cats": "kids",
+    "url": "https://amg00461-eone-amg00461c1-vizio-us-5752.playouts.now.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "RigTV.live",
+    "name": "Rig TV",
+    "fa": "ریگ تی‌وی",
+    "country": "",
+    "lang": "eng",
+    "cats": "entertainment",
+    "url": "https://buzzr-rigtv-xumo.amagi.tv/playlist.m3u8"
+  },
+  {
+    "id": "FireplaceVibes.us",
+    "name": "Fireplace Vibes",
+    "fa": "شومینه",
+    "country": "US",
+    "lang": "und",
+    "cats": "relax",
+    "url": "https://d21izs34d0y5tl.cloudfront.net/Fireplace_4K_SONO20.m3u8"
+  },
+  {
+    "id": "PropertyReno.live",
+    "name": "Property & Reno",
+    "fa": "خانه و بازسازی",
+    "country": "",
+    "lang": "eng",
+    "cats": "lifestyle",
+    "url": "https://linear-476.frequency.stream/dist/glewedtv/476/hls/master/playlist.m3u8"
+  },
+  {
+    "id": "RealDisasterChannel.live",
+    "name": "Real Disaster Channel",
+    "fa": "حوادث واقعی",
+    "country": "",
+    "lang": "eng",
+    "cats": "documentary",
+    "url": "https://linear-475.frequency.stream/dist/glewedtv/475/hls/master/playlist.m3u8"
+  },
+  {
+    "id": "BatteryPop.us",
+    "name": "batteryPOP",
+    "fa": "بتری پاپ",
+    "country": "US",
+    "lang": "eng",
+    "cats": "kids",
+    "url": "https://d24c0gmuazjo9x.cloudfront.net/master.m3u8"
+  },
+  {
+    "id": "BETTylerPerryComedy.us",
+    "name": "BET x Tyler Perry Comedy",
+    "fa": "کمدی تایلر پری",
+    "country": "US",
+    "lang": "eng",
+    "cats": "comedy",
+    "url": "https://d3vmpkkd3o2grv.cloudfront.net/playlist.m3u8"
+  },
+  {
+    "id": "BETTylerPerryDrama.us",
+    "name": "BET x Tyler Perry Drama",
+    "fa": "درام تایلر پری",
+    "country": "US",
+    "lang": "eng",
+    "cats": "series",
+    "url": "https://doumbtmvnsp0z.cloudfront.net/playlist.m3u8"
+  },
+  {
+    "id": "BizaarTV.live",
+    "name": "BizaarTV",
+    "fa": "بیزار تی‌وی",
+    "country": "",
+    "lang": "und",
+    "cats": "entertainment",
+    "url": "https://d3s08lnvd4zcd7.cloudfront.net/webvtt/v1/18584c3f3a2a4df8/88886061/master.m3u8"
+  },
+  {
+    "id": "WeatherNationCharlotte.us",
+    "name": "WeatherNation Charlotte",
+    "fa": "آب و هوای شارلوت",
+    "country": "US",
+    "lang": "eng",
+    "cats": "weather",
+    "url": "https://d16xlk626t29pt.cloudfront.net/ABR.m3u8"
+  },
+  {
+    "id": "AmericanStories.us",
+    "name": "American Stories",
+    "fa": "داستان‌های آمریکایی",
+    "country": "US",
+    "lang": "eng",
+    "cats": "entertainment",
+    "url": "https://linear-1016.frequency.stream/dist/stirr/1016/hls/master/playlist.m3u8"
+  },
+  {
+    "id": "KICCTV.uk",
+    "name": "KICC TV",
+    "fa": "کی آی سی سی",
+    "country": "UK",
+    "lang": "eng",
+    "cats": "religious",
+    "url": "https://hlspackager.akamaized.net/live/DB/KICC_TV/HLS/KICC_TV.m3u8"
+  },
+  {
+    "id": "KTVEnglish.de",
+    "name": "K-TV English",
+    "fa": "کی تی وی انگلیسی",
+    "country": "DE",
+    "lang": "eng",
+    "cats": "religious",
+    "url": "https://hlspackager.akamaized.net/live/DB/0512_KTV_HB13_05/HLS/0512_KTV_HB13_05.m3u8"
+  },
+  {
+    "id": "MyTimeMovieNetwork.fr",
+    "name": "MyTime Movie Network France",
+    "fa": "مای تایم فرانسه",
+    "country": "FR",
+    "lang": "fra",
+    "cats": "movies",
+    "url": "https://mytimefrance-rakuten-samsung.amagi.tv/playlist.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "AxMen.us",
+    "name": "History Channel: Ax Men",
+    "fa": "مردان تبرزن",
+    "country": "US",
+    "lang": "eng",
+    "cats": "documentary",
+    "url": "https://36dc2f37.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmFrdXRlblRWLWdiX0F4TWVuX0hMUw/playlist.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "HotelInspector.au",
+    "name": "The Hotel Inspector",
+    "fa": "بازرس هتل",
+    "country": "AU",
+    "lang": "eng",
+    "cats": "lifestyle",
+    "url": "https://amg00654-itv-amg00654c4-rakuten-uk-5263.playouts.now.amagi.tv/playlist.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "WickedTuna.au",
+    "name": "The Wicked Tuna Channel",
+    "fa": "صید ماهی تن",
+    "country": "AU",
+    "lang": "eng",
+    "cats": "documentary",
+    "url": "https://amg00353-amg00353c25-rakuten-us-4896.playouts.now.amagi.tv/playlist.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "AxMen.us",
+    "name": "History Channel: Ax Men",
+    "fa": "مردان تبرزن",
+    "country": "US",
+    "lang": "eng",
+    "cats": "documentary",
+    "url": "https://bcadcc64.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/U2Ftc3VuZy1nYl9BeE1lbl9ITFM/playlist.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "HistoryModernMarvels.us",
+    "name": "History Channel: Modern Marvels",
+    "fa": "شگفتی‌های مدرن",
+    "country": "US",
+    "lang": "eng",
+    "cats": "documentary",
+    "url": "https://e5fd8762.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/U2Ftc3VuZy1nYl9Nb2Rlcm5NYXJ2ZWxzX0hMUw/playlist.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "TopGear.uk",
+    "name": "Top Gear",
+    "fa": "تاپ گیر",
+    "country": "UK",
+    "lang": "eng",
+    "cats": "auto,entertainment",
+    "url": "https://amg00793-amg00793c5-firetv-us-4068.playouts.now.amagi.tv/playlist.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "TopGear.uk",
+    "name": "Top Gear",
+    "fa": "تاپ گیر",
+    "country": "UK",
+    "lang": "eng",
+    "cats": "auto,entertainment",
+    "url": "https://amg00793-amg00793c5-xumo-us-2664.playouts.now.amagi.tv/bbcstudios-bbctopgear8min-all/playlist.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "RallyTV.us",
+    "name": "Rally TV",
+    "fa": "رالی تی‌وی",
+    "country": "US",
+    "lang": "eng",
+    "cats": "sports",
+    "url": "https://di4fb7mbsq3nf.cloudfront.net/playlist.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "60DaysinJail.uk",
+    "name": "60 Days in Jail",
+    "fa": "شصت روز در زندان",
+    "country": "UK",
+    "lang": "eng",
+    "cats": "documentary",
+    "url": "https://d2b8jic9gadlvy.cloudfront.net/v1/aenetworks_60daysin_1/samsungheadend_us/latest/main/hls/playlist.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "Hoarders.uk",
+    "name": "Hoarders",
+    "fa": "انباشت‌گران",
+    "country": "UK",
+    "lang": "eng",
+    "cats": "documentary",
+    "url": "https://d1klo92zvoj2of.cloudfront.net/v1/aenetworks_hoarders_1/samsungheadend_us/latest/main/hls/playlist.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "PropertyReno.live",
+    "name": "Property & Reno",
+    "fa": "خانه و بازسازی",
+    "country": "",
+    "lang": "eng",
+    "cats": "lifestyle",
+    "url": "https://linear-476.frequency.stream/dist/xumo/476/hls/master/playlist.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "RealDisasterChannel.live",
+    "name": "Real Disaster Channel",
+    "fa": "حوادث واقعی",
+    "country": "",
+    "lang": "eng",
+    "cats": "documentary",
+    "url": "https://linear-475.frequency.stream/dist/xumo/475/hls/master/playlist.m3u8",
+    "alternate": true
+  }
+]

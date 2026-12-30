@@ -90,7 +90,7 @@ internal object ChannelGroups {
         "little" to setOf("HoorayKids.in","HoorayRhymes.in","SensicalKidsTV.us","LooLooKids.uk","AllBabiesChannel.us","BabyEinstein.us","Blippi.us","MattelJr.us","SensicalJr.us",
             "Pocoyo.uk","KiddoPlus.us","BabyFirst.us","BabyTV.uk","BabySharkTV.us","MoonbugKids.uk","CBeebies.uk","DisneyJr.tr","Caillou.fr"),
         "fakids" to setOf("GEMKids.tr","GEMJunior.tr","PersianaJunior.fr","HodHodFarsiTV.ir","PooyaTV.ir","IRIBOmid.ir"),
-        "toons" to setOf("OneKids.iq","XtremaCartoons.ar","PowerkidsKartoon.in","KiddoMatix.in","Pokemon.uk","DennisandGnasher.uk","RabbidsInvasion.uk","SonicTheHedgehog.uk","StrawberryShortcake.uk","Slugterra.us","HotWheelsAction.us",
+        "toons" to setOf("TransformersTV.us","OneKids.iq","XtremaCartoons.ar","PowerkidsKartoon.in","KiddoMatix.in","Pokemon.uk","DennisandGnasher.uk","RabbidsInvasion.uk","SonicTheHedgehog.uk","StrawberryShortcake.uk","Slugterra.us","HotWheelsAction.us",
             "BarbieAndFriends.us","CartoonClassics.us","CartoonCartoons.us","CartoonNetwork.us","KartoonChannel.us","MeTVToons.us",
             "MrBeanAnimated.uk","ToonTime.us","Tooncast.us","CartoonitoLatinAmerica.us","LegoChannel.us"),
         "nature" to setOf("OceanVibes.us","BetterLifeNatureChannel.us","GEMNature.tr","PBSNature.us","NatureTime.ca",

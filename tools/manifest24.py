@@ -90,7 +90,7 @@ def history(rows, previous, now):
 def priority_paths():
     # Include GEM primaries and newly reviewed routes independently of the daily rotation.
     from gem12 import inventory
-    return inventory() + [row for name in ("routes25.json", "sport25.json", "farsi26.json", "sport26.json", "farsi27.json", "sport27.json", "farsi28.json", "sport28.json", "farsi29.json", "sport29.json", "farsi30.json", "sport30.json", "nature31.json")
+    return inventory() + [row for name in ("routes25.json", "sport25.json", "farsi26.json", "sport26.json", "farsi27.json", "sport27.json", "farsi28.json", "sport28.json", "farsi29.json", "sport29.json", "farsi30.json", "sport30.json", "nature31.json", "farsi32.json", "sports32.json")
                           for row in json.loads(Path(__file__).with_name(name).read_bytes())]
 
 
@@ -160,6 +160,8 @@ if __name__ == "__main__":
     now = datetime.now(timezone.utc)
     # Keep a cohort for two UTC days so the twice-daily job can compare four windows.
     paths = rotation(now.toordinal()) + priority_paths()
+    additions = json.loads(Path(__file__).with_name("global32.json").read_bytes())
+    paths.extend(additions[i] for i in range(len(additions)) if i % 8 == now.toordinal() % 8)
     rows = audit(list({r["url"]: r for r in paths}.values()))
     retry = audit(RECHECK)
     previous = {}

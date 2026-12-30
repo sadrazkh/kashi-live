@@ -16,6 +16,7 @@ from build_catalog import accepted, DATABASE, TOOLS, load, normalize
 from domestic10 import read
 import index26
 import review31
+import global32
 from gemwatch14 import DIRECTORIES, TWO_COLUMN, key
 
 INTEREST = re.compile(r"persi(an|a)|iran|farsi|^gem|^nat(ional)?geo|sport|football|soccer|"
@@ -280,7 +281,9 @@ if __name__ == "__main__":
                     unavailable[label]=error
                 else:
                     lists.append((label,rows))
-    result=analyze(data,*catalog(),lists)
+    stations, paths = catalog()
+    result=analyze(data,stations,paths,lists)
+    result["unassignedTV"] = global32.candidates(data,stations,paths)
     result.update(exports=hashes,errors=unavailable,sources=sources,priorities=priorities(data,result))
     if args.sample_public:
         from datetime import datetime, timezone

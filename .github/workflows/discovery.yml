@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tools/discover22.py', 'tools/discovery24.py', 'tools/review31.py', 'tools/index26.py', 'tools/ledger28.py', 'tools/gemwatch14.py', 'tools/manifest24.py', 'tools/broadcasters23.py', '.github/workflows/discovery.yml']
+    paths: ['tools/discover22.py', 'tools/discovery24.py', 'tools/review31.py', 'tools/global32.py', 'tools/index26.py', 'tools/ledger28.py', 'tools/gemwatch14.py', 'tools/manifest24.py', 'tools/broadcasters23.py', '.github/workflows/discovery.yml']
 permissions:
   contents: read
 jobs:

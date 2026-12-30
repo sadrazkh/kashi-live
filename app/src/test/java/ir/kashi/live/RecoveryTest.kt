@@ -206,6 +206,17 @@ class RecoveryTest {
         repeat(6) { assertFalse(single.rebuffer(500L * it)) }
     }
 
+    @Test fun rtaWaitsForSeparateTracksWithoutRestartingHalfway() {
+        run {
+            val n=2
+            val source=a.copy(url="https://rta-tv.akamaized.net/live/SD/RTA-$n/RTA/RTA-$n.m3u8")
+            val plan=Recovery(listOf(source))
+            assertEquals(12_000L,plan.timeout(0))
+            assertEquals(5_000L,plan.timeout(7_000))
+            assertFalse(plan.finishStartup(0))
+        }
+    }
+
     @Test fun slowGemPrimariesOnlyExtendForBufferedDataAndLeaveTimeForTheBackup() {
         for (slug in listOf("gemf2","gemkids")) {
             val item=a.copy(url="https://ib.abntv.live/hls/$slug.m3u8")
