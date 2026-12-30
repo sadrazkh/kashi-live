@@ -10,6 +10,9 @@ import androidx.media3.exoplayer.audio.ForwardingAudioSink
 /** Offset the video reference clock without buffering or rewriting audio samples. */
 @androidx.annotation.OptIn(UnstableApi::class)
 internal class SyncRenderers(context:Context):DefaultRenderersFactory(context) {
+    // If codec initialization fails, let Media3 try the next installed decoder.
+    init { setEnableDecoderFallback(true) }
+
     @Volatile var delayMs=context.getSharedPreferences("tracks-v1",0).getInt("offset",0)
     override fun buildAudioSink(context:Context,enableFloatOutput:Boolean,
                                 enableAudioTrackPlaybackParams:Boolean):AudioSink? {

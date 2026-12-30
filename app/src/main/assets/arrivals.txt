@@ -1,9 +1,3 @@
-TV8Farsi.live
-CityTVFarsi.live
-ArazNews.live
-GulfMoviesFarsi.live
-DrPalFarsi.live
-BalochistanTV.live
-RomanticoTVShow.live
-HambastegiTV.live
-ImanTV.us
+FunPlus.live
+TunnelZamanTV.live
+TelewebionParseh.ir

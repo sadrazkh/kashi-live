@@ -192,6 +192,28 @@ class RecoveryTest {
         repeat(6) { assertFalse(single.rebuffer(500L * it)) }
     }
 
+    @Test fun slowGemPrimariesOnlyExtendForBufferedDataAndLeaveTimeForTheBackup() {
+        for (slug in listOf("gemf2","gemkids")) {
+            val item=a.copy(url="https://ib.abntv.live/hls/$slug.m3u8")
+            val single=Recovery(listOf(item))
+            assertEquals(12_000L,single.timeout(0))
+            assertFalse(single.finishStartup(0))
+            assertTrue(single.finishStartup(1000))
+            assertFalse(single.finishStartup(1000))
+            assertFalse(single.advance(18_000,true))
+            val plan=Recovery(listOf(item,b))
+            assertEquals(9_000L,plan.timeout(0))
+            assertTrue(plan.finishStartup(500))
+            assertTrue(plan.advance(15_000,false))
+            assertEquals(b,plan.current)
+            assertFalse(plan.finishStartup(2000))
+            assertEquals(7_000L,plan.timeout(15_250))
+        }
+        val normal=Recovery(listOf(a))
+        assertEquals(7_000L,normal.timeout(0))
+        assertFalse(normal.finishStartup(1000))
+    }
+
     @Test fun expiryOfAnAttemptSliceGivesTheNextUrlTimeEvenWithFiveChoices() {
         val plan = Recovery(listOf(a,b,c,a.copy(url="d"),a.copy(url="e")))
         val expires = plan.timeout(0)

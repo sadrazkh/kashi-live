@@ -38,6 +38,14 @@ def update(state, report):
             record.update(id=row["id"],host=row["host"],provider=provider(row["host"]),
                           reviewOnly=group=="reviewOnly",lastSeen=stamp,
                           advertised=row.get("advertised",{}))
+            windows = {}
+            for hours in (24,168,720):
+                sample = row.get(f"window{hours}h",{})
+                passed, total = sample.get("advancing"),sample.get("observed")
+                if type(passed) is int and type(total) is int and 0<=passed<=total<=hours//12:
+                    windows[str(hours)] = [passed,total]
+            if windows:
+                record["advancementWindows"] = windows
             if ok:
                 record["lastAdvance"] = stamp
                 record.pop("failure",None)
@@ -56,6 +64,28 @@ def describe(state):
         row["station"] = labels.get(row["id"],{})
 
 
+def device_sample(result):
+    """Keep a bounded diagnostic record without device IDs, paths or exception messages."""
+    info = {}
+    for key in ("api","firstFrameMs","maxFrameGapMs","renderedAfterFirst","stalls","seconds"):
+        value = result.get(key)
+        if type(value) is int and -1<=value<=10_000_000:
+            info[key] = value
+    for key,pattern in (("codec",r"video/[a-zA-Z0-9.-]{1,35}"),("decoder",r"[a-zA-Z0-9._-]{1,90}")):
+        value = result.get(key)
+        if isinstance(value,str) and re.fullmatch(pattern,value):
+            info[key] = value
+    if type(result.get("frameOnly")) is bool:
+        info["frameOnly"] = result["frameOnly"]
+    for key,pattern in (("audio",r"[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})?"),
+                        ("subtitles",r"[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})?"),
+                        ("errors",r"ERROR_CODE_[A-Z_0-9]{1,64}")):
+        values = result.get(key)
+        if isinstance(values,list):
+            info[key] = [v for v in values if isinstance(v,str) and re.fullmatch(pattern,v)][:8]
+    return info
+
+
 def merge_probe(state,probe,stamp):
     """Require a unique route. Never guess which variant a device tested."""
     if not probe.get("complete") or probe.get("mode") not in {"primary","backup","all"}:
@@ -70,6 +100,9 @@ def merge_probe(state,probe,stamp):
         row = matches[0]
         if stamp <= row.get("lastProbe",0):
             continue
+        if result.get("result") not in {"verified","timeout","unconfirmed","stalled","error","audio only"}:
+            continue
+        row["device"] = device_sample(result)
         row["lastProbe"] = stamp
         row["probeResult"] = result["result"]
         if result["result"]=="verified":

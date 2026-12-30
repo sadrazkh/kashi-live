@@ -1,0 +1,179 @@
+[
+  {
+    "id": "FunPlus.live",
+    "name": "Fun Plus",
+    "fa": "فان پلاس",
+    "country": "",
+    "cats": "entertainment",
+    "lang": "fas",
+    "url": "https://cp12.adabmedia.com/hls/funplus/stream.m3u8"
+  },
+  {
+    "id": "TunnelZamanTV.live",
+    "name": "TunnelZaman TV",
+    "fa": "تونل زمان",
+    "country": "",
+    "cats": "movies,series",
+    "lang": "fas",
+    "url": "https://cp12.adabmedia.com/hls/TunnelZaman/stream.m3u8"
+  },
+  {
+    "id": "EkranMovies.ir",
+    "name": "Ekran Movies",
+    "fa": "اکران مووی",
+    "country": "IR",
+    "cats": "movies",
+    "lang": "fas",
+    "url": "https://cp13.adabmedia.com/hls/ekranm/stream.m3u8",
+    "advertised": {
+      "resolutions": [],
+      "audio": [],
+      "subtitles": []
+    },
+    "alternate": true
+  },
+  {
+    "id": "FX1.ir",
+    "name": "FX 1",
+    "fa": "اف ایکس ۱",
+    "country": "IR",
+    "cats": "entertainment",
+    "lang": "fas",
+    "url": "https://cp13.adabmedia.com/hls/fx1/stream.m3u8",
+    "advertised": {
+      "resolutions": [],
+      "audio": [],
+      "subtitles": []
+    },
+    "alternate": true
+  },
+  {
+    "id": "FX2.ir",
+    "name": "FX 2",
+    "fa": "اف ایکس ۲",
+    "country": "IR",
+    "cats": "entertainment",
+    "lang": "fas",
+    "url": "https://cp13.adabmedia.com/hls/fx2/stream.m3u8",
+    "advertised": {
+      "resolutions": [],
+      "audio": [],
+      "subtitles": []
+    },
+    "alternate": true
+  },
+  {
+    "id": "KhaterehTV.de",
+    "name": "Khatereh TV",
+    "fa": "خاطره",
+    "country": "DE",
+    "cats": "culture",
+    "lang": "fas",
+    "url": "https://cp13.adabmedia.com/hls/khatereh/stream.m3u8",
+    "advertised": {
+      "resolutions": [],
+      "audio": [],
+      "subtitles": []
+    },
+    "alternate": true
+  },
+  {
+    "id": "MBCPersia.ae",
+    "name": "MBC Persia",
+    "fa": "ام‌بی‌سی پرشیا",
+    "country": "AE",
+    "cats": "entertainment",
+    "lang": "fas",
+    "url": "https://cp13.adabmedia.com/hls/mbpersia/stream.m3u8",
+    "advertised": {
+      "resolutions": [],
+      "audio": [],
+      "subtitles": []
+    },
+    "alternate": true
+  },
+  {
+    "id": "RaviTV.us",
+    "name": "Ravi TV",
+    "fa": "راوی",
+    "country": "US",
+    "cats": "entertainment",
+    "lang": "fas",
+    "url": "https://cp13.adabmedia.com/hls/ravitv/stream.m3u8",
+    "advertised": {
+      "resolutions": [],
+      "audio": [],
+      "subtitles": []
+    },
+    "alternate": true
+  },
+  {
+    "id": "SL2.ir",
+    "name": "SL 2",
+    "fa": "اس ال ۲",
+    "country": "IR",
+    "cats": "movies",
+    "lang": "fas",
+    "url": "https://cp13.adabmedia.com/hls/sl2/stream.m3u8",
+    "advertised": {
+      "resolutions": [],
+      "audio": [],
+      "subtitles": []
+    },
+    "alternate": true
+  },
+  {
+    "id": "YourTimeTV.ir",
+    "name": "YourTime TV",
+    "fa": "یور تایم",
+    "country": "IR",
+    "cats": "entertainment",
+    "lang": "fas",
+    "url": "https://cp13.adabmedia.com/hls/ytime/stream.m3u8",
+    "advertised": {
+      "resolutions": [],
+      "audio": [],
+      "subtitles": []
+    },
+    "alternate": true
+  },
+  {
+    "id": "FunPlus.live",
+    "name": "Fun Plus",
+    "fa": "فان پلاس",
+    "country": "",
+    "cats": "entertainment",
+    "lang": "fas",
+    "url": "https://cp13.adabmedia.com/hls/funplus/stream.m3u8",
+    "advertised": {
+      "resolutions": [],
+      "audio": [],
+      "subtitles": []
+    },
+    "alternate": true
+  },
+  {
+    "id": "TunnelZamanTV.live",
+    "name": "TunnelZaman TV",
+    "fa": "تونل زمان",
+    "country": "",
+    "cats": "movies,series",
+    "lang": "fas",
+    "url": "https://cp13.adabmedia.com/hls/TunnelZaman/stream.m3u8",
+    "advertised": {
+      "resolutions": [],
+      "audio": [],
+      "subtitles": []
+    },
+    "alternate": true
+  },
+  {
+    "id": "TelewebionParseh.ir",
+    "name": "Telewebion Parseh",
+    "fa": "تلوبیون پارسه",
+    "country": "IR",
+    "lang": "fas",
+    "cats": "culture",
+    "url": "https://ncdn.telewebion.ir/parseh/live/playlist.m3u8"
+  }
+]

@@ -88,6 +88,12 @@ class ProbeActivity : Activity() {
             get(live) as ExoPlayer
         }
         player.volume=0f
+        player.addAnalyticsListener(object : androidx.media3.exoplayer.analytics.AnalyticsListener {
+            override fun onVideoDecoderInitialized(
+                eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
+                decoderName: String, initializedTimestampMs: Long, initializationDurationMs: Long
+            ) { data.put("decoder",decoderName) }
+        })
         val errors = JSONArray()
         var done = false
         var stalls = 0
@@ -124,6 +130,23 @@ class ProbeActivity : Activity() {
             if (closed || done || test!=index) return
             val now=SystemClock.elapsedRealtime()
             val current=frames()
+            player.videoFormat?.takeUnless { data.has("codec") }?.let { format ->
+                data.put("codec",format.sampleMimeType)
+                data.put("inputSize",JSONArray(listOf(format.width,format.height)))
+                if (format.sampleMimeType=="video/avc") {
+                    format.initializationData.firstOrNull()?.let { bytes ->
+                        val start=when {
+                            bytes.size>4 && bytes[3].toInt()==1 -> 4
+                            bytes.size>3 && bytes[2].toInt()==1 -> 3
+                            else -> 0
+                        }
+                        if (bytes.size>start && (bytes[start].toInt() and 31)==7) runCatching {
+                            val sps=androidx.media3.container.NalUnitUtil.parseSpsNalUnit(bytes,start,bytes.size)
+                            data.put("frameOnly",sps.frameMbsOnlyFlag)
+                        }
+                    }
+                }
+            }
             if (trace.length()<50) trace.put(JSONArray(listOf(now-started,player.playbackState,
                 player.currentPosition,player.totalBufferedDuration,current,player.isLoading)))
             if (current>highWater && firstFrame>=0) {

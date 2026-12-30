@@ -67,11 +67,26 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
             (url.endsWith("/gmfood2/stream.m3u8") || url.endsWith("/gmkid/stream.m3u8"))
     }
 
-    fun manualOnly(source:Source) = needsProof(source) && !recentSuccess(listOf(source))
+    // Hardware capability permits one last-resort trial, never promotion.
+    // Only a sustained decoded picture can make that route a preferred source.
+    fun manualOnly(source:Source):Boolean {
+        if (!needsProof(source)) return false
+        if (!enabled) return true
+        return trialBlocked(prefs.getLong(key(source),0L),hardwareAvc)
+    }
+
+    internal fun trialBlocked(value:Long, capable:Boolean):Boolean {
+        if (score(value,now())>0) return false
+        return !capable || (value < 0 && now() - stamp(value) in 0L until 24*HOUR_MS)
+    }
 
     // The first item may be an explicit manual choice. Keep its working alternatives.
     fun retrySources(input:List<Source>) = input.filterIndexed { index, source ->
         index==0 || !manualOnly(source)
+    }
+
+    fun rejectTrial(source:Source) {
+        if (needsProof(source) && enabled && score(prefs.getLong(key(source),0L),now())==0L) record(source,false)
     }
 
     fun frozen(source:Source) {
@@ -180,6 +195,8 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
             val stamp = score(value, time)
             when {
                 name == id -> null
+                stamp == 0L && value is Long && value < 0 && time + value in 0L until 24*HOUR_MS ->
+                    name to -value
                 stamp == 0L -> { edit.remove(name); null }
                 else -> name to abs(stamp)
             }
@@ -197,6 +214,17 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
     }
 
     private companion object {
+        val hardwareAvc by lazy {
+            android.os.Build.VERSION.SDK_INT >= 29 && runCatching {
+                android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos.any { info ->
+                    !info.isEncoder && info.isHardwareAccelerated && !info.isAlias &&
+                        !info.name.contains("goldfish",true) && !info.name.contains("ranchu",true) &&
+                        "video/avc" in info.supportedTypes &&
+                        info.getCapabilitiesForType("video/avc").videoCapabilities
+                            ?.areSizeAndRateSupported(1920,1080,25.0)==true
+                }
+            }.getOrDefault(false)
+        }
         const val CAPACITY = 96
         const val MARK = 1L shl 61
     }

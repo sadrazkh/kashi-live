@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 import hashlib
 import http.client
+from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
@@ -60,9 +61,39 @@ def playlist(body):
             hint = None
 
 
+IRANI = "https://www.irani.live/live-channels/"
+
+
+class ChannelButtons(HTMLParser):
+    """Read public TV buttons only. Never follow player links or execute HTML."""
+    def __init__(self):
+        super().__init__()
+        self.rows = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "button" or len(self.rows) >= 512:
+            return
+        data = dict(attrs)
+        title = (data.get("data-title") or "").removeprefix("پخش زنده ").strip()
+        url = data.get("data-stream") or ""
+        group = data.get("data-group") or ""
+        slug = data.get("data-channel") or ""
+        if not title or len(title)>100 or not re.fullmatch("[a-zA-Z0-9_-]{1,64}",slug):
+            return
+        if "radio" in (slug+group+url).lower() or "رادیو" in title:
+            return
+        if url.endswith(".m3u8") and accepted(dict(url=url)):
+            self.rows.append((self.getpos()[0],dict(channel="",title=title,group="Iran directory",url=url)))
+
+
 def directories(source):
     try:
         body = read(source)
+        if source == IRANI:
+            parser = ChannelButtons()
+            parser.feed(body)
+            parser.close()
+            return parser.rows, None if parser.rows else "no TV buttons"
         if source in index26.JSON_LISTS.values():
             rows = list(index26.structured(body))
             return rows, None if rows else "no eligible JSON rows"
@@ -131,7 +162,16 @@ def analyze(data, stations, paths, lists):
             seen[uid] = item
             found.append(item)
         counts[label]=len(distinct)
-    return dict(unassignedScanned=unidentified,bySource=counts,review=found)
+    # Attribute a route once per directory, even when several quality labels agree.
+    yields = {label:dict(unique=0,shared=0,new=0,alternate=0) for label in counts}
+    for row in found:
+        places = row["locations"]
+        for label in places:
+            summary = yields[label]
+            summary["unique" if len(places)==1 else "shared"] += 1
+            if row["kind"] in ("new","alternate"):
+                summary[row["kind"]] += 1
+    return dict(unassignedScanned=unidentified,bySource=counts,sourceYield=yields,review=found)
 
 
 def linked(index):
@@ -212,6 +252,7 @@ if __name__ == "__main__":
     sources = dict(DIRECTORIES)
     sources.update(index26.JSON_LISTS)
     sources["FaTv / reviewed public paths"] = index26.FATV
+    sources["Irani Live / public TV buttons"] = IRANI
     if args.online:
         if args.weekly:
             try:

@@ -42,6 +42,14 @@ https://example.org/p.m3u8?token=x"""
         raw="https://raw.githubusercontent.com/abc/test/main/free.m3u"
         self.assertEqual(discovery.linked(raw+"\n"+raw+"\n"+raw+"?secret=1"),[raw])
 
+    def test_public_buttons_ignore_radio_links_and_secret_urls(self):
+        parser=discovery.ChannelButtons()
+        tag='<button data-channel="alpha" data-title="پخش زنده خبر" data-stream="https://tv.example/news.m3u8">'
+        parser.feed(tag+tag.replace("alpha","radio1")+tag.replace("news.","news?token=.")+
+                    tag.replace("button","script"))
+        self.assertEqual(len(parser.rows),1)
+        self.assertEqual(parser.rows[0][1]["title"],"خبر")
+
     def test_cross_directory_matches_are_review_only(self):
         data = dict(feeds=[],blocklist=[dict(channel="Blocked.ir")],streams=[],channels=[])
         stations=[dict(id="A.ir",name="Alpha TV",categories=[],languages=["fas"])]
@@ -59,6 +67,7 @@ https://alt.net/other.m3u8"""
         self.assertEqual([r["kind"] for r in result["review"]],["alternate","unassigned"])
         self.assertEqual(result["review"][0]["locations"],{"directory":2,"two":2})
         self.assertNotIn("m3u8",json.dumps(result))
+        self.assertEqual(result["sourceYield"]["two"],dict(unique=0,shared=2,new=0,alternate=1))
 
     def test_sample_only_fetches_same_origin_manifests(self):
         root="https://example.org/master.m3u8"
@@ -83,7 +92,9 @@ https://alt.net/other.m3u8"""
         self.assertEqual(row["window48h"],dict(observed=3,advancing=2,expected=4))
         self.assertEqual(row["window24h"],dict(observed=1,advancing=1,expected=2))
         self.assertEqual(row["window168h"],dict(observed=3,advancing=2,expected=14))
-        self.assertEqual(hls.history([],state,27*43200),{})
+        self.assertEqual(row["window720h"],dict(observed=3,advancing=2,expected=60))
+        self.assertEqual(hls.history([],state,72*43200),{"a"*24:{"13":True}})
+        self.assertEqual(hls.history([],state,73*43200),{})
         self.assertGreaterEqual(len(hls.priority_paths()),17)
 
     def test_rotation_and_advancement(self):

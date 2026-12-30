@@ -12,6 +12,12 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.29.0 preview
+
+- [Three arrivals](docs/FARSI29.md) bring the catalog to 6,782 stations including 258 tagged Persian. Ten Persian and five [sports and nature](docs/SPORT29.md) paths supplement existing or newly added stations.
+- [GEM Food 2 and Kids](docs/GEM29.md) each played for two minutes at 720p in the Android 14 emulator. Their interlaced fallback paths remain device-dependent. Direct National Geographic playback remains unverified.
+- [Release notes](docs/STATUS29.md) cover decoder selection, source reviews and 30-day playlist observations. No new runtime dependencies, permissions or components.
+
 ## Version 0.28.0 preview
 
 - [Nine arrivals](docs/FARSI28.md) bring the catalog to 6,779 stations including 255 tagged Persian. Three [sports alternatives](docs/SPORT28.md) increase the path count to 9,801.

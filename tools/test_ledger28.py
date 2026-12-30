@@ -35,6 +35,19 @@ class Ledger(unittest.TestCase):
         self.assertEqual(row["lastPlayback"],2)
         self.assertEqual(row["probeResult"],"timeout")
 
+    def test_playback_metrics_and_windows_exclude_private_data(self):
+        route = dict(id="a",host="test.example",ref="b"*24,advanced=True,
+                     window720h=dict(advancing=3,observed=4))
+        state=update({},dict(utc="2026-12-30T00:00:00+00:00",samples=[route]))
+        result=dict(route,result="stalled",api=34,decoder="c2.goldfish.h264.decoder",codec="video/avc",
+                    frameOnly=False,audio=["fa","https://example.org"],errors=["ERROR_CODE_DECODING_FAILED","secret"])
+        merge_probe(state,dict(mode="primary",complete=True,results=[result]),101)
+        record=state[route["ref"]]
+        self.assertEqual(record["advancementWindows"],{"720":[3,4]})
+        self.assertEqual(record["device"],dict(api=34,decoder=result["decoder"],codec="video/avc",
+                         frameOnly=False,audio=["fa"],errors=["ERROR_CODE_DECODING_FAILED"]))
+        self.assertNotIn("lastPlayback",record)
+
     def test_no_candidate_url_is_saved(self):
         row = dict(id="Other.ir",ref="2"*24,host="media.example",advanced=False,
                    second="https://media.example/private.m3u8")

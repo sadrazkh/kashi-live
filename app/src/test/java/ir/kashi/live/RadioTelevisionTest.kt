@@ -102,7 +102,7 @@ class RadioTelevisionTest {
             Guide(app,"satellite").replace(xml,now)
         }
         Catalog(app).use { catalog ->
-            val ids = catalog.search("","fas",256).map { it.id }
+            val ids = catalog.search("","fas",catalog.count()).map { it.id }
             val lists = Guide(app).nowNext(ids,now)
             val current = lists.values.count { rows -> rows.any { now in it.start until it.end } }
             val both = lists.values.count { rows -> rows.any { now in it.start until it.end } && rows.any { it.start > now } }

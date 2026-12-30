@@ -54,19 +54,19 @@ def advertised(master):
 
 
 def history(rows, previous, now):
-    """Keep the last fourteen 12-hour UTC slots per URL. Repeated runs cannot mask a failure."""
+    """Keep the last sixty 12-hour UTC slots per URL. Repeated runs cannot mask a failure."""
     slot = now // 43200
     saved = {}
     for ref, values in previous.items():
         if isinstance(values,dict) and re.fullmatch("[0-9a-f]{24}",ref):
-            kept = {str(i):values[str(i)] for i in range(slot-13,slot+1)
+            kept = {str(i):values[str(i)] for i in range(slot-59,slot+1)
                     if type(values.get(str(i))) is bool}
             if kept:
                 saved[ref] = kept
     for row in rows:
         values = saved.setdefault(row["ref"],{})
         values[str(slot)] = values.get(str(slot),True) and row["advanced"]
-        for hours in (24,48,168):
+        for hours in (24,48,168,720):
             samples = [values[str(i)] for i in range(slot-hours//12+1,slot+1) if str(i) in values]
             row[f"window{hours}h"] = dict(observed=len(samples),advancing=sum(samples),
                                           expected=hours//12)
@@ -76,7 +76,7 @@ def history(rows, previous, now):
 def priority_paths():
     # Include GEM primaries and newly reviewed routes independently of the daily rotation.
     from gem12 import inventory
-    return inventory() + [row for name in ("routes25.json", "sport25.json", "farsi26.json", "sport26.json", "farsi27.json", "sport27.json", "farsi28.json", "sport28.json")
+    return inventory() + [row for name in ("routes25.json", "sport25.json", "farsi26.json", "sport26.json", "farsi27.json", "sport27.json", "farsi28.json", "sport28.json", "farsi29.json", "sport29.json")
                           for row in json.loads(Path(__file__).with_name(name).read_bytes())]
 
 
@@ -149,7 +149,7 @@ if __name__ == "__main__":
     rows = audit(list({r["url"]: r for r in paths}.values()))
     retry = audit(RECHECK)
     previous = {}
-    if opts.history and opts.history.is_file() and opts.history.stat().st_size <= 128000:
+    if opts.history and opts.history.is_file() and opts.history.stat().st_size <= 2_000_000:
         try:
             state = json.loads(opts.history.read_bytes())
             if isinstance(state,dict):

@@ -43,6 +43,23 @@ class SourceHealthTest {
         assertEquals(base,health.retrySources(base))
     }
 
+    @Test fun hardwareTrialsAreBoundedAndFailureSurvivesRoutineCleanup() {
+        assertFalse(health.trialBlocked(0,true))
+        assertTrue(health.trialBlocked(0,false))
+        val route=first.copy(url="https://cp13.adabmedia.com/hls/gmkid/stream.m3u8")
+        health.rejectTrial(route)
+        val rejected=data.all.values.single() as Long
+        time+=HOUR_MS
+        health.stable(first)
+        assertTrue(data.all.containsValue(rejected))
+        assertTrue(health.trialBlocked(rejected,true))
+        time+=23*HOUR_MS
+        assertFalse(health.trialBlocked(rejected,true))
+        assertTrue(health.trialBlocked(rejected,false))
+        health.stable(route)
+        assertFalse(health.manualOnly(route))
+    }
+
     @Before fun reset() {
         health.clear()
         app.getSharedPreferences("library", Context.MODE_PRIVATE).edit().putBoolean("remember", true).apply()

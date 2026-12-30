@@ -97,6 +97,20 @@ internal class Recovery(input: List<Source>) {
     private val options = input.asSequence()
         .filter { first != null && it.feed == first.feed && it.lang == first.lang }
         .distinctBy { it.url }.take(5).toList()
+    // These five-second HLS segments can take more than seven seconds to
+    // start. Avoid cancelling a slow first segment only to fetch it again.
+    private val longStart = when (first?.url) {
+        "https://ib.abntv.live/hls/gemf2.m3u8", "https://ib.abntv.live/hls/gemkids.m3u8" -> true
+        else -> false
+    }
+    private var extended = false
+
+    fun finishStartup(bufferMs:Long):Boolean {
+        if (!longStart || extended || offset != 0 || bufferMs < 250) return false
+        deadline = (deadline ?: return false) + 6_000
+        extended = true
+        return true
+    }
     private var start = 0
     private var offset = 0
     private var repeated = false
@@ -143,10 +157,11 @@ internal class Recovery(input: List<Source>) {
     }
 
     fun timeout(now: Long): Long {
-        val end = deadline ?: (now + 12_000).also { deadline = it }
+        val end = deadline ?: (now + if (longStart && options.size > 1) 19_000 else 12_000).also { deadline = it }
         val remaining = (end - now).coerceAtLeast(0)
         val left = options.size - offset
         return when {
+            longStart && offset == 0 -> minOf(remaining, if (left == 1) 12_000 else 9_000)
             left > 3 -> minOf(remaining / left, 4_000)
             left == 3 -> minOf(remaining, 5_000, remaining / 2)
             left == 2 -> minOf(remaining, 6_000, remaining / 2)
@@ -581,7 +596,9 @@ internal class Playback(
         buffering = true
         publish(PlaybackState.STATE_BUFFERING, if (frame) liveText("در حال دریافت تصویر…", "Waiting for video…") else liveText("در حال اتصال…", "Connecting…"))
         later(if(local!=null) 20000 else recovery.timeout(SystemClock.elapsedRealtime())) {
-            fail(transient = !recovery.hasNext)
+            if (local == null && startupMs < 0 && recovery.finishStartup(player.totalBufferedDuration)) {
+                later(6_000) { fail(transient = !recovery.hasNext) }
+            } else fail(transient = !recovery.hasNext)
         }
     }
 
@@ -683,8 +700,9 @@ internal class Playback(
         clearShift()
         cancelAttempt()
         if (offline()) return waitForConnection()
-        if (errorCode != null) {
-            recovery.current?.let { health.failed(it, errorCode) }
+        recovery.current?.let {
+            if (errorCode != null) health.failed(it, errorCode)
+            health.rejectTrial(it)
         }
         if (!recovery.advance(SystemClock.elapsedRealtime(), transient) { health.recentSuccess(listOf(it)) }) {
             stopWithError(liveText("پخش این شبکه ممکن نشد. دوباره تلاش کنید یا شبکه را عوض کنید.", "Playback failed. Retry or switch channels."))
