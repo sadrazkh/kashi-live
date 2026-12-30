@@ -13,7 +13,7 @@ from persian_feed import build
 class Watch(unittest.TestCase):
     def test_missing_services_may_share_the_primary_provider(self):
         rows = gemwatch14.inventory()
-        self.assertEqual(len(set(gemwatch14.MISSING)),20)
+        self.assertEqual(len(set(gemwatch14.MISSING)),16)
         self.assertTrue(set(gemwatch14.MISSING).isdisjoint(r["id"] for r in rows))
         body = """#EXTINF:-1,GEM Fit
 https://ib.abntv.live/hls/otherfit.m3u8

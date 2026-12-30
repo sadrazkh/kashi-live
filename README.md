@@ -12,6 +12,13 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.26.0 preview
+
+- 6,770 bundled stations with 9,773 catalog paths. The 247 Persian and 291 sports stations overlap. The 6 daily and 74 optional additions are separate.
+- [GEM](docs/GEM26.md) now has 18 stations, including TV, Series, Drama, River and Rubix. Nine have an additional provider, including Fit and both Food channels. [Ekran Movies and Didaniha](docs/FARSI26.md) bring the Persian total with alternate paths to 96.
+- [Four sports channels and one documentary service](docs/SPORT26.md) were added. National Geographic still requires a personal stream. [Discovery and playback notes](docs/STATUS26.md) describe what was verified.
+- Use [the integration notes](docs/INTEGRATION.md) for host compatibility.
+
 ## Version 0.25.0 preview
 
 - Open **New channels** for Futbol Network and AyM Sports. IRIB 3 and Varzesh have two additional paths in total. The APK includes 6,759 stations, with 241 Persian and 287 sports entries. With all four packs and daily additions the count reaches 6,839.

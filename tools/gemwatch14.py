@@ -78,11 +78,23 @@ DIRECTORIES = {
 
 TWO_COLUMN = DIRECTORIES["GEM Online two-column list"]
 
-# Search terms only. GEMTV.tr collides with another network and is excluded.
+# Search terms only. The main GEM TV requires an explicit country-qualified ID.
 MISSING = tuple("GEM" + name + ".tr" for name in (
-    "24B AZ Academy Crypto Drama DramaPlus Latino Mifa MifaPlus ModernEconomy "
-    "Onyx Property River RiverPlus Rubix RubixPlus Series SeriesPlus TVPlus Travel"
+    "24B AZ Academy Crypto DramaPlus Latino Mifa MifaPlus ModernEconomy "
+    "Onyx Property RiverPlus RubixPlus SeriesPlus TVPlus Travel"
 ).split())
+EXPLICIT_TV = "GEMTV.tr"
+PERSIAN_TITLES = {
+    "Academy": "آکادمی", "Crypto": "کریپتو", "Drama": "دراما",
+    "Latino": "لاتینو", "Mifa": "میفا", "ModernEconomy": "مدرن اکونومی",
+    "Onyx": "اونیکس", "Property": "پراپرتی", "River": "ریور",
+    "Rubix": "روبیکس", "Series": "سریس", "Travel": "تراول",
+}
+PRIORITY = ("GEMFit.tr", "GEMFood.tr", "GEMFood2.tr")
+
+
+def missing(station):
+    return station in MISSING
 
 
 def key(title):
@@ -97,10 +109,15 @@ def key(title):
 
 def matches(body, reviewed):
     known = {urlsplit(r["url"]).hostname for r in reviewed}
-    stations = {key(r["id"].split(".")[0]): r["id"] for r in reviewed}
-    for station in MISSING:
+    stations = {key(r["id"].split(".")[0]): r["id"] for r in reviewed if r["id"] != EXPLICIT_TV}
+    for station in MISSING + tuple(stations.values()):
         title = station.split(".")[0]
         stations.setdefault(key(title), station)
+        persian = PERSIAN_TITLES.get(title[3:].removesuffix("Plus"))
+        if persian:
+            endings = (" پلاس", " +") if title.endswith("Plus") else ("",)
+            for ending in endings:
+                stations.setdefault(key("جم " + persian + ending), station)
         if title.endswith("Plus"):
             stations.setdefault(key(title[:-4] + "+"), station)
     aliases = labels()
@@ -124,11 +141,17 @@ def matches(body, reviewed):
             attrs = re.findall(r"""(?:^|\s)tvg-(id|name)\s*=\s*(["'])(.*?)\2""",
                                line[:boundary.end()], re.I)
             hints = set()
+            explicit_tv = any(field.lower() == "id" and re.fullmatch(
+                r"GEMTV\.tr(?:@(?:Main|SD))?", value.strip(), re.I)
+                for field, _, value in attrs)
             for field, _, value in attrs + [("title", "", line[boundary.end():])]:
                 if field.lower() == "id":
-                    value = re.sub(r"[.]tr(?:@main)?$", "", value, flags=re.I)
+                    value = re.sub(r"[.]tr(?:@(?:main|sd))?$", "", value.strip(), flags=re.I)
                 alias = key(value.strip())
-                station = stations.get(alias)
+                if explicit_tv and alias in ("gem", "gemtv", "جمتیوی"):
+                    station = EXPLICIT_TV
+                else:
+                    station = stations.get(alias)
                 if station:
                     hints.add(station)
                 elif alias.startswith(("gem", "جم")):
@@ -146,18 +169,23 @@ def matches(body, reviewed):
         station, hint = hint, None
         if station is None or len(line) > 512:
             continue
-        if not re.fullmatch(r"https://[a-zA-Z0-9.-]+/[a-zA-Z0-9_.:/-]+\.m3u8", line):
+        if not re.fullmatch(r"https://[a-zA-Z0-9.-]+/(?:[a-zA-Z0-9_.:/-]|%20)+\.m3u8", line):
             continue
         parsed = urlsplit(line)
         # A relay embedding another URL cannot establish a distinct upstream.
         if "//" in parsed.path:
             continue
+        # A directory may label Series Plus as Series. An unambiguous path
+        # component can veto a mismatch, but never identify a station alone.
+        if any(stations.get(key(part)) not in (None, station)
+               for part in parsed.path.replace("%20", " ").split("/") if part):
+            continue
         host = parsed.hostname
         if not accepted(dict(url=line)) or host.endswith(".workers.dev"):
             continue
-        same_provider = (host in known or host == "abntv.live" or host.endswith(".abntv.live")
+        same_provider = (host in known or host.endswith(".adabmedia.com") or host == "abntv.live" or host.endswith(".abntv.live")
                          or any(host.endswith("."+name) for name in known))
-        if (station not in MISSING and same_provider) or (station, host) in seen:
+        if (not missing(station) and same_provider) or (station, host) in seen:
             continue
         seen.add((station, host))
         yield station, host, line_no
@@ -181,7 +209,7 @@ def inspect_directory(url, reviewed):
 
 def audit():
     reviewed = inventory()
-    observed = set()
+    observed = {}
     available = 0
     print("### GEM directory watch")
     print()
@@ -198,16 +226,21 @@ def audit():
             continue
         available += 1
         print(f"- [{label}]({url}) found {len(entries)} possible matches")
-        observed.update((station, host) for station, host, _ in entries)
-        for station, host, line in entries[:32]:
-            role = "missing channel" if station in MISSING else "alternate"
-            print(f"  - {station} on {host} at line {line} ({role})")
+        for station, host, line in entries:
+            observed.setdefault((station, host), []).append((label, line))
     print()
-    print("Counts include up to 64 pairs per directory. The first 32 are shown.")
+    print("Counts include up to 64 pairs per directory. Showing up to 64 distinct leads globally.")
+    ordered = sorted(observed, key=lambda pair: (pair[0] not in PRIORITY, missing(pair[0]), pair))
+    for station, host in ordered[:64]:
+        sources = observed[station, host]
+        label, line = sources[0]
+        role = "missing channel" if missing(station) else "alternate"
+        print(f"- {station} on {host} ({role}, {len(sources)} lists). First in {label} at line {line}.")
     kind = "Directories read" if TWO_COLUMN in DIRECTORIES.values() else "Directories with EXTINF records"
     print(f"{kind}: {available}/{len(DIRECTORIES)}.")
     print(f"Distinct station and host pairs across available lists: {len(observed)}.")
-    print("Missing channel IDs with leads:", len({s for s, _ in observed if s in MISSING}))
+    print("Distinct candidate hosts:", len({host for _, host in observed}))
+    print("Missing channel IDs with leads:", len({s for s, _ in observed if missing(s)}))
     print("A different hostname alone does not establish an independent upstream.")
 
 

@@ -126,6 +126,11 @@ internal class Recovery(input: List<Source>) {
         return burst
     }
 
+    // Only demote a frozen route if a distinct equivalent later plays reliably.
+    fun frozenVideo() {
+        if (hasNext) stuttering = current
+    }
+
     // Only sustained playback earns a fresh round of retries.
     fun stable(): Source? {
         if (options.isNotEmpty()) start = (start + offset) % options.size
@@ -597,6 +602,7 @@ internal class Playback(
                 renderedOutputBufferCount
             } else null
             if (frames.frozen(now, count)) {
+                recovery.frozenVideo()
                 downshift()
                 fail(transient = !recovery.hasNext)
                 return@later

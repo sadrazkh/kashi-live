@@ -38,7 +38,7 @@ class SatelliteListTest {
         Catalog(app).use { db ->
             for (query in listOf("جم","GEM","جم گروپ","gem group")) {
                 val hits = db.search(query,"")
-                assertTrue(query,hits.size >= 13)
+                assertTrue(query,hits.size >= 18)
                 assertTrue(query,hits.all { "fas" in it.langs })
             }
             assertEquals("GEMFit.tr",db.search("جم فیت","fas").first().id)
@@ -48,7 +48,7 @@ class SatelliteListTest {
             assertEquals("KhaneHonarmandan.live", db.search("خانه هنرمندان","iran_movies").first().id)
             assertEquals("RaviTV.us", db.search("راوی","fas").first().id)
             assertFalse(install(file.readText()))
-            assertTrue(db.sources("GEMFit.tr").single().url.endsWith("/gemfit.m3u8"))
+            assertTrue(db.sources("GEMFit.tr").first().url.endsWith("/gemfit.m3u8"))
         }
     }
 
@@ -64,7 +64,7 @@ class SatelliteListTest {
                 assertEquals(before.count()+1,after.count())
                 assertEquals("GEMTest.tr", after.search("جم آزمایش","fas").first().id)
                 assertEquals("GEMTest.tr", after.search("gemtest","movies").first().id)
-                assertEquals(listOf("gemfitnew.m3u8","gemfit.m3u8"),after.sources("GEMFit.tr").map { it.url.substringAfterLast('/') })
+                assertEquals(listOf("gemfitnew.m3u8","gemfit.m3u8","stream.m3u8"),after.sources("GEMFit.tr").map { it.url.substringAfterLast('/') })
             }
         }
         list.reset()

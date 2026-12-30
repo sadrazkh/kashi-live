@@ -69,6 +69,18 @@ class RecoveryTest {
         assertEquals(VideoLimit.SAVE, lowerLimit(VideoLimit.SAVE,0))
     }
 
+    @Test fun frozenVideoRequiresAStableReplacement() {
+        val plan=Recovery(listOf(a,b.copy(lang="eng"),c))
+        plan.frozenVideo()
+        assertTrue(plan.advance(100,false))
+        assertEquals(c,plan.current)
+        assertEquals(a,plan.stable())
+        assertNull(plan.stable())
+        val single=Recovery(listOf(a))
+        single.frozenVideo()
+        assertNull(single.stable())
+    }
+
     @Test fun noFeedDoesNotRetry() {
         val plan = Recovery(emptyList())
         assertNull(plan.current)

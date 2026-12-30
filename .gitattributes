@@ -37,6 +37,7 @@ tools/sports24.json text eol=lf
 tools/farsi24.json text eol=lf
 tools/routes25.json text eol=lf
 tools/sport25.json text eol=lf
+tools/*26.json text eol=lf
 tools/packs23.json text eol=lf
 tools/dari23b.json text eol=lf
 tools/supplement23.json text eol=lf

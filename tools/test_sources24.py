@@ -82,7 +82,8 @@ https://alt.net/other.m3u8"""
             state = hls.history([row],state,slot*43200)
         self.assertEqual(row["window48h"],dict(observed=3,advancing=2,expected=4))
         self.assertEqual(row["window24h"],dict(observed=1,advancing=1,expected=2))
-        self.assertEqual(hls.history([],state,18*43200),{})
+        self.assertEqual(row["window168h"],dict(observed=3,advancing=2,expected=14))
+        self.assertEqual(hls.history([],state,27*43200),{})
         self.assertGreaterEqual(len(hls.priority_paths()),17)
 
     def test_rotation_and_advancement(self):

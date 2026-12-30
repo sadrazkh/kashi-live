@@ -42,7 +42,7 @@ class CatalogTests(unittest.TestCase):
     def test_reviewed_channel_supplements(self):
         q = self.db.execute
         arrivals = []
-        for source in ("farsi21", "sports21", "free21", "farsi22", "sports22", "free22", "supplement23", "dari23b", "farsi23", "sports23", "sports24", "farsi24", "routes25", "sport25"):
+        for source in ("farsi21", "sports21", "free21", "farsi22", "sports22", "free22", "supplement23", "dari23b", "farsi23", "sports23", "sports24", "farsi24", "routes25", "sport25", "gem26", "farsi26", "sport26"):
             raw = (TOOLS / (source + ".json")).read_bytes()
             digest = q("SELECT sha256 FROM provenance WHERE source=?", (source,)).fetchone()
             self.assertEqual(digest, (hashlib.sha256(raw).hexdigest(),))
@@ -58,7 +58,7 @@ class CatalogTests(unittest.TestCase):
                     self.assertEqual(q("SELECT count(*) FROM stream WHERE url=?", (row["url"],)).fetchone(), (1,))
                     rank = q("SELECT rank FROM stream WHERE url=?", (row["url"],)).fetchone()[0]
                     self.assertEqual(rank > 0, bool(row.get("alternate")))
-                    if source.endswith("25") and not row.get("alternate"):
+                    if source.endswith("26") and not row.get("alternate"):
                         arrivals.append(i)
         listed = (DATABASE.parent / "arrivals.txt").read_text(encoding="utf8").splitlines()
         self.assertEqual(arrivals, listed)
@@ -69,7 +69,7 @@ class CatalogTests(unittest.TestCase):
         q = self.db.execute
         self.assertEqual(q("PRAGMA integrity_check").fetchone()[0], "ok")
         self.assertEqual(q("PRAGMA user_version").fetchone()[0], 1)
-        self.assertEqual(q("SELECT count(*) FROM provenance").fetchone()[0], 25)
+        self.assertEqual(q("SELECT count(*) FROM provenance").fetchone()[0], 28)
         self.assertGreater(q("SELECT count(*) FROM channel").fetchone()[0], 0)
         for table in ("term", "stream"):
             for left, right in ((table, "channel"), ("channel", table)):

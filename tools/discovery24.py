@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 from build_catalog import accepted, DATABASE, TOOLS, load, normalize
 from domestic10 import read
+import index26
 from gemwatch14 import DIRECTORIES, TWO_COLUMN, key
 
 INTEREST = re.compile(r"persi(an|a)|iran|farsi|^gem|^nat(ional)?geo|sport|football|soccer|"
@@ -62,6 +63,9 @@ def playlist(body):
 def directories(source):
     try:
         body = read(source)
+        if source == index26.FATV:
+            rows = list(index26.persian_directory(body))
+            return rows, None if rows else "no matching directory rows"
         if source == TWO_COLUMN:
             body = "\n".join("#EXTINF:-1,"+n+"\n"+u for n,u in
                               re.findall(r"^(GEM [^,\r\n]{1,80}),(https://[^\s,]+)\r?$",body,re.M))
@@ -76,7 +80,7 @@ def analyze(data, stations, paths, lists):
     blocked.update(c["id"] for c in data["channels"] if c["closed"] or c["is_nsfw"])
     forbidden = {r["url"] for r in data["streams"] if r["channel"] in blocked}
     ids = {r["id"] for r in stations}
-    focus = {r["id"] for r in data["feeds"] if set(r["languages"]) & {"fas","far","pes","prs","prd"}}
+    focus = {r["channel"] for r in data["feeds"] if set(r["languages"]) & {"fas","far","pes","prs","prd"}}
     names = defaultdict(set)
     for r in data["channels"]+stations:
         if GROUPS.intersection(r["categories"]) or "fas" in r.get("languages",[]):
@@ -167,6 +171,17 @@ def priorities(data, result):
     return {k:sorted(v) for k,v in sorted(groups.items())}
 
 
+def changes(result, previous):
+    """Compare like runs. Missing lists do not prove a channel is gone."""
+    refs = sorted(r["ref"] for r in result["review"] if r["kind"] != "conflict")
+    if not isinstance(previous, list) or not all(isinstance(s, str) and re.fullmatch("[0-9a-f]{24}",s)
+                                                 for s in previous):
+        return dict(baseline=False, observed=len(refs)), refs
+    old, latest = set(previous), set(refs)
+    return dict(baseline=True, observed=len(refs), added=sorted(latest-old),
+                notObserved=sorted(old-latest)), refs
+
+
 def weekly():
     leads = {}
     for url in dict.fromkeys("/".join(u.split("/")[:5]) for u in DIRECTORIES.values()
@@ -185,18 +200,23 @@ if __name__ == "__main__":
     parser.add_argument("folder",type=Path)
     parser.add_argument("--online",action="store_true")
     parser.add_argument("--weekly",action="store_true")
+    parser.add_argument("--previous",type=Path)
     parser.add_argument("--out",type=Path,required=True)
     args=parser.parse_args()
     data,hashes=load(args.folder,False)
     lists=[("directory",list(enumerate(data["streams"],1)))]
     unavailable={}
     sources = dict(DIRECTORIES)
+    sources["FaTv / reviewed public paths"] = index26.FATV
     if args.online:
         if args.weekly:
             try:
                 sources.update(country_lists(json.loads(read(FREE_INDEX))))
             except (ValueError, OSError, http.client.HTTPException, AttributeError, TypeError) as exc:
                 unavailable["Free-TV index"]=type(exc).__name__
+            extra, errors = index26.expand(sources.values())
+            sources.update(extra)
+            unavailable.update(errors)
         with ThreadPoolExecutor(max_workers=5) as pool:
             for label,(rows,error) in zip(sources,pool.map(directories,sources.values())):
                 if error:
@@ -207,6 +227,21 @@ if __name__ == "__main__":
     result.update(exports=hashes,errors=unavailable,sources=sources,priorities=priorities(data,result))
     if args.weekly and args.online:
         result["linkedLists"]=weekly()
+        repos, errors = index26.repositories()
+        known = {"/".join(url.split("/")[3:5]).lower() for url in sources.values()
+                 if url.startswith("https://raw.githubusercontent.com/")}
+        result["repositoryLeads"] = [name for name in repos if name.lower() not in known]
+        unavailable.update(errors)
+    if args.previous:
+        previous = None
+        if args.previous.is_file() and args.previous.stat().st_size <= 2000000:
+            try:
+                previous = json.loads(args.previous.read_bytes())
+            except ValueError:
+                pass
+        result["changes"], state = changes(result, previous)
+        if state and len(state) <= 60000:
+            args.previous.write_text(json.dumps(state), encoding="utf8")
     args.out.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf8")
     print("Unassigned routes examined",result["unassignedScanned"],"unique leads",len(result["review"]),
           "source failures",len(unavailable))

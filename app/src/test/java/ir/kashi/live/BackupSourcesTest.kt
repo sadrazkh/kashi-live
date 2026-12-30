@@ -38,7 +38,7 @@ class BackupSourcesTest {
             }
             assertEquals(74,changed)
             assertEquals(162,added)
-            assertEquals(86,withAlternate)
+            assertEquals(96,withAlternate)
             assertEquals(2,db.sources("SimayeAzadi.uk").size)
             assertEquals(4,db.sources("IranInternational.uk").size)
             assertEquals(listOf("live.presstv.ir","ip2stream.iranpress.com"),

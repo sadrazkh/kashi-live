@@ -11,7 +11,7 @@ internal fun trackCode(value:String?):String {
     val code=value.orEmpty().lowercase(Locale.ROOT).substringBefore('-').substringBefore('_')
     return when(code) {
         "und","mul","zxx" -> ""
-        "per","fas","far" -> "fa"
+        "per","fas","far","pes" -> "fa"
         "eng" -> "en"
         "tur" -> "tr"
         "aze" -> "az"
@@ -124,6 +124,9 @@ internal class TrackMenu(context:Context, private val player:Player, private val
             val previous=paramsFor(type)
             val pick=candidates.firstOrNull { it.token==token && it.track==previous }
                 ?: candidates.firstOrNull { it.token==token }
+                // A backup can rename a track. Preserve role (main, commentary, etc.) first.
+                ?: candidates.firstOrNull { language.isNotEmpty() && it.language==language &&
+                    it.role.toString()==token.substringAfter('|',"").substringBefore('|') }
                 ?: candidates.firstOrNull { language.isNotEmpty() && it.language==language }
             val params=player.trackSelectionParameters
             val disabled=type==C.TRACK_TYPE_TEXT && pick==null

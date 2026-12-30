@@ -6,11 +6,13 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tools/discover22.py', 'tools/discovery24.py', 'tools/gemwatch14.py', 'tools/manifest24.py', 'tools/broadcasters23.py', '.github/workflows/discovery.yml']
+    paths: ['tools/discover22.py', 'tools/discovery24.py', 'tools/index26.py', 'tools/gemwatch14.py', 'tools/manifest24.py', 'tools/broadcasters23.py', '.github/workflows/discovery.yml']
 permissions:
   contents: read
 jobs:
   review:
+    env:
+      SCAN: ${{ (github.event.schedule == '19 4 * * 0' || github.event_name == 'workflow_dispatch') && 'weekly' || 'regular' }}
     if: github.repository == 'sadrazkh/kashi-live'
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -20,11 +22,16 @@ jobs:
           persist-credentials: false
       - name: Compare public directory metadata against the reviewed catalog
         run: python3 -B tools/discover22.py --fetch build/metadata > candidates.json
+      - uses: actions/cache@v4
+        with:
+          path: previous-leads.json
+          key: leads-v1-${{ env.SCAN }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: leads-v1-${{ env.SCAN }}-
       - name: Cross-reference public lists and review new linked directories on Sundays
         run: |
           extra=()
-          if [ "${{ github.event.schedule }}" = '19 4 * * 0' ] || [ "${{ github.event_name }}" = 'workflow_dispatch' ]; then extra+=(--weekly); fi
-          python3 -B tools/discovery24.py build/metadata --online "${extra[@]}" --out review.json
+          if [ "$SCAN" = weekly ]; then extra+=(--weekly); fi
+          python3 -B tools/discovery24.py build/metadata --online "${extra[@]}" --previous previous-leads.json --out review.json
       - uses: actions/upload-artifact@v4
         with:
           name: channels-for-review

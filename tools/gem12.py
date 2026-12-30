@@ -14,7 +14,7 @@ from check_alternates10 import sample
 
 
 # Only GEM station/address pairs determine the review digest.
-REVIEWED = "3ac726c73a426b9aba11a59534d85ebf914c2675763586694dc871fc7da65628"
+REVIEWED = "b3b0cb9d4710c1843f779c5f2ccbf5cc869ac40c7247f5b8df9c3ceea8d629c5"
 
 
 def select(primary, backups):
@@ -34,7 +34,7 @@ def select(primary, backups):
             ids.add(station)
             addresses.add(url)
             rows.append(dict(id=station, url=url, role=role))
-    if len(ids) != 13 or len(rows) > 65:
+    if len(ids) != 18 or len(rows) > 65:
         raise ValueError("Unexpected GEM inventory")
     return rows
 
@@ -43,7 +43,9 @@ def inventory():
     def load(name):
         return json.loads(Path(__file__).with_name(name).read_bytes())
 
-    rows = select(load("reviewed9.json"), load("alternates11.json"))
+    extra = load("gem26.json")
+    rows = select(load("reviewed9.json") + [r for r in extra if not r.get("alternate")],
+                  load("alternates11.json") + [r for r in extra if r.get("alternate")])
     pairs = sorted((row["id"], row["url"]) for row in rows)
     digest = hashlib.sha256(json.dumps(pairs).encode()).hexdigest()
     if digest != REVIEWED:

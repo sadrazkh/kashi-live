@@ -54,19 +54,19 @@ def advertised(master):
 
 
 def history(rows, previous, now):
-    """Keep the last four 12-hour UTC slots per URL. Repeated runs cannot mask a failure."""
+    """Keep the last fourteen 12-hour UTC slots per URL. Repeated runs cannot mask a failure."""
     slot = now // 43200
     saved = {}
     for ref, values in previous.items():
         if isinstance(values,dict) and re.fullmatch("[0-9a-f]{24}",ref):
-            kept = {str(i):values[str(i)] for i in range(slot-3,slot+1)
+            kept = {str(i):values[str(i)] for i in range(slot-13,slot+1)
                     if type(values.get(str(i))) is bool}
             if kept:
                 saved[ref] = kept
     for row in rows:
         values = saved.setdefault(row["ref"],{})
         values[str(slot)] = values.get(str(slot),True) and row["advanced"]
-        for hours in (24,48):
+        for hours in (24,48,168):
             samples = [values[str(i)] for i in range(slot-hours//12+1,slot+1) if str(i) in values]
             row[f"window{hours}h"] = dict(observed=len(samples),advancing=sum(samples),
                                           expected=hours//12)
@@ -76,8 +76,16 @@ def history(rows, previous, now):
 def priority_paths():
     # Include GEM primaries and newly reviewed routes independently of the daily rotation.
     from gem12 import inventory
-    return inventory() + [row for name in ("routes25.json", "sport25.json")
+    return inventory() + [row for name in ("routes25.json", "sport25.json", "farsi26.json", "sport26.json")
                           for row in json.loads(Path(__file__).with_name(name).read_bytes())]
+
+
+# Explicitly reviewed public metadata destinations. Never install these in the app.
+RECHECK = [
+    dict(id="PROSportInternational.my", url="https://proshls.wns.live/hls/stream.m3u8"),
+    dict(id="ITVLife.ir", url="https://ca1.buximedia.com/itv/life/tracks-v1a1/mono.m3u8"),
+    dict(id="VOX1.ir", url="https://hls.vox1.live/hls/stream.m3u8"),
+]
 
 
 def sample(url, fetch=read, details=None):
@@ -139,6 +147,7 @@ if __name__ == "__main__":
     # Keep a cohort for two UTC days so the twice-daily job can compare four windows.
     paths = rotation(now.toordinal()) + priority_paths()
     rows = audit(list({r["url"]: r for r in paths}.values()))
+    retry = audit(RECHECK)
     previous = {}
     if opts.history and opts.history.is_file() and opts.history.stat().st_size <= 128000:
         try:
@@ -147,8 +156,8 @@ if __name__ == "__main__":
                 previous = state
         except ValueError:
             pass
-    saved = history(rows,previous,int(now.timestamp()))
+    saved = history(rows+retry,previous,int(now.timestamp()))
     if opts.history:
         opts.history.write_text(json.dumps(saved,sort_keys=True),encoding="utf8")
-    opts.out.write_text(json.dumps(dict(utc=now.isoformat(),samples=rows),indent=2),encoding="utf8")
+    opts.out.write_text(json.dumps(dict(utc=now.isoformat(),samples=rows,reviewOnly=retry),indent=2),encoding="utf8")
     print(sum(r["advanced"] for r in rows), "advancing playlists of", len(rows))

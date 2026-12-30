@@ -1,2 +1,11 @@
-FutbolNetwork.mx
-AyMSports.mx
+GEMSeries.tr
+GEMTV.tr
+GEMDrama.tr
+GEMRubix.tr
+GEMRiver.tr
+EkranMovies.ir
+ASports.pk
+PTVSports.pk
+TenSportsPakistan.pk
+geTV.br
+ClickTVChile.cl

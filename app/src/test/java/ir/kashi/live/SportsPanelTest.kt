@@ -78,7 +78,16 @@ class SportsPanelTest {
     @Test fun reviewedStationsAndBilingualSportsSearch() {
         Catalog(org.robolectric.RuntimeEnvironment.getApplication()).use { db ->
             val ids = db.arrivals
-            assertEquals(listOf("FutbolNetwork.mx","AyMSports.mx"),ids)
+            assertEquals(11,ids.size)
+            assertTrue(ids.containsAll(listOf("GEMSeries.tr","GEMTV.tr","EkranMovies.ir","ASports.pk")))
+            assertTrue(ids.all { db.sources(it).isNotEmpty() })
+            for (id in listOf("GEMFit.tr","GEMFood.tr","GEMFood2.tr")) {
+                val paths = db.sources(id)
+                assertEquals(2,paths.size)
+                assertEquals(1,paths.map { it.feed to it.lang }.distinct().size)
+                assertTrue(paths.first().url.startsWith("https://ib.abntv.live/"))
+                assertTrue(paths.last().url.startsWith("https://cp12.adabmedia.com/"))
+            }
             assertEquals("FutbolNetwork.mx",db.search("Futbol Network","football").first().id)
             assertEquals("AyMSports.mx",db.search("AyM Sports","sports").first().id)
             for (id in listOf("IRIB3.ir","VarzeshTV.ir")) {

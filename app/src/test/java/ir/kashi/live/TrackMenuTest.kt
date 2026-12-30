@@ -16,10 +16,24 @@ import org.robolectric.annotation.Config
 @Config(sdk=[35])
 class TrackMenuTest {
     private val app get()=RuntimeEnvironment.getApplication()
-    private fun group(id:String,lang:String,sub:Boolean=false,selected:Boolean=false):Tracks.Group {
-        val format=Format.Builder().setLanguage(lang).setId(id)
+    private fun group(id:String,lang:String,sub:Boolean=false,selected:Boolean=false,role:Int=0,label:String=""):Tracks.Group {
+        val format=Format.Builder().setLanguage(lang).setId(id).setRoleFlags(role).setLabel(label)
             .setSampleMimeType(if(sub) "text/vtt" else "audio/mp4a-latm").build()
         return Tracks.Group(TrackGroup(id,format),false,intArrayOf(C.FORMAT_HANDLED),booleanArrayOf(selected))
+    }
+
+    @Test fun renamedBackupTracksKeepTheRoleAndPersianLanguage() {
+        val player=ExoPlayer.Builder(app).build()
+        try {
+            val menu=TrackMenu(app,player)
+            menu.reset("Film")
+            menu.changed(Tracks(listOf(group("1","pes",role=C.ROLE_FLAG_MAIN,label="Original"))))
+            menu.options(false){}.last().select()
+            menu.reset("Film")
+            val main=group("2","fa",role=C.ROLE_FLAG_MAIN,label="Dub")
+            menu.changed(Tracks(listOf(group("3","fa",role=C.ROLE_FLAG_COMMENTARY),main)))
+            assertTrue(main.mediaTrackGroup in player.trackSelectionParameters.overrides)
+        } finally { player.release() }
     }
 
     @Test fun rememberByStationAndRestoreAcrossDifferentManifests() {

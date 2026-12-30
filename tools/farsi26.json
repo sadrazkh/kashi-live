@@ -1,0 +1,21 @@
+[
+  {
+    "id": "EkranMovies.ir",
+    "name": "Ekran Movies",
+    "fa": "اکران مووی",
+    "country": "IR",
+    "cats": "movies",
+    "lang": "fas",
+    "url": "https://cp12.adabmedia.com/hls/ekranm/stream.m3u8"
+  },
+  {
+    "id": "DidanihaTV.live",
+    "name": "Didaniha TV",
+    "fa": "دیدنی‌ها",
+    "country": "",
+    "cats": "entertainment",
+    "lang": "fas",
+    "url": "https://932y493eljv8-hls-live.5centscdn.com/didiptv3/aniha3.stream/playlist.m3u8",
+    "alternate": true
+  }
+]
