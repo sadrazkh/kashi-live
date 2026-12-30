@@ -58,6 +58,29 @@ internal class QualityChoices(private val prefs:SharedPreferences) {
     }
 }
 
+/** A decoder can keep its old output size after a successful track switch. */
+internal class PictureSwitch {
+    private var target=0
+    private var mismatchSince=-1L
+
+    fun request(height:Int=0) {
+        target=height
+        mismatchSince=-1L
+    }
+
+    fun needsRestart(now:Long,input:Int,output:Int):Boolean {
+        if (target==0) return false
+        if (output==target) request()
+        else if (input!=target || output<=0) mismatchSince=-1L
+        else if (mismatchSince<0) mismatchSince=now
+        else if (now-mismatchSince>=4000L) {
+            request()
+            return true
+        }
+        return false
+    }
+}
+
 internal fun qualityBadge(height:Int) = when {
     height>=2160 -> "4K"
     height>=1080 -> "FHD"
@@ -65,7 +88,15 @@ internal fun qualityBadge(height:Int) = when {
     else -> ""
 }
 
-internal fun videoDetails(format:Format?):String {
+/** Media time, never transfer time. Ignore partials, init data and invalid clocks. */
+internal fun segmentRate(bytes:Long,startMs:Long,endMs:Long):Int {
+    if (bytes !in 16_384L..64_000_000L || startMs<0 || endMs<=startMs) return 0
+    val length=endMs-startMs
+    if (length !in 1_000L..30_000L) return 0
+    return (bytes*8000L/length).takeIf { it in 32_000L..150_000_000L }?.toInt() ?: 0
+}
+
+internal fun videoDetails(format:Format?,sampleBps:Int=0):String {
     format ?: return ""
     val parts=ArrayList<String>(4)
     val fps=format.frameRate
@@ -78,9 +109,10 @@ internal fun videoDetails(format:Format?):String {
         else -> null
     }?.let { parts.add(it) }
     // Avoid using instantaneous network transfer speed or an advertised peak as average usage.
-    val bps=format.averageBitrate
+    val bps=if (format.averageBitrate>0) format.averageBitrate else sampleBps
     if (bps>0) {
-        parts.add(String.format(Locale.ROOT,"%.2f Mbps",bps/1e6))
+        val prefix=if (format.averageBitrate>0) "" else "≈ "
+        parts.add(prefix+String.format(Locale.ROOT,"%.2f Mbps",bps/1e6))
         parts.add(String.format(Locale.ROOT,"≈ %.2f GB/h",bps*0.00000045))
     }
     return parts.joinToString("  ·  ")

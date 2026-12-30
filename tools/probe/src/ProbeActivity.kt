@@ -39,7 +39,7 @@ class ProbeActivity : Activity() {
         Catalog(this).use { db ->
             for (id in intent.getStringExtra("stations").orEmpty().split(',').distinct().take(32)) {
                 if (!id.matches(Regex("[a-zA-Z0-9_.+-]{1,90}"))) continue
-                val sources = if (mode=="quality" && id=="Fixture.live")
+                val sources = if (mode=="quality" && id in setOf("Fixture.live","FixtureLow.live","FixtureHigh.live"))
                     listOf(Source("asset:///quality/master.m3u8","Main","und",""))
                     else db.sources(id).take(5)
                 if (sources.isEmpty()) {
@@ -83,7 +83,7 @@ class ProbeActivity : Activity() {
         data.put("seconds",seconds).put("api",android.os.Build.VERSION.SDK_INT)
         val started = SystemClock.elapsedRealtime()
         var terminal=false
-        val live = Playback(this,video,{}, { playing -> if (!playing) terminal=true },if (id=="Fixture.live")
+        val live = Playback(this,video,{}, { playing -> if (!playing) terminal=true },if (id in setOf("Fixture.live","FixtureLow.live","FixtureHigh.live"))
             androidx.media3.datasource.DefaultDataSource.Factory(this) else null)
         engine = live
         // Debug classes are never minified. Keep the release engine free of test hooks.
@@ -92,7 +92,17 @@ class ProbeActivity : Activity() {
             get(live) as ExoPlayer
         }
         player.volume=0f
+        val changeQuality=intent.getStringExtra("mode")=="quality"
+        val loads=JSONArray()
         player.addAnalyticsListener(object : androidx.media3.exoplayer.analytics.AnalyticsListener {
+            override fun onLoadCompleted(
+                eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
+                loadEventInfo: androidx.media3.exoplayer.source.LoadEventInfo,
+                mediaLoadData: androidx.media3.exoplayer.source.MediaLoadData
+            ) {
+                if (changeQuality && loads.length()<80 && mediaLoadData.dataType==C.DATA_TYPE_MEDIA)
+                    loads.put(mediaLoadData.trackFormat?.height ?: -1)
+            }
             override fun onVideoDecoderInitialized(
                 eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
                 decoderName: String, initializedTimestampMs: Long, initializationDurationMs: Long
@@ -109,8 +119,10 @@ class ProbeActivity : Activity() {
         var sustained = false
         var lastProgress = 0L
         var longestGap = 0L
-        val changeQuality=intent.getStringExtra("mode")=="quality"
         var target=0
+        var decodedSince=-1L
+        var confirmedFrames=0
+        val diagnostics=JSONArray()
         var changed=false
         fun finishPath(outcome:String) {
             if (done || closed || test!=index) return
@@ -121,6 +133,7 @@ class ProbeActivity : Activity() {
             val gap=if (lastProgress==0L) 0 else maxOf(longestGap,SystemClock.elapsedRealtime()-lastProgress)
             val status=if (result=="verified" && (gap>=8000L || !player.isPlaying)) "stalled" else result
             data.put("maxFrameGapMs",gap).put("trace",trace)
+            if (changeQuality) data.put("loadedHeights",loads).put("qualityTrace",diagnostics)
             data.put("result",status).put("elapsedMs",SystemClock.elapsedRealtime()-started)
                 .put("firstFrameMs",firstFrame).put("renderedAfterFirst",rendered)
                 .put("stalls",stalls).put("errors",errors)
@@ -143,13 +156,29 @@ class ProbeActivity : Activity() {
             val current=frames()
             if (changeQuality && firstFrame>=0 && player.isPlaying) {
                 val height=player.videoSize.height
+                val selected=player.currentTracks.groups.filter { it.type==C.TRACK_TYPE_VIDEO }.flatMap { group ->
+                    (0 until group.length).filter { group.isTrackSelected(it) }.map { group.getTrackFormat(it).height }
+                }
+                val override=player.trackSelectionParameters.overrides.values.firstOrNull { it.type==C.TRACK_TYPE_VIDEO }
+                val locked=override?.trackIndices?.firstOrNull()?.let { override.mediaTrackGroup.getFormat(it).height }
+                if (diagnostics.length()<96) diagnostics.put(JSONArray(listOf(now-started,player.currentPosition,
+                    height,player.videoFormat?.height,live.resolution,selected,locked,current)))
                 if (target==0 && height>0 && live.heights.size>1 && now-started-firstFrame>=2000) {
                     target=live.heights.firstOrNull { it!=height } ?: 0
                     data.put("choices",JSONArray(live.heights)).put("initial",height).put("requested",target)
                     if (target>0) live.quality(VideoLimit(target))
-                } else if (target>0 && height==target && current>highWater) {
-                    changed=true
-                    data.put("decoded",height)
+                } else if (target>0 && height==target && player.videoFormat?.height==target &&
+                    selected==listOf(target) && locked==target && live.resolution.endsWith("×$target")) {
+                    if (decodedSince<0L || current<confirmedFrames) {
+                        decodedSince=now
+                        confirmedFrames=current
+                    } else if (current>confirmedFrames+1 && now-decodedSince>=1500) {
+                        changed=true
+                        data.put("decoded",height)
+                    }
+                } else {
+                    decodedSince=-1L
+                    changed=false
                 }
             }
             player.videoFormat?.takeUnless { data.has("codec") }?.let { format ->
@@ -171,6 +200,10 @@ class ProbeActivity : Activity() {
             }
             if (trace.length()<50) trace.put(JSONArray(listOf(now-started,player.playbackState,
                 player.currentPosition,player.totalBufferedDuration,current,player.isLoading)))
+            if (current<highWater) {
+                initialFrames-=highWater
+                highWater=0
+            }
             if (current>highWater && firstFrame>=0) {
                 if (lastProgress!=0L) longestGap=maxOf(longestGap,now-lastProgress)
                 lastProgress=now
@@ -213,6 +246,8 @@ class ProbeActivity : Activity() {
             if (audioOnly) finishPath("audio only") else sustained=true
         }
         live.station(id)
+        if (changeQuality && id=="FixtureLow.live") live.quality(VideoLimit(240))
+        if (changeQuality && id=="FixtureHigh.live") live.quality(VideoLimit(480))
         live.start(id,sources)
         main.postDelayed({finishPath("timeout")},seconds*1000L+15000L)
     }

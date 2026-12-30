@@ -40,3 +40,20 @@ No credentials, cookies, custom Origin or Referer were supplied. These samples e
 ## Android 14 emulator
 
 A five-minute run on the existing primary for Kids rendered 7,486 frames after the first picture and registered no rebuffer. Food 2 produced a picture after 3.17 seconds, then stalled during the test. The longest gap in frame progress was 188.6 seconds. The cause of that interruption is unknown. Review of the recovery budget uncovered a separate issue. With only one eligible source the slow-start allowance could consume the entire reconnect deadline after stable playback. The final code reserves a fresh retry after sustained playback. This change has a deterministic regression test. The five-minute run preceded the change. Do not treat it as evidence that Food 2 is fixed or that these interlaced backups work on a physical box.
+
+A subsequent isolated run with the revised retry budget sustained the Food 2 primary at 1280×720 for 300 seconds after the first picture. It rendered 7,355 additional frames, with zero rebuffer events and a longest sampled frame gap of 2.076 seconds. No reconnect was needed, so this is not an end-to-end recovery test. Both cp12 backups stalled after ten additional frames on the API 34 Goldfish H.264 decoder. Both reported 1920×1080 with frame-only coding disabled. Neither qualifies as a verified fallback on this device.
+
+A final 30-second check per primary with the quality changes in place also passed at 1280×720. Food 2 rendered 750 additional frames and Kids rendered 745. Neither rebuffered.
+
+## Follow-up playlist sampling
+
+On 30 December 2026 from 19:02:25 to 19:05:37 UTC, a separate client sampled both ib.abntv.live primaries every six seconds. Each station had its own persistent HTTPS session. All 33 playlist GETs and all 33 segment HEADs per station returned HTTP 200. HEAD requests alternated between the newest and third-newest segments. The probe downloaded no segment bodies.
+
+| Station | Media sequence | First playlist GET | Median playlist GET | Median segment HEAD |
+| --- | --- | ---: | ---: | ---: |
+| Food 2 | 283661 to 283699 | 1.00 s | 0.14 s | 0.14 s |
+| Kids | 32663 to 32701 | 1.01 s | 0.15 s | 0.14 s |
+
+Every playlist advanced between checks and contained 15 five-second segments. None advertised a gap or discontinuity. The server's Date and Last-Modified headers differed by zero to four seconds. The 188.6-second frame stall exceeded the entire 75-second playlist window. A reconnect after such a pause should start from a fresh live position. This independent sample cannot explain the earlier stall or verify segment downloads or decoding.
+
+The [IPTV-Org.pro Kids listing](https://iptv-org.pro/channels/tr/gemkids/) also referenced a OneTV manifest. A plain HTTPS request without credentials or query parameters returned HTTP 403. No new progressive backup qualified.

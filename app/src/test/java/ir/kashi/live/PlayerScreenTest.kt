@@ -41,6 +41,8 @@ class PlayerScreenTest {
         override var heights=listOf(360,720)
         override var resolution="1280×720"
         override val videoInfo="25 fps  ·  H.264"
+        var notifySize:(String)->Unit={}
+        override fun onResolution(receive:(String)->Unit) { notifySize=receive }
         var quality = VideoLimit.AUTO
         var audioChoice = 0
         var emit: (String) -> Unit = {}
@@ -203,6 +205,21 @@ class PlayerScreenTest {
         tap("کیفیت")
         tap("بعدی")
         tap("پیش‌فرض برنامه")
+        assertEquals(VideoLimit.AUTO,fake.quality)
+    }
+
+    @Test fun menuRefreshesWhenManifestArrivesAndKeepsSelectedScope() {
+        fake.heights=emptyList()
+        tap("نمایش کنترل پخش")
+        tap("کیفیت")
+        tap("همهٔ شبکه‌ها")
+        assertNull(find(screen.view,"۵۷۶"))
+        fake.heights=listOf(576,720)
+        fake.notifySize("1280×720")
+        assertNotNull(find(screen.view,"فقط این شبکه"))
+        tap("۵۷۶")
+        assertEquals(VideoLimit(576),fake.quality)
+        screen.show(channel.copy(id="Other.ir"),feeds)
         assertEquals(VideoLimit.AUTO,fake.quality)
     }
 

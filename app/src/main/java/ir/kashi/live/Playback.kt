@@ -227,6 +227,8 @@ internal class Playback(
     override fun timing(ms:Int) { sync.delayMs=ms }
     override val selectedLanguages get()=tracks.description()
     private var lastTransfer=""
+    private var segmentBps=0
+    private var segmentHeight=0
     private var lastSample=0L
     override val downloadRate get()=if(SystemClock.elapsedRealtime()-lastSample in 0L..15_000L) lastTransfer else ""
     private val player = ExoPlayer.Builder(context,sync)
@@ -246,6 +248,14 @@ internal class Playback(
                                              mediaLoadData:MediaLoadData) {
                     if (closed || local!=null || mediaLoadData.dataType!=C.DATA_TYPE_MEDIA ||
                         loadEventInfo.uri.scheme !in listOf("https","http")) return
+                    val format=mediaLoadData.trackFormat
+                    if (mediaLoadData.trackType==C.TRACK_TYPE_VIDEO || (format?.height ?: 0)>0) {
+                        val rate=segmentRate(loadEventInfo.bytesLoaded,mediaLoadData.mediaStartTimeMs,mediaLoadData.mediaEndTimeMs)
+                        if (rate>0) {
+                            segmentHeight=format?.height ?: 0
+                            segmentBps=rate
+                        }
+                    }
                     val sample=measuredRate(loadEventInfo.bytesLoaded,loadEventInfo.loadDurationMs)
                     if(sample.isNotBlank()) {
                         lastTransfer=sample
@@ -340,7 +350,9 @@ internal class Playback(
 
     private var variants=emptyMap<Int,androidx.media3.common.TrackSelectionOverride>()
     override val heights get()=variants.keys.toList()
-    override val videoInfo get()=if (frame && !closed) videoDetails(player.videoFormat) else ""
+    override val videoInfo get()=if (frame && !closed) videoDetails(player.videoFormat,
+        if (segmentHeight==player.videoSize.height || segmentHeight<=0 && variants.size<=1) segmentBps else 0) else ""
+    private val pictureSwitch=PictureSwitch()
     private var preference = VideoLimit.AUTO
     private var limited = false
     private var connectedAt = 0L
@@ -355,6 +367,8 @@ internal class Playback(
     // Media3 can exceed a cap if there is no matching supported variant. Never suppress video.
     override fun quality(value: VideoLimit) {
         if (closed) return
+        pictureSwitch.request(if (frame && local==null && variants.size>1 && value.height in variants &&
+            player.videoSize.height!=value.height) value.height else 0)
         preference = value
         limited = false
         applyLimit(value)
@@ -497,6 +511,7 @@ internal class Playback(
         stopWatchingNetwork()
         listener?.let { player.removeListener(it) }
         listener = null
+        pictureSwitch.request()
         variants=emptyMap()
         limited=false
         applyLimit(preference)
@@ -506,6 +521,8 @@ internal class Playback(
         if (!closed) { discontinuity(); tracks.reset(stationId) }
         pictureSize = ""
         lastTransfer = ""
+        segmentBps=0
+        segmentHeight=0
         if (!closed) report("")
         frames.reset()
         buffering = false
@@ -628,6 +645,17 @@ internal class Playback(
                 ensureUpdated()
                 renderedOutputBufferCount
             } else null
+            if (visible && pictureSwitch.needsRestart(now,player.videoFormat?.height ?: 0,player.videoSize.height)) {
+                // Recreate a stale decoder once on the same item. Keep VOD position and track preferences.
+                val live=player.isCurrentMediaItemLive
+                frames.reset()
+                frame=false
+                waitForVideo()
+                player.stop()
+                if (live) player.seekToDefaultPosition()
+                player.prepare()
+                return@later
+            }
             if (frames.frozen(now, count)) {
                 if (local==null) recovery.current?.let { health.frozen(it) }
                 recovery.frozenVideo()

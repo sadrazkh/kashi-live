@@ -56,6 +56,7 @@ internal class PlayerScreen(
     private val qualityChoices=QualityChoices(prefs)
     private var limit=VideoLimit.AUTO
     private var localChoice=false
+    private var displayedHeights=emptyList<Int>()
     private var shortcut=false
     private val qualityKey=button(liveText("کیفیت","Quality")) {
         shortcut=true
@@ -314,7 +315,11 @@ internal class PlayerScreen(
             live.onResolution {
                 if (!closed && live===engine) {
                     refreshFormat(it)
-                    if(panel.isShown) refreshDetails()
+                    if(panel.isShown) {
+                        if (layer==Layer.LIMIT && displayedHeights!=live.heights)
+                            openOptions(Layer.LIMIT,keepScope=true)
+                        else refreshDetails()
+                    }
                 }
             }
             live.onVerified { source,ms,stalls,audio ->
@@ -609,12 +614,13 @@ internal class PlayerScreen(
         else openSettings(item)
     }
 
-    private fun openOptions(item: Layer) {
+    private fun openOptions(item: Layer,keepScope:Boolean=false) {
         val id=channel?.id.orEmpty()
         val heights=engine?.heights.orEmpty()
         val available = when (item) {
             Layer.LIMIT -> {
-                localChoice=qualityChoices.custom(id)
+                if (!keepScope) localChoice=qualityChoices.custom(id)
+                displayedHeights=heights
                 qualityKey.visibility=View.GONE
                 fun applyChoice(value:VideoLimit?) {
                     if (closed || channel?.id!=id) return
@@ -634,7 +640,7 @@ internal class PlayerScreen(
                             else ui.activity.note(liveText("کیفیت‌های منبع تغییر کرد","Source qualities changed"))
                         })
                     }
-                    if (localChoice) add(StreamOption(liveText("پیش‌فرض برنامه","Use default"),false) { applyChoice(null) })
+                    if (qualityChoices.custom(id)) add(StreamOption(liveText("پیش‌فرض برنامه","Use default"),false) { applyChoice(null) })
                 }
             }
             else -> engine?.options(item == Layer.SUBTITLES).orEmpty()

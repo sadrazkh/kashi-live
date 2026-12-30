@@ -20,3 +20,9 @@ The [sampler](../tools/manifest24.py) compared clear HTTPS playlist sequences at
 | Auto TV | 94646227 → 94646233 | 94646249 → 94646255 | The title and path agree, but neither establishes a sports or documentary schedule. |
 
 Rally.TV FAST+ and History Xtreme Outdoor correspond to existing catalog brands. Wildest Wish TV is a [music and lifestyle channel](https://www.roku.com/whats-on/movies/wildest-wish-tv?id=d83d6be7b341627a684370f9b85070a2). The German SPORT BILD TV listing in [Kodinerds](https://github.com/jnk22/kodinerds-iptv/blob/master/iptv/clean/clean_tv.m3u) returned HTTP 401 on the first check. No credentials were supplied.
+
+## National Geographic follow-up
+
+[Abu Dhabi Media Network](https://www.admn.ae/ar/Article/4619110/under-a-strategic-partnership-with-abu-dhabi-media-adtv-cont) lists National Geographic Abu Dhabi among the live channels moving to STARZPLAY. The [Arabic](https://starzplay.com/ar/admn/movies/national-geographic-abu-dhabi/720335400128) and [English](https://starzplay.com/en/admn/movies/national-geographic-abu-dhabi/720335400128) pages identified the same channel under ID 720335400128. Neither page exposed a direct HLS playlist in its HTML. The [ADMN landing page](https://starzplay.com/en/admn) contained HLS links but no matching channel ID or name, so those links were excluded.
+
+The sampled [Pluto TV](https://github.com/BuddyChewChew/pluto/blob/main/pluto_all.m3u), [Plex, Roku and Samsung TV Plus](https://github.com/BuddyChewChew/app-m3u-generator/tree/main/playlists) and [Nexonic](https://nexonic-technologies.github.io/nexonic-iptv/playlists/all.m3u) lists had no matching National Geographic or Nat Geo name. This review covers only the published listings checked. No additional direct playlist qualified for sampling.

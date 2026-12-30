@@ -18,6 +18,27 @@ class VideoQualityTest {
     private fun video(height:Int,role:Int=0)=Format.Builder().setSampleMimeType("video/avc")
         .setHeight(height).setRoleFlags(role).build()
 
+    @Test fun onlyRestartsOnceForSustainedDecoderMismatch() {
+        val pending=PictureSwitch()
+        assertFalse(pending.needsRestart(0,240,480))
+        pending.request(240)
+        assertFalse(pending.needsRestart(1,480,480))
+        assertFalse(pending.needsRestart(8000,240,480))
+        assertFalse(pending.needsRestart(11999,240,480))
+        assertTrue(pending.needsRestart(12000,240,480))
+        assertFalse(pending.needsRestart(18000,240,480))
+        assertFalse(pending.needsRestart(24000,240,480))
+        pending.request(480)
+        assertFalse(pending.needsRestart(25000,480,240))
+        assertFalse(pending.needsRestart(27000,480,480))
+        assertFalse(pending.needsRestart(31000,480,240))
+        assertFalse(pending.needsRestart(37000,480,240))
+        pending.request(240)
+        assertFalse(pending.needsRestart(40000,240,480))
+        pending.request()
+        assertFalse(pending.needsRestart(46000,240,480))
+    }
+
     @Test fun supportsOnlyPlayableVideoAndDeduplicatesHeights() {
         val group=TrackGroup("main",video(720),video(240),video(720),video(2160),
             video(360,C.ROLE_FLAG_TRICK_PLAY),video(-1))
@@ -36,6 +57,16 @@ class VideoQualityTest {
         assertEquals("29.97 fps  ·  H.264  ·  2.00 Mbps  ·  ≈ 0.90 GB/h",videoDetails(format))
         assertEquals("H.264",videoDetails(video(360).buildUpon().setPeakBitrate(500_000).build()))
         assertEquals("",videoDetails(null))
+    }
+
+    @Test fun singleRateStreamsUseMediaTimeAndIgnoreInvalidSamples() {
+        val bps=segmentRate(1_250_000,1000,6000)
+        assertEquals(2_000_000,bps)
+        assertEquals("H.264  ·  ≈ 2.00 Mbps  ·  ≈ 0.90 GB/h",videoDetails(video(720),bps))
+        assertEquals(0,segmentRate(1_250_000,C.TIME_UNSET,6000))
+        assertEquals(0,segmentRate(1_250_000,5000,5000))
+        assertEquals(0,segmentRate(Long.MAX_VALUE,100,5000))
+        assertEquals(0,segmentRate(1,0,5000))
     }
 
     @Test fun savedPreferencesMigrateAndRemainIndependentAndBounded() {
