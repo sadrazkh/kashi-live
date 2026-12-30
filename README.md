@@ -6,6 +6,8 @@ Kashi Live is a standalone, Persian-first live TV client for Android boxes. The 
 
 [Search results](docs/screenshots/search.png) · [On-screen keyboard](docs/screenshots/keyboard.png)
 
+There is also a version for [Samsung and LG TVs](docs/SMART-TV.md), made from the same channels.
+
 ## First run
 
 Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, select **کاشی لایو** and optionally pin the app to a tile. No change to Kashi TV is required. Open the search field to use the built-in keyboard, or focus the editable field and send text through the existing paired Kashi phone. Down selects the first card. OK starts playback. The results page and the search text are retained while viewing a stream.
