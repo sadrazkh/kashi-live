@@ -31,14 +31,50 @@ def persian_directory(text):
                 seen.add(url)
 
 
+JSON_LISTS = {
+    "FaTv bundled list": "https://raw.githubusercontent.com/DarkNamaTv/Tv/HEAD/app/src/main/assets/channels.json",
+    "Iran TV metadata": "https://raw.githubusercontent.com/Momo1530/iptv-iran/HEAD/data/channels.json",
+    "Iran free playlist": "https://raw.githubusercontent.com/Thehosseinzarei/iran-free-iptv-playlist/HEAD/playlist.json",
+    "Iran curated": "https://raw.githubusercontent.com/shayanline/iptv-iran/HEAD/data/curated.json",
+}
+
+
+def structured(text):
+    """Use array positions as citations. Do not follow URLs, headers or nested lists."""
+    from build_catalog import accepted
+    data = json.loads(text)
+    if isinstance(data,dict):
+        data = data.get("streams")
+    if not isinstance(data,list):
+        raise ValueError("unsupported JSON directory")
+    for number, row in enumerate(data[:4000],1):
+        if not isinstance(row,dict) or any(row.get(k) for k in (
+                "isvip","vip","headers","referrer","referer","user_agent","drm","license")):
+            continue
+        title = row.get("name") or row.get("label") or ""
+        channel = row.get("tvg-id") or row.get("channel") or row.get("id") or ""
+        if not isinstance(title,str) or not isinstance(channel,str) or not (title or channel):
+            continue
+        urls = row.get("urls", [row.get("url")])
+        if not isinstance(urls,list):
+            continue
+        seen = set()
+        for url in urls[:12]:
+            if (not accepted(dict(url=url)) or url in seen or "//" in url[8:]):
+                continue
+            seen.add(url)
+            yield number, dict(title=title,channel=channel.split("@")[0],group="Persian list",url=url)
+
+
 API = "https://api.github.com/"
 TREES = {
+    "Shovo127/IPTV-By-Shovo": r"streams/(?:ir|af|tr|us|ae|gb|fr|az|tj|de|ca|nl|es|pk|br|mx|in|it|au|se|no|dk|be|qa|kw|sa|pt|ar|ch|at)(?:_[a-z0-9-]+)?\.m3u",
     "iptv-org/iptv": r"streams/[a-z]{2}(?:_[a-z0-9-]+)?\.m3u",
     "THEROCKSSS/sorted-iptv": r"playlists/(?:(?:languages|entertainment-by-language)/(?:persian|dari-parsi|tajik)|categories/(?:sports|documentary))\.m3u",
     "AdeelWajid/iptv_validated_list": r"playlists/(?:languages/(?:fas|prd|prs|tgk)|countries/(?:af|tj)|categories/(?:sports|documentary))\.m3u",
 }
 FIRST = ("ir", "af", "tj", "tr", "fr", "ae", "gb", "de", "us", "ca", "nl", "au", "es", "mx", "az")
-MAX_LISTS = 210
+MAX_LISTS = 385
 
 
 def selected(repo, entries):

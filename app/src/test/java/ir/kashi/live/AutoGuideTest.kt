@@ -38,7 +38,7 @@ class AutoGuideTest {
             val summary = Guide(app).coverage(db,Refresh(app),now)
             // HispanTV is Spanish and must not inflate Persian coverage.
             assertTrue(summary,summary.contains("دارای جدول 2 "))
-            assertTrue(summary,summary.contains("پشتیبان عمومی 96"))
+            assertTrue(summary,summary.contains("پشتیبان عمومی 108"))
             assertTrue(Guide(app).coverage(db,Refresh(app),now+2*HOUR_MS).contains("منقضی 2 "))
         }
     }

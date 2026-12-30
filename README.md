@@ -12,6 +12,12 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.27.0 preview
+
+- 6,770 bundled stations, 9,789 paths in the database. Persian stays at 247 and sports at 291. The 16 extra paths cover [GEM](docs/GEM27.md), [Persian stations](docs/FARSI27.md) and [Stadium](docs/SPORT27.md). The most recent new stations remain in Arrivals.
+- 108 Persian stations have multiple addresses for the same feed and language. This includes mirrors on shared infrastructure. ASports, PTV Sports and Ten Sports Pakistan now appear under Cricket.
+- [Playback verification and discovery](docs/STATUS27.md). National Geographic still requires a personal stream.
+
 ## Version 0.26.0 preview
 
 - 6,770 bundled stations with 9,773 catalog paths. The 247 Persian and 291 sports stations overlap. The 6 daily and 74 optional additions are separate.

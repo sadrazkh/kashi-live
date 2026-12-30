@@ -1,12 +1,12 @@
-# Kashi Live v0.26.0 integration notes
+# Kashi Live v0.27.0 integration notes
 
-Use the v0.26.0 tag and live_version 0.26.0. Standalone version code 28. Sync all Live sources and assets, including catalog.db and arrivals.txt. No new host callback, permission, service, activity or library. The expanded XMLTV collection and source checks run on GitHub Actions. Media3 1.4.1 remains supported.
+Use the v0.27.0 tag and live_version 0.27.0. Standalone version code 29. Sync all Live sources and assets, including catalog.db and arrivals.txt. No new host callback, permission, service, activity or library. The expanded XMLTV collection and source checks run on GitHub Actions. Media3 1.4.1 remains supported. The optional tools/probe emulator activity only belongs to a special standalone debug build. Do not include it in a host.
 
 ## Earlier integration changes in v0.24.1
 
 The standalone version code is 26. Use the v0.24.1 tag, the existing live_version string set to 0.24.1 and the complete Live assets. The corrected catalog.db records the SHA-256 of the committed farsi24.json bytes. The lineup and player code are unchanged from v0.24.0.
 
-Media3 1.4.1 remains supported. This patch introduces no Android dependency, permission, activity, service or host callback. The host application is maintained separately.
+Media3 1.4.1 remains supported. The optional tools/probe emulator activity only belongs to a special standalone debug build. Do not include it in a host. This patch introduces no Android dependency, permission, activity, service or host callback. The host application is maintained separately.
 
 ## Earlier integration changes in v0.23.0
 
@@ -14,7 +14,7 @@ Set live_version to 0.23.0. The standalone version code is 24. Sync all sources 
 
 ## Earlier integration changes in v0.22.0
 
-Set the existing live_version string to 0.22.0. The standalone version code is 23. Sync the complete Live assets including catalog.db and arrivals.txt. Media3 1.4.1 remains supported. There is no new component, permission, library or host callback. No host change was made here.
+Set the existing live_version string to 0.22.0. The standalone version code is 23. Sync the complete Live assets including catalog.db and arrivals.txt. Media3 1.4.1 remains supported. The optional tools/probe emulator activity only belongs to a special standalone debug build. Do not include it in a host. There is no new component, permission, library or host callback. No host change was made here.
 
 The default catalog uses the [bounded daily supplement](LINEUP22.md) in the existing foreground sync. A configured custom mirror continues to own its catalog independently. Check unmetered refresh, category selection, phone search, a stream change and rollback on the box.
 
@@ -22,7 +22,7 @@ The default catalog uses the [bounded daily supplement](LINEUP22.md) in the exis
 
 Set the existing live_version string to 0.21.0. The standalone version code is 22. Include the complete Live assets directory with the refreshed catalog.db and arrivals.txt. The latter contains only station IDs, read on the catalog worker when opening New channels. The SQLite schema and optional mirror validation remain unchanged. A custom mirror must include the reviewed stations to display them.
 
-No new dependency, permission, Android component or host callback is needed. Media3 1.4.1 remains supported. Verify remote navigation through the extra sports row and paging through New channels on the box.
+No new dependency, permission, Android component or host callback is needed. Media3 1.4.1 remains supported. The optional tools/probe emulator activity only belongs to a special standalone debug build. Do not include it in a host. Verify remote navigation through the extra sports row and paging through New channels on the box.
 
 ## Earlier integration changes in v0.20.0
 

@@ -1,0 +1,102 @@
+[
+  {
+    "id": "RJTV.us",
+    "name": "RJTV",
+    "fa": "رادیو جوان",
+    "country": "US",
+    "cats": "music",
+    "lang": "fas",
+    "url": "https://cp12.adabmedia.com/hls/rjavan/stream.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "MBCPersia.ae",
+    "name": "MBC Persia",
+    "fa": "ام‌بی‌سی پرشیا",
+    "country": "AE",
+    "cats": "entertainment",
+    "lang": "fas",
+    "url": "https://cp12.adabmedia.com/hls/mbpersia/stream.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "RaviTV.us",
+    "name": "Ravi TV",
+    "fa": "راوی",
+    "country": "US",
+    "cats": "entertainment",
+    "lang": "fas",
+    "url": "https://cp12.adabmedia.com/hls/ravitv/stream.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "KhaterehTV.de",
+    "name": "Khatereh TV",
+    "fa": "خاطره",
+    "country": "DE",
+    "cats": "culture",
+    "lang": "fas",
+    "url": "https://cp12.adabmedia.com/hls/khatereh/stream.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "YourTimeTV.ir",
+    "name": "YourTime TV",
+    "fa": "یور تایم",
+    "country": "IR",
+    "cats": "entertainment",
+    "lang": "fas",
+    "url": "https://cp12.adabmedia.com/hls/ytime/stream.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "SL2.ir",
+    "name": "SL 2",
+    "fa": "اس ال ۲",
+    "country": "IR",
+    "cats": "movies",
+    "lang": "fas",
+    "url": "https://cp12.adabmedia.com/hls/sl2/stream.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "PMC.ae",
+    "name": "PMC",
+    "fa": "پی‌ام‌سی",
+    "country": "AE",
+    "cats": "music",
+    "lang": "fas",
+    "url": "https://cp12.adabmedia.com/hls/pm30/stream.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "MTC.us",
+    "name": "MTC",
+    "fa": "ام تی سی",
+    "country": "US",
+    "cats": "",
+    "lang": "fas",
+    "url": "https://cp12.adabmedia.com/hls/mtc/stream.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "FX1.ir",
+    "name": "FX 1",
+    "fa": "اف ایکس ۱",
+    "country": "IR",
+    "cats": "entertainment",
+    "lang": "fas",
+    "url": "https://cp12.adabmedia.com/hls/fx1/stream.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "FX2.ir",
+    "name": "FX 2",
+    "fa": "اف ایکس ۲",
+    "country": "IR",
+    "cats": "entertainment",
+    "lang": "fas",
+    "url": "https://cp12.adabmedia.com/hls/fx2/stream.m3u8",
+    "alternate": true
+  }
+]

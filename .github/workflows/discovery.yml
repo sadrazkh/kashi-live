@@ -15,7 +15,7 @@ jobs:
       SCAN: ${{ (github.event.schedule == '19 4 * * 0' || github.event_name == 'workflow_dispatch') && 'weekly' || 'regular' }}
     if: github.repository == 'sadrazkh/kashi-live'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:

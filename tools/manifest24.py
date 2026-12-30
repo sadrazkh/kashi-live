@@ -76,7 +76,7 @@ def history(rows, previous, now):
 def priority_paths():
     # Include GEM primaries and newly reviewed routes independently of the daily rotation.
     from gem12 import inventory
-    return inventory() + [row for name in ("routes25.json", "sport25.json", "farsi26.json", "sport26.json")
+    return inventory() + [row for name in ("routes25.json", "sport25.json", "farsi26.json", "sport26.json", "farsi27.json", "sport27.json")
                           for row in json.loads(Path(__file__).with_name(name).read_bytes())]
 
 

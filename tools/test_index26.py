@@ -11,11 +11,24 @@ class PublicReview(unittest.TestCase):
         good = dict(path="streams/ir.m3u",type="blob",mode="100644",size=150)
         bad = [dict(good,mode="120000"),dict(good,path="../ir.m3u"),dict(good,size=10**8)]
         url = "https://raw.githubusercontent.com/iptv-org/iptv/HEAD/streams/ir.m3u"
-        fetch = lambda _: json.dumps(dict(tree=[good]+bad))
+        fetch = lambda url: json.dumps(dict(tree=[good]+bad if "/iptv-org/" in url else []))
         sources, errors = index.expand([],fetch)
         self.assertEqual(list(sources.values()),[url])
         self.assertEqual(errors,{})
         self.assertFalse(index.expand([url.replace("/HEAD/","/master/")],fetch)[0])
+
+    def test_json_variants_skip_private_rows_and_deduplicate(self):
+        url = "https://example.org/family.m3u8"
+        rows = [dict(id="X.ir",name="Example",urls=[url,url,None]),
+                dict(channel="Y.ir",url=url+"?token=123"),
+                dict(channel="Z.ir",url=url,headers={"Origin":"test"}),
+                dict(channel="A.ir",url=url,isvip=1),
+                {"tvg-id":"B.ir@HD","url":url}]
+        for body in [rows,dict(streams=rows)]:
+            leads = list(index.structured(json.dumps(body)))
+            self.assertEqual([(n,r["channel"]) for n,r in leads],[(1,"X.ir"),(5,"B.ir")])
+        with self.assertRaises(ValueError):
+            list(index.structured('{"link":"https://elsewhere.example"}'))
 
     def test_search_is_review_only(self):
         calls = []

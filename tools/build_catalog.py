@@ -181,7 +181,7 @@ def add_satellites(data, hashes, approved):
            for r in extra):
         hashes["free18"] = hashlib.sha256(extra_data).hexdigest()
     updates = []
-    for source in ("farsi21", "sports21", "free21", "farsi22", "sports22", "free22", "supplement23", "dari23b", "farsi23", "sports23", "sports24", "farsi24", "routes25", "sport25", "gem26", "farsi26", "sport26"):
+    for source in ("farsi21", "sports21", "free21", "farsi22", "sports22", "free22", "supplement23", "dari23b", "farsi23", "sports23", "sports24", "farsi24", "routes25", "sport25", "gem26", "farsi26", "sport26", "gem27", "farsi27", "sport27"):
         payload = (TOOLS / (source + ".json")).read_bytes()
         rows = json.loads(payload)
         if all(r["id"] not in excluded and (approved is None or (r["id"], r["url"]) in approved)
@@ -192,6 +192,10 @@ def add_satellites(data, hashes, approved):
     if len({r["id"] for r in primaries}) != len(primaries) or len({r["url"] for r in updates}) != len(updates):
         raise ValueError("Duplicate station or URL in catalog supplements")
     data["local_labels"] = {r["id"]: [r["fa"]] for r in updates if not r.get("alternate")}
+    # Add the Persian search label without changing the English audio metadata.
+    for row in updates:
+        if row["id"] == "Stadium.us":
+            data["local_labels"]["Stadium.us"] = [row["fa"]]
     for row in entries + additions + current + reviewed + sports + free + extra + updates:
         i = row["id"]
         if i in excluded:
@@ -199,10 +203,11 @@ def add_satellites(data, hashes, approved):
         if not accepted(row):
             raise ValueError(f"Invalid satellite manifest for {i}")
         if i not in stations:
-            data["channels"].append(dict(id=i, name=row["name"], country=row["country"],
-                                         categories=row["cats"].split(","), alt_names=[],
-                                         is_nsfw=False, closed=None))
-            data["feeds"].append(dict(channel=i, id="Main", is_main=True, languages=[row.get("lang", "fas")]))
+            stations[i] = dict(id=i, name=row["name"], country=row["country"],
+                               categories=row["cats"].split(","), alt_names=[], is_nsfw=False, closed=None)
+            main[i] = dict(channel=i, id="Main", is_main=True, languages=[row.get("lang", "fas")])
+            data["channels"].append(stations[i])
+            data["feeds"].append(main[i])
         else:
             # The directory uses the legacy Persian code for Persiana China.
             feed = main[i]

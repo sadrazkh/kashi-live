@@ -1,0 +1,12 @@
+[
+  {
+    "id": "Stadium.us",
+    "name": "Stadium",
+    "fa": "استادیوم آمریکا",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://2d006483e2aa43fe812f7b464cb2916d.mediatailor.us-east-1.amazonaws.com/v1/master/44f73ba4d03e9607dcd9bebdcb8494d86964f1d8/Samsung_Stadium/playlist.m3u8",
+    "alternate": true
+  }
+]

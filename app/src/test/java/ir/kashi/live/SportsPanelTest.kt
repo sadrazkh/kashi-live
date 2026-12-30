@@ -79,6 +79,14 @@ class SportsPanelTest {
         Catalog(org.robolectric.RuntimeEnvironment.getApplication()).use { db ->
             val ids = db.arrivals
             assertEquals(11,ids.size)
+            assertEquals("Stadium.us",db.search("استادیوم آمریکا","sports").first().id)
+            assertTrue(db.search("","cricket").any { it.id=="ASports.pk" })
+            for (id in listOf("GEMSeries.tr","GEMTV.tr","GEMDrama.tr","GEMRubix.tr","GEMRiver.tr")) {
+                val paths = db.sources(id)
+                assertEquals(listOf("cp12.adabmedia.com","cp13.adabmedia.com"),
+                    paths.map { java.net.URI(it.url).host })
+                assertEquals(1,paths.map { it.feed to it.lang }.distinct().size)
+            }
             assertTrue(ids.containsAll(listOf("GEMSeries.tr","GEMTV.tr","EkranMovies.ir","ASports.pk")))
             assertTrue(ids.all { db.sources(it).isNotEmpty() })
             for (id in listOf("GEMFit.tr","GEMFood.tr","GEMFood2.tr")) {

@@ -1,0 +1,52 @@
+[
+  {
+    "id": "GEMSeries.tr",
+    "name": "GEM Series",
+    "fa": "جم سریس",
+    "country": "TR",
+    "cats": "series",
+    "lang": "fas",
+    "url": "https://cp13.adabmedia.com/hls/live1/stream.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "GEMTV.tr",
+    "name": "GEM TV",
+    "fa": "جم تی وی",
+    "country": "TR",
+    "cats": "movies",
+    "lang": "fas",
+    "url": "https://cp13.adabmedia.com/hls/live4/stream.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "GEMDrama.tr",
+    "name": "GEM Drama",
+    "fa": "جم دراما",
+    "country": "TR",
+    "cats": "movies",
+    "lang": "fas",
+    "url": "https://cp13.adabmedia.com/hls/drama/stream.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "GEMRubix.tr",
+    "name": "GEM Rubix",
+    "fa": "جم روبیکس",
+    "country": "TR",
+    "cats": "movies",
+    "lang": "fas",
+    "url": "https://cp13.adabmedia.com/hls/RUB/stream.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "GEMRiver.tr",
+    "name": "GEM River",
+    "fa": "جم ریور",
+    "country": "TR",
+    "cats": "entertainment",
+    "lang": "fas",
+    "url": "https://cp13.adabmedia.com/hls/RIV/stream.m3u8",
+    "alternate": true
+  }
+]

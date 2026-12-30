@@ -63,6 +63,9 @@ def playlist(body):
 def directories(source):
     try:
         body = read(source)
+        if source in index26.JSON_LISTS.values():
+            rows = list(index26.structured(body))
+            return rows, None if rows else "no eligible JSON rows"
         if source == index26.FATV:
             rows = list(index26.persian_directory(body))
             return rows, None if rows else "no matching directory rows"
@@ -207,6 +210,7 @@ if __name__ == "__main__":
     lists=[("directory",list(enumerate(data["streams"],1)))]
     unavailable={}
     sources = dict(DIRECTORIES)
+    sources.update(index26.JSON_LISTS)
     sources["FaTv / reviewed public paths"] = index26.FATV
     if args.online:
         if args.weekly:

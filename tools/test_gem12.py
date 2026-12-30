@@ -10,7 +10,7 @@ class GemMonitorTest(unittest.TestCase):
     def test_inventory_and_backups(self):
         primary = [r for r in inventory() if r["role"] == "primary"]
         self.assertEqual(18, len(primary))
-        self.assertEqual(9, sum(r["role"] == "backup" for r in inventory()))
+        self.assertEqual(14, sum(r["role"] == "backup" for r in inventory()))
         candidate = dict(id="GEMFit.tr", url="https://tv.example.org/fit.m3u8")
         self.assertEqual("backup", select(primary, [candidate])[-1]["role"])
         for bad in (dict(candidate, id="GEMUnknown.tr"), primary[0],

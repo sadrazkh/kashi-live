@@ -80,7 +80,7 @@ internal object ChannelGroups {
         "racing" to setOf("TAYTV.tr","SkyRacing1.au","SkyRacing2.au","TJKTV.tr","TJKTV2.tr","ATGLive.se"),
         "golf" to setOf("GolfPass.us","GolfChannel.us","GolfChannel.cz","PGATour.us","30AGolfKingdom.us"),
         "hockey" to setOf("NHLNetwork.us","NHLAntenaPlay.ro","FloHockey.us"),
-        "cricket" to setOf("CricketGold.au","Willow.us","WillowSports.us"),
+        "cricket" to setOf("ASports.pk","PTVSports.pk","TenSportsPakistan.pk","CricketGold.au","Willow.us","WillowSports.us"),
         "sportsnews" to setOf("HTSporTV.tr","FoxSportsFAST.us","JimRomeShow.us",
             "YahooSportsNetwork.us","LeaderboardSportsNews.au","CBSSportsHQ.us","FoxSportsNews.au","ASpor.tr","NBCSportsNOW.us"),
         "adventure" to setOf("AbsintheTV.us","AmericasBoatingChannel.us","XtremeOutdoorHistory.us","HuntFishTV.us","GameFishTV.us","MeatEater.us",
