@@ -69,7 +69,7 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
     }
 
     // Some Android decoders stop after the first frames on these interlaced feeds.
-    private fun needsProof(source:Source):Boolean {
+    fun needsProof(source:Source):Boolean {
         val url=source.url
         return (url.startsWith("https://cp12.adabmedia.com/hls/") ||
             url.startsWith("https://cp13.adabmedia.com/hls/")) &&
@@ -95,7 +95,7 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
     }
 
     fun rejectTrial(source:Source) {
-        if (needsProof(source) && enabled && score(prefs.getLong(key(source),0L),now())==0L) record(source,false)
+        if (needsProof(source) && enabled && score(prefs.getLong(key(source),0L),now())>=0L) record(source,false)
     }
 
     fun frozen(source:Source) {
@@ -146,6 +146,16 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
     fun report(channel:String, source:Source) {
         if (preferred(channel,source)) pins.edit().remove(digest(channel)).apply()
         record(source,false)
+    }
+
+    fun label(source:Source):String {
+        if (!needsProof(source) || recentSuccess(listOf(source))) return evidence(source)
+        val failed=enabled && prefs.getLong(key(source),0L).let { it<0 && now()-stamp(it) in 0L until 24*HOUR_MS }
+        return when {
+            failed -> liveText("توقف اخیر · دستی","Recent failure · manual")
+            manualOnly(source) -> liveText("آزمون دستی","Manual test")
+            else -> liveText("تأیید نشده","Unverified")
+        }
     }
 
     fun evidence(source:Source):String {

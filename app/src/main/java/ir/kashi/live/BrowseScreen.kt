@@ -571,7 +571,7 @@ internal class BrowseScreen(
     private val persian get() = LiveLanguage.locale
     private val tints = intArrayOf(GREEN, 0xffffd39b.toInt(), 0xffc6bcff.toInt(), 0xfff0b6d6.toInt(),
         0xffacdafe.toInt(), 0xffccdba5.toInt())
-    private val languageNames = mapOf("fas" to liveText("فارسی", "Persian"), "eng" to liveText("انگلیسی", "English"), "ara" to liveText("عربی", "Arabic"),
+    private val languageNames = mapOf("prd" to liveText("دری","Dari"), "tgk" to liveText("تاجیکی","Tajik"), "fas" to liveText("فارسی", "Persian"), "eng" to liveText("انگلیسی", "English"), "ara" to liveText("عربی", "Arabic"),
         "tur" to liveText("ترکی", "Turkish"), "spa" to liveText("اسپانیایی", "Spanish"), "hin" to liveText("هندی", "Hindi"), "rus" to liveText("روسی", "Russian"),
         "fra" to liveText("فرانسوی", "French"), "ita" to liveText("ایتالیایی", "Italian"), "por" to liveText("پرتغالی", "Portuguese"), "deu" to liveText("آلمانی", "German"),
         "zho" to liveText("چینی", "Chinese"), "kur" to liveText("کردی", "Kurdish"), "aze" to liveText("آذری", "Azerbaijani"), "urd" to liveText("اردو", "Urdu"))

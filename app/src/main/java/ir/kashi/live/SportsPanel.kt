@@ -53,7 +53,7 @@ internal class SportsPanel(private val ui:TvUi, private val browse:(String,Strin
         choices(ChannelGroups.cartoons)
         title(liveText("مستند", "Documentary"))
         choices(ChannelGroups.docs)
-        title(liveText("جدول پخش و وضعیت منابع","Guide and source availability"))
+        title(liveText("زبان، جدول پخش و وضعیت منابع","Languages, guide and sources"))
         choices(ChannelGroups.availability)
         choices(ChannelGroups.sourceFilters)
     }

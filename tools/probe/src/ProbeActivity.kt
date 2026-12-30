@@ -51,11 +51,15 @@ class ProbeActivity : Activity() {
                         (id=="GEMFood2.tr" && it.url=="https://cp12.adabmedia.com/hls/gmfood2/stream.m3u8") ||
                         (id=="GEMKids.tr" && it.url=="https://cp12.adabmedia.com/hls/gmkid/stream.m3u8")
                     }.map { it.copy(url=it.url.replace("cp12.","cp13.")) }
-                    "backup" -> sources.drop(1)
+                    "backup","software" -> sources.drop(1)
                     "primary","quality" -> sources.take(1)
                     else -> sources
                 }
-                if (mode == "recovery") {
+                if (mode=="return" && id in setOf("GEMFood2.tr","GEMKids.tr") && sources.size>1) {
+                    queue.add(id to listOf(sources[1],sources.first()))
+                } else if (mode=="return") {
+                    report.appendText(JSONObject().put("id",id).put("result","missing pair").toString()+"\n")
+                } else if (mode == "recovery") {
                     // Missing local asset gives a deterministic failure without network traffic.
                     queue.add(id to listOf(sources.first().copy(url="asset:///missing.m3u8"), sources.first()))
                 } else if (chosen.isEmpty()) {
@@ -79,12 +83,19 @@ class ProbeActivity : Activity() {
         val recovery = sources.size > 1
         val data = JSONObject().put("id",id).put("host",URI(expected.url).host)
             .put("recovery",recovery)
-        val seconds = intent.getIntExtra("seconds",10).takeIf { it in setOf(10,30,120,300) } ?: 10
+        val seconds = intent.getIntExtra("seconds",10).takeIf { it in setOf(10,30,120,300,600) } ?: 10
         data.put("seconds",seconds).put("api",android.os.Build.VERSION.SDK_INT)
         val started = SystemClock.elapsedRealtime()
         var terminal=false
+        val mode=intent.getStringExtra("mode")
+        val renderers=SyncRenderers(this)
+        if (mode=="software") renderers.setMediaCodecSelector { mime,secure,tunnel ->
+            val candidates=androidx.media3.exoplayer.mediacodec.MediaCodecSelector.DEFAULT
+                .getDecoderInfos(mime,secure,tunnel)
+            if (mime=="video/avc") candidates.filter { it.softwareOnly } else candidates
+        }
         val live = Playback(this,video,{}, { playing -> if (!playing) terminal=true },if (id in setOf("Fixture.live","FixtureLow.live","FixtureHigh.live"))
-            androidx.media3.datasource.DefaultDataSource.Factory(this) else null)
+            androidx.media3.datasource.DefaultDataSource.Factory(this) else null,renderers)
         engine = live
         // Debug classes are never minified. Keep the release engine free of test hooks.
         val player = Playback::class.java.getDeclaredField("player").run {
@@ -129,9 +140,14 @@ class ProbeActivity : Activity() {
             done=true
             val rendered=(maxOf(highWater,frames())-initialFrames).coerceAtLeast(0)
             val result=if (outcome=="verified" && (firstFrame < 0 || rendered < 2 ||
-                (changeQuality && !changed) || live.activeSource != expected || (recovery && errors.length()==0))) "unconfirmed" else outcome
+                (changeQuality && !changed) || (mode=="return" && !data.has("returnMs")) || live.activeSource != expected || (recovery && mode!="return" && errors.length()==0))) "unconfirmed" else outcome
             val gap=if (lastProgress==0L) 0 else maxOf(longestGap,SystemClock.elapsedRealtime()-lastProgress)
-            val status=if (result=="verified" && (gap>=8000L || !player.isPlaying)) "stalled" else result
+            val status=when {
+                result!="verified" -> result
+                gap>=8000L || !player.isPlaying -> "stalled"
+                mode=="software" && rendered<seconds*12 -> "slow"
+                else -> result
+            }
             data.put("maxFrameGapMs",gap).put("trace",trace)
             if (changeQuality) data.put("loadedHeights",loads).put("qualityTrace",diagnostics)
             data.put("result",status).put("elapsedMs",SystemClock.elapsedRealtime()-started)
@@ -218,6 +234,14 @@ class ProbeActivity : Activity() {
         sampleFrames()
         player.addListener(object:Player.Listener {
             override fun onRenderedFirstFrame() {
+                if (mode=="return" && live.activeSource==expected && !data.has("returnMs")) {
+                    data.put("returnMs",SystemClock.elapsedRealtime()-started)
+                    data.put("priorGapMs",if (lastProgress==0L) 0L else maxOf(longestGap,SystemClock.elapsedRealtime()-lastProgress))
+                    longestGap=0
+                    firstFrame=-1
+                    highWater=0
+                    sustained=false
+                }
                 if(firstFrame<0) {
                     firstFrame=SystemClock.elapsedRealtime()-started
                     initialFrames=frames()
@@ -241,7 +265,8 @@ class ProbeActivity : Activity() {
                 }
             }
         })
-        live.onVerified { _,_,_,audioOnly ->
+        live.onVerified { verified,_,_,audioOnly ->
+            if (mode=="return" && verified!=expected) return@onVerified
             data.put("width",player.videoSize.width).put("height",player.videoSize.height)
             if (audioOnly) finishPath("audio only") else sustained=true
         }
@@ -249,7 +274,7 @@ class ProbeActivity : Activity() {
         if (changeQuality && id=="FixtureLow.live") live.quality(VideoLimit(240))
         if (changeQuality && id=="FixtureHigh.live") live.quality(VideoLimit(480))
         live.start(id,sources)
-        main.postDelayed({finishPath("timeout")},seconds*1000L+15000L)
+        main.postDelayed({finishPath("timeout")},seconds*1000L+if (mode=="return") 35000L else 15000L)
     }
 
     override fun onStop() {

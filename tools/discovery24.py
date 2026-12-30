@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 from build_catalog import accepted, DATABASE, TOOLS, load, normalize
 from domestic10 import read
 import index26
+import review31
 from gemwatch14 import DIRECTORIES, TWO_COLUMN, key
 
 INTEREST = re.compile(r"persi(an|a)|iran|farsi|^gem|^nat(ional)?geo|sport|football|soccer|"
@@ -28,6 +29,9 @@ def catalog():
         stations = [dict(id=i,name=n,fa=f,categories=c.split(","),languages=l.split(","))
                     for i,n,f,c,l in db.execute("SELECT id,name,fa,cats,langs FROM channel")]
         paths = dict(db.execute("SELECT url,id FROM stream"))
+    for line in (DATABASE.parent/"backups.tsv").read_text(encoding="utf8").splitlines():
+        i, _, _, _, _, url = line.split("\t")
+        paths.setdefault(url,i)
     packs = json.loads((TOOLS/"packs23.json").read_bytes())
     for r in json.loads((TOOLS/"daily22.json").read_bytes()) + sum(packs.values(), []):
         stations.append(dict(r, categories=r["cats"].split(","), languages=[r["lang"]]))
@@ -137,10 +141,16 @@ def analyze(data, stations, paths, lists):
             if len(title)>120 or re.search(r"[\x00-\x1f\u202a-\u202e\u2066-\u2069]|https?://",title,re.I):
                 continue
             matches = names.get(key(title),set())
+            # Some bilingual lists omit the ID and use local digits for sports services.
+            alias = re.fullmatch(r"تلوبیون(?:ورزشی?|اسپرت)([123۱۲۳])",normalize(title)) if "تلوبیون" in title else None
+            if alias:
+                number = int(alias[1])
+                if ("TelewebionSport"+("" if number==1 else str(number))+".ir") in blocked:
+                    continue
             code = row["channel"] or ""
             if code in blocked or matches & blocked or (code and not re.fullmatch(r"[\w+.-]{1,90}",code)):
                 continue
-            if not (code in focus or matches & focus or INTEREST.search(normalize(title+row.get("group","")))):
+            if not (code in focus or matches & focus or review31.language_signal(row) or INTEREST.search(normalize(title+row.get("group","")))):
                 continue
             candidate = code or (next(iter(matches)) if len(matches)==1 else "")
             host = urlsplit(u).hostname
@@ -243,6 +253,7 @@ if __name__ == "__main__":
     parser.add_argument("folder",type=Path)
     parser.add_argument("--online",action="store_true")
     parser.add_argument("--weekly",action="store_true")
+    parser.add_argument("--sample-public",action="store_true")
     parser.add_argument("--previous",type=Path)
     parser.add_argument("--out",type=Path,required=True)
     args=parser.parse_args()
@@ -250,6 +261,7 @@ if __name__ == "__main__":
     lists=[("directory",list(enumerate(data["streams"],1)))]
     unavailable={}
     sources = dict(DIRECTORIES)
+    sources.update(review31.LISTS)
     sources.update(index26.JSON_LISTS)
     sources["FaTv / reviewed public paths"] = index26.FATV
     sources["Irani Live / public TV buttons"] = IRANI
@@ -270,6 +282,9 @@ if __name__ == "__main__":
                     lists.append((label,rows))
     result=analyze(data,*catalog(),lists)
     result.update(exports=hashes,errors=unavailable,sources=sources,priorities=priorities(data,result))
+    if args.sample_public:
+        from datetime import datetime, timezone
+        result["publicReview"] = review31.sample_leads(result,lists,datetime.now(timezone.utc).toordinal())
     if args.weekly and args.online:
         result["linkedLists"]=weekly()
         repos, errors = index26.repositories()

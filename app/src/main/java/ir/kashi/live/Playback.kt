@@ -185,19 +185,37 @@ internal class Recovery(input: List<Source>) {
 internal class FrameWatch {
     private var last: Int? = null
     private var changedAt = 0L
+    private var windowAt=0L
+    private var windowFrames=0
+
+    // The two 25 fps backups can produce a trickle of frames on unsupported decoders.
+    // Require at least 12 rendered frames per second over a full observation window.
+    fun tooSlow(now:Long,count:Int?):Boolean {
+        if (count==null || windowAt==0L || now<windowAt || count<windowFrames) {
+            windowAt=if (count==null) 0L else now
+            windowFrames=count ?: 0
+            return false
+        }
+        val elapsed=now-windowAt
+        if (elapsed<6_000L) return false
+        val slow=(count-windowFrames)*1000L < elapsed*12L
+        windowAt=now
+        windowFrames=count
+        return slow
+    }
 
     fun progressing(now: Long) = last != null && now - changedAt in 0L..2_500L
 
-    fun frozen(now: Long, count: Int?): Boolean {
+    fun frozen(now: Long, count: Int?, interlacedTrial:Boolean=false): Boolean {
         if (count == null || last != count || now < changedAt) {
             last = count
             changedAt = now
             return false
         }
-        return now - changedAt >= 8_000L
+        return now - changedAt >= (if (interlacedTrial) 4_000L else 8_000L)
     }
 
-    fun reset() { last = null }
+    fun reset() { last = null; windowAt=0L }
 }
 
 internal fun lowerLimit(requested: VideoLimit, height: Int): VideoLimit {
@@ -216,14 +234,14 @@ internal class Playback(
     private val surface: SurfaceView,
     private val onStatus: (String) -> Unit,
     private val onPlaying: (Boolean) -> Unit,
-    dataSource: androidx.media3.datasource.DataSource.Factory? = null
+    dataSource: androidx.media3.datasource.DataSource.Factory? = null,
+    private val sync:SyncRenderers=SyncRenderers(context)
 ) : LiveEngine {
     private val handler = Handler(Looper.getMainLooper())
     private val health = SourceHealth(context)
     private var verified: ((Source,Long,Int,Boolean)->Unit)? = null
     override fun onVerified(receive:(Source,Long,Int,Boolean)->Unit) { verified=receive }
     private val network = context.getSystemService(ConnectivityManager::class.java)
-    private val sync=SyncRenderers(context)
     override fun timing(ms:Int) { sync.delayMs=ms }
     override val selectedLanguages get()=tracks.description()
     private var lastTransfer=""
@@ -656,11 +674,12 @@ internal class Playback(
                 player.prepare()
                 return@later
             }
-            if (frames.frozen(now, count)) {
+            val interlacedTrial=local==null && recovery.current?.let(health::needsProof)==true
+            if (frames.frozen(now, count, interlacedTrial) || interlacedTrial && frames.tooSlow(now,count)) {
                 if (local==null) recovery.current?.let { health.frozen(it) }
                 recovery.frozenVideo()
                 downshift()
-                fail(transient = !recovery.hasNext)
+                fail(transient = !interlacedTrial && !recovery.hasNext)
                 return@later
             }
             val sustained = stable || (now - since >= 10_000L && (frames.progressing(now) || audioOnly()))
@@ -742,7 +761,8 @@ internal class Playback(
             if (errorCode != null) health.failed(it, errorCode)
             health.rejectTrial(it)
         }
-        if (!recovery.advance(SystemClock.elapsedRealtime(), transient) { health.recentSuccess(listOf(it)) }) {
+        val retrySame=transient && recovery.current?.let(health::needsProof)!=true
+        if (!recovery.advance(SystemClock.elapsedRealtime(), retrySame) { health.recentSuccess(listOf(it)) }) {
             stopWithError(liveText("پخش این شبکه ممکن نشد. دوباره تلاش کنید یا شبکه را عوض کنید.", "Playback failed. Retry or switch channels."))
             return
         }

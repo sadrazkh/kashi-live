@@ -181,7 +181,7 @@ def add_satellites(data, hashes, approved):
            for r in extra):
         hashes["free18"] = hashlib.sha256(extra_data).hexdigest()
     updates = []
-    for source in ("farsi21", "sports21", "free21", "farsi22", "sports22", "free22", "supplement23", "dari23b", "farsi23", "sports23", "sports24", "farsi24", "routes25", "sport25", "gem26", "farsi26", "sport26", "gem27", "farsi27", "sport27", "farsi28", "sport28", "farsi29", "sport29", "farsi30", "gem30", "sport30"):
+    for source in ("farsi21", "sports21", "free21", "farsi22", "sports22", "free22", "supplement23", "dari23b", "farsi23", "sports23", "sports24", "farsi24", "routes25", "sport25", "gem26", "farsi26", "sport26", "gem27", "farsi27", "sport27", "farsi28", "sport28", "farsi29", "sport29", "farsi30", "gem30", "sport30", "nature31"):
         payload = (TOOLS / (source + ".json")).read_bytes()
         rows = json.loads(payload)
         if all(r["id"] not in excluded and (approved is None or (r["id"], r["url"]) in approved)
@@ -195,7 +195,7 @@ def add_satellites(data, hashes, approved):
     # Add the Persian search label without changing the English audio metadata.
     for row in updates:
         if row["id"] in {"Stadium.us","beINSPORTSXTRAenEspanol.us","LacrosseTV.us",
-                         "PFLMMA.us","WildEarth.za","WildTV.ca"}:
+                         "PFLMMA.us","WildEarth.za","WildTV.ca","TheExplorers.ru"}:
             data["local_labels"][row["id"]] = [row["fa"]]
     for row in entries + additions + current + reviewed + sports + free + extra + updates:
         i = row["id"]

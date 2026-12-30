@@ -69,6 +69,20 @@ class RecoveryTest {
         assertEquals(VideoLimit.SAVE, lowerLimit(VideoLimit.SAVE,0))
     }
 
+    @Test fun interlacedTrialRejectsBothFrozenAndVerySlowPictures() {
+        val frames=FrameWatch()
+        assertFalse(frames.frozen(100,10,true))
+        assertTrue(frames.frozen(4100,10,true))
+        assertFalse(frames.tooSlow(100,10))
+        assertTrue(frames.tooSlow(6100,39))
+        assertFalse(frames.tooSlow(12100,111))
+        frames.reset()
+        assertFalse(frames.tooSlow(20000,111))
+        assertFalse(frames.tooSlow(27000,null))
+        assertFalse(frames.tooSlow(34000,112))
+        assertFalse(frames.tooSlow(41000,5))
+    }
+
     @Test fun frozenVideoRequiresAStableReplacement() {
         val plan=Recovery(listOf(a,b.copy(lang="eng"),c))
         plan.frozenVideo()

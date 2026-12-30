@@ -75,10 +75,21 @@ class SportsPanelTest {
         }
     }
 
+    @Test fun combinedLanguagesAreAUnionAndNatureIncludesOceanVibes() {
+        Catalog(org.robolectric.RuntimeEnvironment.getApplication()).use { db ->
+            fun keys(scope:String)=db.search("",scope,400).map { it.id }
+            val union=keys("fas")+keys("prd")+keys("tgk")
+            val combined=keys("persianFamily")
+            assertEquals(union.toSet(),combined.toSet())
+            assertEquals(union.toSet().size,combined.size)
+            assertTrue(keys("nature").contains("OceanVibes.us"))
+        }
+    }
+
     @Test fun reviewedStationsAndBilingualSportsSearch() {
         Catalog(org.robolectric.RuntimeEnvironment.getApplication()).use { db ->
             val ids = db.arrivals
-            assertEquals(listOf("NimaTV24.live"),ids.toList())
+            assertEquals(listOf("OceanVibes.us"),ids.toList())
             assertEquals("Stadium.us",db.search("استادیوم آمریکا","sports").first().id)
             assertTrue(db.search("","cricket").any { it.id=="ASports.pk" })
             for (id in listOf("GEMSeries.tr","GEMTV.tr","GEMDrama.tr","GEMRubix.tr","GEMRiver.tr")) {

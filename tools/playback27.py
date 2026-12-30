@@ -23,9 +23,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--adb", default="adb")
     parser.add_argument("--serial", required=True)
-    parser.add_argument("--seconds", type=int, choices=(10,30,120,300), default=10)
+    parser.add_argument("--seconds", type=int, choices=(10,30,120,300,600), default=10)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--mode", choices=("all", "primary", "backup", "recovery", "mirror", "quality"), default="backup")
+    parser.add_argument("--mode", choices=("all", "primary", "backup", "recovery", "mirror", "quality", "software", "return"), default="backup")
     parser.add_argument("ids", nargs="*")
     args = parser.parse_args()
     ids = list(dict.fromkeys(args.ids or ["GEM"+part+".tr" for part in GEM]))
@@ -45,7 +45,7 @@ def main():
                       "--ei", "seconds", str(args.seconds), "--es", "stations", ",".join(ids), "--es", "run", run, "--es", "mode", args.mode)
         if "Status: ok" not in start:
             raise RuntimeError("Install the opt-in debug APK before testing")
-        end = time.monotonic()+45+len(ids)*(args.seconds+25)*(5 if args.mode in ("all","backup") else 1)
+        end = time.monotonic()+45+len(ids)*(args.seconds+25)*(5 if args.mode in ("all","backup","software") else 1)
         count = 0
         while time.monotonic()<end:
             time.sleep(3)

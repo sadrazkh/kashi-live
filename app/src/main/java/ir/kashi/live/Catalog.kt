@@ -161,6 +161,10 @@ class Catalog(context: Context) : Closeable {
                 args.add(value)
             }
             fun scopeMember(value:String) {
+                if (value=="persianFamily") {
+                    append(" AND (instr(','||c.langs||',',',fas,')>0 OR instr(','||c.langs||',',',prd,')>0 OR instr(','||c.langs||',',',tgk,')>0)")
+                    return
+                }
                 val ids = ChannelGroups.ids(value)
                 if (ids.isEmpty()) {
                     member(if (value in QueryParser.languages.values) "langs" else "cats",value)

@@ -12,6 +12,13 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.31.0 preview
+
+- Channel categories now includes a combined Persian, Dari and Tajik filter. The union contains 288 stations. The [Persian count](docs/FARSI31.md) remains 259.
+- The player detects both silent video freezes and sustained low frame rates on the two [GEM backup paths](docs/GEM31.md). When an equivalent working route is available it can switch back automatically.
+- The catalog contains 6,784 stations and 9,830 addresses. [Ocean Vibes and two documentary alternatives](docs/NATURE31.md) passed playlist checks. No direct National Geographic feed qualified.
+- [Update and test notes](docs/STATUS31.md) cover discovery, reviewed delivery, compatibility and limitations.
+
 ## Version 0.30.0 preview
 
 - Press OK and choose Quality to inspect the current picture and select a supported height. Save a channel exception or change the default. [Playback and test instructions](docs/STATUS30.md) explain automatic selection, data saver and usage estimates.

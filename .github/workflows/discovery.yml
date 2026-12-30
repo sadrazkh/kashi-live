@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tools/discover22.py', 'tools/discovery24.py', 'tools/index26.py', 'tools/ledger28.py', 'tools/gemwatch14.py', 'tools/manifest24.py', 'tools/broadcasters23.py', '.github/workflows/discovery.yml']
+    paths: ['tools/discover22.py', 'tools/discovery24.py', 'tools/review31.py', 'tools/index26.py', 'tools/ledger28.py', 'tools/gemwatch14.py', 'tools/manifest24.py', 'tools/broadcasters23.py', '.github/workflows/discovery.yml']
 permissions:
   contents: read
 jobs:
@@ -31,7 +31,7 @@ jobs:
         run: |
           extra=()
           if [ "$SCAN" = weekly ]; then extra+=(--weekly); fi
-          python3 -B tools/discovery24.py build/metadata --online "${extra[@]}" --previous previous-leads.json --out review.json
+          python3 -B tools/discovery24.py build/metadata --online --sample-public "${extra[@]}" --previous previous-leads.json --out review.json
       - uses: actions/upload-artifact@v4
         with:
           name: channels-for-review

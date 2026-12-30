@@ -1,0 +1,31 @@
+[
+  {
+    "id": "OceanVibes.us",
+    "name": "Ocean Vibes",
+    "fa": "آرامش اقیانوس",
+    "country": "US",
+    "cats": "relax",
+    "lang": "und",
+    "url": "https://pb-vt93jy06rfty1.akamaized.net/SONOS45.m3u8"
+  },
+  {
+    "id": "TheExplorers.ru",
+    "name": "The Explorers",
+    "fa": "کاوشگران",
+    "country": "RU",
+    "cats": "documentary",
+    "lang": "rus",
+    "url": "https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/4804aca3-dd54-43d1-8caa-0b836a76d9e9/manifest.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "PBSGenealogy.us",
+    "name": "PBS Genealogy",
+    "fa": "پی بی اس تبارشناسی",
+    "country": "US",
+    "cats": "documentary",
+    "lang": "eng",
+    "url": "https://amg02333-pbs-amg02333c14-vizio-us-9692.playouts.now.amagi.tv/playlist.m3u8",
+    "alternate": true
+  }
+]

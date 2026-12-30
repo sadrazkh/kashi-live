@@ -11,6 +11,7 @@ FATV = "https://raw.githubusercontent.com/DarkNamaTv/FaTv/HEAD/data/channels.jso
 
 def persian_directory(text):
     """Extract public-list positions for review. Ignore opaque relays and VIP rows."""
+    from review31 import PUBLIC
     data = json.loads(text)
     for number, row in enumerate(data["channels"][:1000], 1):
         if not isinstance(row, dict) or row.get("isvip") != 0:
@@ -24,8 +25,7 @@ def persian_directory(text):
             if not isinstance(item, dict) or item.get("isvip") != 0:
                 continue
             url = item.get("channel_url")
-            if (isinstance(url,str) and re.fullmatch(
-                    r"https://cp1[23]\.adabmedia\.com/hls/[a-zA-Z0-9_-]{1,36}/stream\.m3u8",url)
+            if (isinstance(url,str) and PUBLIC.fullmatch(url)
                     and url not in seen):
                 yield number, dict(channel="", title=name, group="Persian directory", url=url)
                 seen.add(url)

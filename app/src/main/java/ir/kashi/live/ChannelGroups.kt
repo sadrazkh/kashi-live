@@ -52,6 +52,7 @@ internal object ChannelGroups {
         "travel" to liveText("سفر", "Travel"), "science" to liveText("علم و اکتشاف", "Science & discovery"),
         "nature" to liveText("طبیعت", "Nature"), "technology" to liveText("فناوری", "Technology"))
     val availability get() = linkedMapOf(
+        "persianFamily" to liveText("فارسی، دری و تاجیکی","Persian, Dari & Tajik"),
         "guide24" to liveText("دارای جدول در ۲۴ ساعت آینده", "Guide in the next 24 hours"),
         "sampled" to liveText("آزمایش ضبط موفق در ۲۴ ساعت گذشته", "Recording sample passed in the last 24 hours")
     )
@@ -92,7 +93,7 @@ internal object ChannelGroups {
         "toons" to setOf("OneKids.iq","XtremaCartoons.ar","PowerkidsKartoon.in","KiddoMatix.in","Pokemon.uk","DennisandGnasher.uk","RabbidsInvasion.uk","SonicTheHedgehog.uk","StrawberryShortcake.uk","Slugterra.us","HotWheelsAction.us",
             "BarbieAndFriends.us","CartoonClassics.us","CartoonCartoons.us","CartoonNetwork.us","KartoonChannel.us","MeTVToons.us",
             "MrBeanAnimated.uk","ToonTime.us","Tooncast.us","CartoonitoLatinAmerica.us","LegoChannel.us"),
-        "nature" to setOf("BetterLifeNatureChannel.us","GEMNature.tr","PBSNature.us","NatureTime.ca",
+        "nature" to setOf("OceanVibes.us","BetterLifeNatureChannel.us","GEMNature.tr","PBSNature.us","NatureTime.ca",
             "NatureTimeFinland.fi","NatureMoments.us","WildNature.us","LoveNature.ca","LoveNatureenEspanol.us","FREEVibesNature.us"),
         "technology" to setOf("TechStorm.sg","MarkRoberTV.us","SpaceScienceNow.us","SpaceSeries.us"),
         "wild" to setOf("WildFlixHindi.in","EarthTouch.uk","JackHanna.uk","RiverMonsters.uk","NatureMoments.us",
@@ -136,5 +137,6 @@ internal object ChannelGroups {
     )
     fun ids(scope:String): Set<String> = groups[scope].orEmpty()
     fun matches(scope:String,c:Channel): Boolean = scope.isEmpty() || c.id in ids(scope) ||
+        (scope=="persianFamily" && c.langs.split(',').any { it=="fas" || it=="prd" || it=="tgk" }) ||
         scope in c.langs.split(',') || scope in c.cats.split(',')
 }

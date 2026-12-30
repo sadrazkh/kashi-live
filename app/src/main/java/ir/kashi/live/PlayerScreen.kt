@@ -547,7 +547,7 @@ internal class PlayerScreen(
         }, ui.d(76), FILL, gap = ui.d(8))
         for (i in first until minOf(first + PAGE, sources.size)) {
             val source = sources[i]
-            val name = listOf(liveText("منبع ", "Source ") + (i + 1).toString().faDigits(),if (health.manualOnly(source)) liveText("آزمون دستی", "Manual test") else health.evidence(source))
+            val name = listOf(liveText("منبع ", "Source ") + (i + 1).toString().faDigits(),health.label(source))
                 .filter { it.isNotEmpty() }.joinToString(" · ")
             val host = if (channel?.id?.startsWith("m3u:") == true) null
                 else runCatching { java.net.URI(source.url).host }.getOrNull()

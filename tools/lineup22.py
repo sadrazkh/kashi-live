@@ -52,7 +52,7 @@ def encode(extra, packs=False):
 def link_delta():
     # Publish approved alternate URLs only. Readers keep their primary feed and language.
     rows = json.loads((TOOLS/"alternates11.json").read_bytes())
-    for name in ("gem27", "farsi27"):
+    for name in ("gem27", "farsi27", "gem30"):
         for r in json.loads((TOOLS/(name+".json")).read_bytes()):
             if not r.get("alternate") or r["lang"] != "fas" or not re.fullmatch(
                     r"https://cp1[23]\.adabmedia\.com/hls/[A-Za-z0-9_-]{1,36}/stream\.m3u8", r["url"]):

@@ -43,6 +43,18 @@ class SourceHealthTest {
         assertEquals(base,health.retrySources(base))
     }
 
+    @Test fun failedTrialRevokesProofAfterASuccess() {
+        val route=first.copy(url="https://cp12.adabmedia.com/hls/gmfood2/stream.m3u8")
+        health.stable(route)
+        assertTrue(health.recentSuccess(listOf(route)))
+        health.rejectTrial(route)
+        assertTrue(health.manualOnly(route))
+        assertFalse(health.recentSuccess(listOf(route)))
+        time+=HOUR_MS
+        assertFalse(health.label(first)==health.label(route))
+        assertEquals(listOf(first),health.retrySources(listOf(first,route)))
+    }
+
     @Test fun hardwareTrialsAreBoundedAndFailureSurvivesRoutineCleanup() {
         assertFalse(health.trialBlocked(0,true))
         assertTrue(health.trialBlocked(0,false))
