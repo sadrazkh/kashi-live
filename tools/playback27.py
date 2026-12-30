@@ -23,6 +23,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--adb", default="adb")
     parser.add_argument("--serial", required=True)
+    parser.add_argument("--seconds", type=int, choices=(10,30,120), default=10)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--mode", choices=("all", "primary", "backup", "recovery", "mirror"), default="backup")
     parser.add_argument("ids", nargs="*")
@@ -41,10 +42,10 @@ def main():
     shell("am", "force-stop", PACKAGE)
     try:
         start = shell("am", "start", "-W", "-n", PACKAGE+"/ir.kashi.live.ProbeActivity",
-                      "--es", "stations", ",".join(ids), "--es", "run", run, "--es", "mode", args.mode)
+                      "--ei", "seconds", str(args.seconds), "--es", "stations", ",".join(ids), "--es", "run", run, "--es", "mode", args.mode)
         if "Status: ok" not in start:
             raise RuntimeError("Install the opt-in debug APK before testing")
-        end = time.monotonic()+45+len(ids)*(135 if args.mode in ("all","backup") else 30)
+        end = time.monotonic()+45+len(ids)*(args.seconds+25)*(5 if args.mode in ("all","backup") else 1)
         count = 0
         while time.monotonic()<end:
             time.sleep(3)
@@ -54,7 +55,7 @@ def main():
             except json.JSONDecodeError:
                 continue  # The last line may still be in flight.
             if len(rows) > count or done:
-                args.out.write_text(json.dumps(dict(run=run, mode=args.mode, complete=done,
+                args.out.write_text(json.dumps(dict(run=run, mode=args.mode, seconds=args.seconds, complete=done,
                                                     results=rows),indent=2),encoding="utf8")
                 for row in rows[count:]:
                     print(row["id"], row["result"], row.get("errors",[]), flush=True)

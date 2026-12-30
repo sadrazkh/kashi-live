@@ -77,6 +77,8 @@ class ProbeActivity : Activity() {
         val recovery = sources.size > 1
         val data = JSONObject().put("id",id).put("host",URI(expected.url).host)
             .put("recovery",recovery)
+        val seconds = intent.getIntExtra("seconds",10).takeIf { it in setOf(10,30,120) } ?: 10
+        data.put("seconds",seconds).put("api",android.os.Build.VERSION.SDK_INT)
         val started = SystemClock.elapsedRealtime()
         val live = Playback(this,video,{}, {})
         engine = live
@@ -93,13 +95,20 @@ class ProbeActivity : Activity() {
         fun frames() = player.videoDecoderCounters?.run { ensureUpdated(); renderedOutputBufferCount } ?: 0
         var initialFrames = 0
         var highWater = 0
+        val trace=JSONArray()
+        var sustained = false
+        var lastProgress = 0L
+        var longestGap = 0L
         fun finishPath(outcome:String) {
             if (done || closed || test!=index) return
             done=true
             val rendered=(maxOf(highWater,frames())-initialFrames).coerceAtLeast(0)
             val result=if (outcome=="verified" && (firstFrame < 0 || rendered < 2 ||
                 live.activeSource != expected || (recovery && errors.length()==0))) "unconfirmed" else outcome
-            data.put("result",result).put("elapsedMs",SystemClock.elapsedRealtime()-started)
+            val gap=if (lastProgress==0L) 0 else maxOf(longestGap,SystemClock.elapsedRealtime()-lastProgress)
+            val status=if (result=="verified" && (gap>=8000L || !player.isPlaying)) "stalled" else result
+            data.put("maxFrameGapMs",gap).put("trace",trace)
+            data.put("result",status).put("elapsedMs",SystemClock.elapsedRealtime()-started)
                 .put("firstFrameMs",firstFrame).put("renderedAfterFirst",rendered)
                 .put("stalls",stalls).put("errors",errors)
             report.appendText(data.toString()+"\n")
@@ -113,7 +122,19 @@ class ProbeActivity : Activity() {
         }
         fun sampleFrames() {
             if (closed || done || test!=index) return
-            highWater=maxOf(highWater,frames())
+            val now=SystemClock.elapsedRealtime()
+            val current=frames()
+            if (trace.length()<50) trace.put(JSONArray(listOf(now-started,player.playbackState,
+                player.currentPosition,player.totalBufferedDuration,current,player.isLoading)))
+            if (current>highWater && firstFrame>=0) {
+                if (lastProgress!=0L) longestGap=maxOf(longestGap,now-lastProgress)
+                lastProgress=now
+            }
+            highWater=maxOf(highWater,current)
+            if (sustained && firstFrame>=0 && now-started-firstFrame>=seconds*1000L) {
+                finishPath("verified")
+                return
+            }
             main.postDelayed({sampleFrames()},500)
         }
         sampleFrames()
@@ -122,6 +143,7 @@ class ProbeActivity : Activity() {
                 if(firstFrame<0) {
                     firstFrame=SystemClock.elapsedRealtime()-started
                     initialFrames=frames()
+                    lastProgress=SystemClock.elapsedRealtime()
                 }
             }
             override fun onPlaybackStateChanged(state:Int) {
@@ -143,11 +165,11 @@ class ProbeActivity : Activity() {
         })
         live.onVerified { _,_,_,audioOnly ->
             data.put("width",player.videoSize.width).put("height",player.videoSize.height)
-            finishPath(if (audioOnly) "audio only" else "verified")
+            if (audioOnly) finishPath("audio only") else sustained=true
         }
         live.station(id)
         live.start(id,sources)
-        main.postDelayed({finishPath("timeout")},24000)
+        main.postDelayed({finishPath("timeout")},seconds*1000L+15000L)
     }
 
     override fun onStop() {

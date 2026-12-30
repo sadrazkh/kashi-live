@@ -13,12 +13,23 @@ import javax.net.ssl.HttpsURLConnection
 /** Optional additive updates from the same publisher as the Persian station supplement. */
 internal class ReviewedLinks(context:Context) {
     private val file = File(context.noBackupFilesDir,"reviewed-links-v1.json")
+    private val previous = File(context.noBackupFilesDir,"reviewed-links-previous.json")
     private val checks = context.getSharedPreferences("stream-check",0)
     private val cached by lazy {
-        runCatching {
-            require(file.length() in 1..LIMIT.toLong())
-            parse(file.readBytes())
-        }.getOrDefault(emptyMap())
+        readLocal(file) ?: readLocal(previous) ?: emptyMap()
+    }
+
+    private fun readLocal(path: File) = runCatching {
+        require(path.length() in 1..LIMIT.toLong())
+        parse(path.readBytes())
+    }.getOrNull()
+
+    private fun replace(path:File, bytes:ByteArray) {
+        val tmp = File.createTempFile("reviewed-",".tmp",path.parentFile)
+        try {
+            tmp.writeBytes(bytes)
+            Files.move(tmp.toPath(),path.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING)
+        } finally { tmp.delete() }
     }
 
     fun keys() = cached.keys.toSet()
@@ -34,6 +45,7 @@ internal class ReviewedLinks(context:Context) {
     }
 
     fun reset() {
+        Files.deleteIfExists(previous.toPath())
         Files.deleteIfExists(file.toPath())
         checks.edit().putLong("reviewed",System.currentTimeMillis()+24*HOUR_MS).apply()
     }
@@ -67,14 +79,12 @@ internal class ReviewedLinks(context:Context) {
         }
         val bytes = output.toByteArray()
         val rows = parse(bytes)
-        if (rows == cached) return false
-        val tmp = File.createTempFile("reviewed-",".tmp",file.parentFile)
-        try {
-            tmp.writeBytes(bytes)
-            check(!stop())
-            Files.move(tmp.toPath(),file.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING)
-            return true
-        } finally { tmp.delete() }
+        val active=readLocal(file)
+        if (rows == active) return false
+        if (active!=null) replace(previous,file.readBytes())
+        check(!stop())
+        replace(file,bytes)
+        return true
     }
 
     private fun parse(bytes:ByteArray):Map<String,List<String>> {
@@ -87,7 +97,7 @@ internal class ReviewedLinks(context:Context) {
             val id = row.getString("id")
             val url = row.getString("url")
             require(row.length()==2 && ID.matches(id) && urls.add(url))
-            require(PATH.matches(url))
+            require(PATH.matches(url) || MIRROR.matches(url))
             val links = values.getOrPut(id) { arrayListOf() }
             require(links.size < 4)
             links.add(url)
@@ -96,9 +106,10 @@ internal class ReviewedLinks(context:Context) {
     }
 
     private companion object {
-        const val FEED = "https://raw.githubusercontent.com/sadrazkh/kashi-live/main/tools/alternates11.json"
+        const val FEED = "https://raw.githubusercontent.com/sadrazkh/kashi-live/lineup-v1/links.json"
         const val LIMIT = 32768
         val ID = Regex("[A-Za-z0-9+_-]{1,64}[.][a-z]{2}")
+        val MIRROR = Regex("""https://cp1[23]\.adabmedia\.com/hls/[A-Za-z0-9_-]{1,36}/stream\.m3u8""")
         val PATH = Regex("""https://(ib\.abntv\.live/hls/[a-z0-9_-]{1,48}|([a-z0-9-]{1,40}\.(wns|persiana)\.live|hls\.irantv\.live)/hls/stream|5ad386ff92705\.streamlock\.net/live_transcodermh/ngrp:mohabat\.stream_all/playlist)\.m3u8""")
     }
 }

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tools/discover22.py', 'tools/discovery24.py', 'tools/index26.py', 'tools/gemwatch14.py', 'tools/manifest24.py', 'tools/broadcasters23.py', '.github/workflows/discovery.yml']
+    paths: ['tools/discover22.py', 'tools/discovery24.py', 'tools/index26.py', 'tools/ledger28.py', 'tools/gemwatch14.py', 'tools/manifest24.py', 'tools/broadcasters23.py', '.github/workflows/discovery.yml']
 permissions:
   contents: read
 jobs:
@@ -49,14 +49,19 @@ jobs:
           persist-credentials: false
       - uses: actions/cache@v4
         with:
-          path: health-history.json
+          path: |
+            health-history.json
+            ledger.json
           key: live-observations-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: live-observations-v1-
       - run: python3 -B tools/manifest24.py --history health-history.json --out samples.json
+      - run: python3 -B tools/ledger28.py samples.json ledger.json
       - uses: actions/upload-artifact@v4
         with:
           name: playlist-samples
-          path: samples.json
+          path: |
+            samples.json
+            ledger.json
           retention-days: 28
   broadcasters:
     runs-on: ubuntu-latest

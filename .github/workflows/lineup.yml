@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tools/packs23.json', 'tools/daily22.json', 'tools/reviewed9.json', 'tools/lineup22.py', 'tools/test_lineup22.py', 'tools/build_catalog.py', 'app/src/main/assets/catalog.db', 'app/src/main/assets/pack-hosts.txt', '.github/workflows/lineup.yml']
+    paths: ['tools/alternates11.json', 'tools/farsi27.json', 'tools/gem27.json', 'tools/packs23.json', 'tools/daily22.json', 'tools/reviewed9.json', 'tools/lineup22.py', 'tools/test_lineup22.py', 'tools/build_catalog.py', 'app/src/main/assets/catalog.db', 'app/src/main/assets/pack-hosts.txt', '.github/workflows/lineup.yml']
 permissions:
   contents: write
 concurrency:
@@ -23,7 +23,7 @@ jobs:
           python3 -B tools/lineup22.py channels.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          tree=$(for file in channels.json edition.json europe.json america.json world.json caucasus.json; do
+          tree=$(for file in links.json channels.json edition.json europe.json america.json world.json caucasus.json; do
             printf "100644 blob %s\t%s\n" "$(git hash-object -w "$file")" "$file"
           done | git mktree)
           parent=()

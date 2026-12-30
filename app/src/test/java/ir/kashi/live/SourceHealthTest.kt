@@ -24,6 +24,25 @@ class SourceHealthTest {
     private var time = 1_800_000_000_000L
     private val health by lazy { SourceHealth(app) { time } }
 
+    @Test fun interlacedRoutesRequireProofOnlyForAutomaticUse() {
+        for (slug in listOf("gmfood2","gmkid")) {
+            val route=first.copy(url="https://cp12.adabmedia.com/hls/$slug/stream.m3u8")
+            val paths=listOf(first,route)
+            health.togglePin("channel",route)
+            assertEquals(paths,health.order(paths,"channel"))
+            assertEquals(listOf(first),health.retrySources(paths))
+            assertEquals(paths.reversed(),health.retrySources(paths.reversed()))
+            health.stable(route)
+            assertEquals(paths,health.retrySources(paths))
+            health.frozen(route)
+            assertTrue(health.manualOnly(route))
+            health.stable(route)
+            time+=24*HOUR_MS
+            assertTrue(health.manualOnly(route))
+        }
+        assertEquals(base,health.retrySources(base))
+    }
+
     @Before fun reset() {
         health.clear()
         app.getSharedPreferences("library", Context.MODE_PRIVATE).edit().putBoolean("remember", true).apply()

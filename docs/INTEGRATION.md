@@ -1,6 +1,6 @@
-# Kashi Live v0.27.0 integration notes
+# Kashi Live v0.28.0 integration notes
 
-Use the v0.27.0 tag and live_version 0.27.0. Standalone version code 29. Sync all Live sources and assets, including catalog.db and arrivals.txt. No new host callback, permission, service, activity or library. The expanded XMLTV collection and source checks run on GitHub Actions. Media3 1.4.1 remains supported. The optional tools/probe emulator activity only belongs to a special standalone debug build. Do not include it in a host.
+Use the v0.28.0 tag and live_version 0.28.0. Standalone version code 30. Sync all Live sources and assets, including catalog.db and arrivals.txt. No new host callback, permission, service, activity or library. The expanded XMLTV collection and source checks run on GitHub Actions. Media3 1.4.1 remains supported. The optional tools/probe emulator activity only belongs to a special standalone debug build. Do not include it in a host.
 
 ## Earlier integration changes in v0.24.1
 

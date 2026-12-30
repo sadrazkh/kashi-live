@@ -27,6 +27,9 @@ class Lineup(unittest.TestCase):
             target = folder / "channels.json"
             subprocess.run([sys.executable, "-B", str(TOOLS / "lineup22.py"), str(target)], check=True)
             edition = json.loads((folder / "edition.json").read_bytes())
+            links = json.loads((folder / "links.json").read_bytes())
+            self.assertEqual(len(links),18)
+            self.assertTrue(all(set(r)=={"id","url"} for r in links))
             self.assertEqual(edition["version"], 1)
             self.assertEqual(edition["base"], json.loads(target.read_bytes()))
             self.assertEqual(set(edition["packs"]), set(packs))

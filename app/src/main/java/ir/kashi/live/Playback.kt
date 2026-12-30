@@ -410,7 +410,7 @@ internal class Playback(
         cancelAttempt()
         quality(preference)
         wanted = true
-        recovery = Recovery(sources)
+        recovery = Recovery(health.retrySources(sources))
         connect()
     }
 
@@ -602,6 +602,7 @@ internal class Playback(
                 renderedOutputBufferCount
             } else null
             if (frames.frozen(now, count)) {
+                if (local==null) recovery.current?.let { health.frozen(it) }
                 recovery.frozenVideo()
                 downshift()
                 fail(transient = !recovery.hasNext)

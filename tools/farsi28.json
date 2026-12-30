@@ -1,0 +1,89 @@
+[
+  {
+    "id": "TV8Farsi.live",
+    "name": "TV 8 Farsi",
+    "fa": "تی‌وی هشت",
+    "country": "",
+    "cats": "movies,series",
+    "lang": "fas",
+    "url": "https://tv8nt.b-cdn.net/TV8.m3u8"
+  },
+  {
+    "id": "CityTVFarsi.live",
+    "name": "City TV Farsi",
+    "fa": "سیتی تی‌وی",
+    "country": "",
+    "cats": "entertainment",
+    "lang": "fas",
+    "url": "https://citytvnt.b-cdn.net/citytv.m3u8"
+  },
+  {
+    "id": "ArazNews.live",
+    "name": "Araz News",
+    "fa": "آراز نیوز",
+    "country": "",
+    "cats": "news",
+    "lang": "fas",
+    "url": "https://arazhls.wns.live/hls/stream.m3u8",
+    "also": [
+      "aze"
+    ]
+  },
+  {
+    "id": "GulfMoviesFarsi.live",
+    "name": "Gulf Movies Farsi",
+    "fa": "گلف موویز فارسی",
+    "country": "",
+    "cats": "entertainment,movies",
+    "lang": "fas",
+    "url": "https://str.cantechhub.com/gulfmovie/index.m3u8"
+  },
+  {
+    "id": "DrPalFarsi.live",
+    "name": "Dr Pal Farsi",
+    "fa": "دکتر پال فارسی",
+    "country": "",
+    "cats": "general",
+    "lang": "fas",
+    "url": "https://str.cantechhub.com/drpal/index.m3u8"
+  },
+  {
+    "id": "BalochistanTV.live",
+    "name": "Balochistan TV",
+    "fa": "بلوچستان تی‌وی",
+    "country": "",
+    "cats": "general",
+    "lang": "fas",
+    "url": "https://blchhls.wns.live/hls/stream.m3u8",
+    "also": [
+      "bal"
+    ]
+  },
+  {
+    "id": "RomanticoTVShow.live",
+    "name": "Romantico TV Show",
+    "fa": "رمانتیک تی‌وی شو",
+    "country": "",
+    "cats": "music",
+    "lang": "fas",
+    "url": "https://live.livestreamtv.ca/romanticotvshow/playlist.m3u8"
+  },
+  {
+    "id": "HambastegiTV.live",
+    "name": "Hambastegi TV",
+    "fa": "تلویزیون همبستگی",
+    "country": "",
+    "cats": "general",
+    "lang": "fas",
+    "url": "https://livestream.5centscdn.com/HambastegiTV/7f3e29c26468b5b1036c2fbe536b5c7b.sdp/playlist.m3u8"
+  },
+  {
+    "id": "ImanTV.us",
+    "name": "Iman TV",
+    "fa": "تلویزیون ایمان",
+    "country": "US",
+    "cats": "religious",
+    "lang": "prd",
+    "url": "https://afghantv.app/hls4/imantv/index.m3u8"
+  }
+]

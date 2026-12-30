@@ -49,11 +49,34 @@ def encode(extra, packs=False):
     return data
 
 
+def link_delta():
+    # Publish approved alternate URLs only. Readers keep their primary feed and language.
+    rows = json.loads((TOOLS/"alternates11.json").read_bytes())
+    for name in ("gem27", "farsi27"):
+        for r in json.loads((TOOLS/(name+".json")).read_bytes()):
+            if not r.get("alternate") or r["lang"] != "fas" or not re.fullmatch(
+                    r"https://cp1[23]\.adabmedia\.com/hls/[A-Za-z0-9_-]{1,36}/stream\.m3u8", r["url"]):
+                raise ValueError("Invalid mirror")
+            rows.append(dict(id=r["id"],url=r["url"]))
+    if len(rows)>160 or len({row["url"] for row in rows})!=len(rows):
+        raise ValueError("Oversized or duplicate path supplement")
+    with closing(sqlite3.connect(DATABASE.as_uri()+"?mode=ro", uri=True)) as db:
+        for row in rows:
+            if (not accepted(row) or not re.fullmatch(r"[A-Za-z0-9+_-]{1,64}[.](?:[a-z]{2}|live)",row["id"])
+                    or not db.execute("SELECT 1 FROM stream WHERE id=? AND lang='fas'",(row["id"],)).fetchone()):
+                raise ValueError("Unknown or invalid Persian feed")
+    data = json.dumps(rows,separators=(",",":")).encode()
+    if len(data)>32768:
+        raise ValueError("Path supplement exceeds client limit")
+    return data
+
+
 if __name__ == "__main__":
     Path(sys.argv[1]).write_bytes(encode(json.loads((TOOLS/"daily22.json").read_bytes())))
 
     import hashlib
     folder = Path(sys.argv[1]).parent
+    (folder/"links.json").write_bytes(link_delta())
     packs = json.loads((TOOLS / "packs23.json").read_bytes())
     encode(json.loads((TOOLS / "daily22.json").read_bytes()) + sum(packs.values(), []), packs=True)
     edition = dict(version=1, base=json.loads(Path(sys.argv[1]).read_bytes()), packs={})

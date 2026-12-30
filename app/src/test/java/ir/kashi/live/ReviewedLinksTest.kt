@@ -14,6 +14,21 @@ class ReviewedLinksTest {
     private val sample = """[{"id":"Sample.tr","url":"https://ib.abntv.live/hls/sample.m3u8"}]"""
     private val source = Source("https://tv.example/master.m3u8","HD","fas","720p")
 
+    @Test fun damagedFileFallsBackToLastEditionAndResetClearsBoth() {
+        ReviewedLinks(app).reset()
+        val first=sample.replace("ib.abntv.live/hls/sample","cp13.adabmedia.com/hls/gmfit/stream")
+        val second=sample.replace("sample.m3u8","new.m3u8")
+        for (text in listOf(first,second)) {
+            assertTrue(ReviewedLinks(app).install(text.byteInputStream()){false})
+        }
+        java.io.File(app.noBackupFilesDir,"reviewed-links-v1.json").writeText("broken")
+        val links=ReviewedLinks(app)
+        assertTrue(links.append("Sample.tr",listOf(source)).last().url.contains("cp13."))
+        assertTrue(runCatching { links.install(first.replace("cp13.","cp15.").byteInputStream()){false} }.isFailure)
+        links.reset()
+        assertTrue(ReviewedLinks(app).keys().isEmpty())
+    }
+
     @Test fun additiveOnlyAndResettable() {
         val primary = listOf(source)
         assertTrue(ReviewedLinks(app).install(sample.byteInputStream()){false})

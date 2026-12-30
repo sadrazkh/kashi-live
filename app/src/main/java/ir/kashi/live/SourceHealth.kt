@@ -59,6 +59,25 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
         }
     }
 
+    // Some Android decoders stop after the first frames on these interlaced feeds.
+    private fun needsProof(source:Source):Boolean {
+        val url=source.url
+        return (url.startsWith("https://cp12.adabmedia.com/hls/") ||
+            url.startsWith("https://cp13.adabmedia.com/hls/")) &&
+            (url.endsWith("/gmfood2/stream.m3u8") || url.endsWith("/gmkid/stream.m3u8"))
+    }
+
+    fun manualOnly(source:Source) = needsProof(source) && !recentSuccess(listOf(source))
+
+    // The first item may be an explicit manual choice. Keep its working alternatives.
+    fun retrySources(input:List<Source>) = input.filterIndexed { index, source ->
+        index==0 || !manualOnly(source)
+    }
+
+    fun frozen(source:Source) {
+        if (needsProof(source)) record(source,false)
+    }
+
     /** Rank before binding the source picker. Never reorder an explicit choice or an active retry. */
     fun order(input: List<Source>, channel: String = ""): List<Source> {
         if (input.size < 2 || !enabled) return input
@@ -72,7 +91,11 @@ internal class SourceHealth(context: Context, private val now: () -> Long = Syst
         val ranked = slots.map {
             val id = key(input[it])
             val value = rank(state[id],time)
-            input[it] to if (value >= 0 && id == pin) Long.MAX_VALUE else value
+            input[it] to when {
+                needsProof(input[it]) && value<=0 -> Long.MIN_VALUE
+                value>=0 && id==pin -> Long.MAX_VALUE
+                else -> value
+            }
         }
             .sortedByDescending { it.second }
         return input.toMutableList().apply {

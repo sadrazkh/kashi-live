@@ -12,6 +12,12 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.28.0 preview
+
+- [Nine arrivals](docs/FARSI28.md) bring the catalog to 6,779 stations including 255 tagged Persian. Three [sports alternatives](docs/SPORT28.md) increase the path count to 9,801.
+- GEM Food 2 and Kids require a successful on-device test before their interlaced backups can enter automatic recovery. Manual testing remains available.
+- [Release notes](docs/STATUS28.md) cover the reviewed path update, local rollback, development ledger and emulator checks. No additional Android dependencies or host callbacks.
+
 ## Version 0.27.0 preview
 
 - 6,770 bundled stations, 9,789 paths in the database. Persian stays at 247 and sports at 291. The 16 extra paths cover [GEM](docs/GEM27.md), [Persian stations](docs/FARSI27.md) and [Stadium](docs/SPORT27.md). The most recent new stations remain in Arrivals.

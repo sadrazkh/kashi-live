@@ -1,0 +1,32 @@
+[
+  {
+    "id": "MTRSPT1.us",
+    "name": "MTRSPT1",
+    "fa": "موتور اسپورت یک",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://amg02873-kravemedia-mtrspt1-sportstribal-ajosc.amagi.tv/playlist/amg02873-kravemedia-mtrspt1-sportstribal/playlist.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "beINSPORTSXTRAenEspanol.us",
+    "name": "beIN SPORTS XTRA en Espanol",
+    "fa": "بی‌ان اسپورت اکسترا اسپانیایی",
+    "country": "US",
+    "cats": "sports",
+    "lang": "spa",
+    "url": "https://amg01334-beinsportsllc-beinxtraesp-localnow-aekzc.amagi.tv/playlist.m3u8",
+    "alternate": true
+  },
+  {
+    "id": "Fite.us",
+    "name": "Fite",
+    "fa": "فایت تی‌وی تریلر",
+    "country": "US",
+    "cats": "sports",
+    "lang": "eng",
+    "url": "https://a-cdn.klowdtv.com/live2/fite247_720p/playlist.m3u8",
+    "alternate": true
+  }
+]
