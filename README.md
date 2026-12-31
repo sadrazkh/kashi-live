@@ -14,6 +14,10 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.32.1 preview
+
+Playback comes back by itself after an internet outage, also while the Wi-Fi or a VPN stays connected. A channel that was playing is tried again for about a quarter of an hour. [How and how long](docs/BACKUPS.md#coming-back-after-an-outage). The catalog is that of 0.32.0. The Samsung and LG app does not have this yet.
+
 ## Version 0.32.0 preview
 
 The [catalog update](docs/STATUS32.md) includes 41 new stations and 17 additional addresses. Open Channel categories and select New channels. The total is 6,825 stations with 259 tagged Persian. The discovery job now groups unassigned international feeds for review.
