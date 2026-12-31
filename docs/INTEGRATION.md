@@ -1,4 +1,10 @@
-# Kashi Live v0.28.0 integration notes
+# Kashi Live v0.33.0 integration notes
+
+Set live_version to 0.33.0. The standalone version code is 35. Sync the Live sources including Films.kt. No new permission, service, activity, library or resource.
+
+The home screen can show a Films and series button. A host with Kashi Film built in offers one activity of its own package for the action `ir.kashi.vod.OPEN`. It need not be exported. Live starts it with FLAG_ACTIVITY_NEW_TASK. Keep the activity disabled for as long as there is nothing to open and the button stays hidden. Live looks again on every resume. Without that activity Live looks for the installed package `ir.kashi.vod`, which a host's own manifest has to name under `<queries>` to be seen on Android 11 and later. A host that does neither has no button.
+
+## Earlier integration changes in v0.28.0
 
 Use the v0.28.0 tag and live_version 0.28.0. Standalone version code 30. Sync all Live sources and assets, including catalog.db and arrivals.txt. No new host callback, permission, service, activity or library. The expanded XMLTV collection and source checks run on GitHub Actions. Media3 1.4.1 remains supported. The optional tools/probe emulator activity only belongs to a special standalone debug build. Do not include it in a host.
 

@@ -39,6 +39,8 @@ internal class BrowseScreen(
     var openSports: () -> Unit = {}
     private val sports = ui.action(liveText("دسته‌بندی", "Categories"),15) { openSports() }
     fun focusSports() { sports.requestFocus() }
+    var openFilms: () -> Unit = {}
+    private val films = ui.action(liveText("فیلم و سریال", "Films and series"),14) { openFilms() }
     var recordings: (() -> Unit)? = null
     private val libraryButton = ui.action(liveText("ضبط‌های من", "My recordings"),14) { recordings?.invoke() }
     fun recording(active: Boolean) {
@@ -293,9 +295,20 @@ internal class BrowseScreen(
             put(pageName, 0, FILL, 1f)
             put(previous, d(106), FILL)
             put(next, d(106), FILL, gap = d(9))
+            put(films.apply { visibility = View.GONE }, d(120), FILL, gap = d(8))
         }, FILL, d(38), gap = d(12))
         enablePager(next, false)
         enablePager(previous, false)
+    }
+
+    /** The row is full. The other buttons make room for this one while it is shown, and are as they were without it. */
+    fun showFilms(there: Boolean) {
+        if (there == (films.visibility == View.VISIBLE)) return
+        if (films.hasFocus()) settings.requestFocus()
+        films.visibility = if (there) View.VISIBLE else View.GONE
+        for ((button, wide, narrow) in listOf(Triple(countries,105,82), Triple(settings,105,82), Triple(timeline,164,140),
+            Triple(sports,100,90), Triple(previous,106,82), Triple(next,106,82)))
+            button.layoutParams = button.layoutParams.apply { width = d(if (there) narrow else wide) }
     }
 
     private fun enablePager(button: TextView, enable: Boolean) {
@@ -362,6 +375,7 @@ internal class BrowseScreen(
         input.focusStart = fallback.id
         input.nextFocusDownId = if (saved && empty) groupButton.id else firstId
         sports.nextFocusUpId = if(empty) input.id else cards.lastOrNull { it.tile.visibility==View.VISIBLE }?.tile?.id ?: input.id
+        films.nextFocusUpId = sports.nextFocusUpId
         clear.nextFocusDownId = if (channels.size >= 2) cards[1].tile.id else firstId
         keyboard.nextFocusDownId = clear.nextFocusDownId
         cards.forEachIndexed { i, card ->

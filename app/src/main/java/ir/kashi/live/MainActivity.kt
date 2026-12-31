@@ -215,6 +215,7 @@ class MainActivity : Activity() {
             }, logos = logos, onCountries = ::openCountries, onSettings = ::openSettings,
             onSpeak = if (speechIntent().resolveActivity(packageManager) != null) ::speak else null)
         home.openSports = ::openSports
+        home.openFilms = ::openFilms
         home.recordings = { startActivity(Intent(this,RecordingsActivity::class.java)) }
         root.addView(home.view, FILL, FILL)
         setContentView(root)
@@ -442,6 +443,14 @@ class MainActivity : Activity() {
                     home.availability(summary)
                 }
             }
+        }
+    }
+
+    private fun openFilms() {
+        // It may have gone since the button was shown.
+        runCatching { startActivity(checkNotNull(Films.find(this))) }.onFailure {
+            note(liveText("فیلم و سریال باز نشد", "Films and series could not be opened"))
+            home.showFilms(Films.find(this) != null)
         }
     }
 
@@ -1414,6 +1423,11 @@ class MainActivity : Activity() {
         worker.execute { RecordBook(applicationContext).restore() }
         if (panel == null && keyboard == null) logos.resume()
         main.postDelayed(tick,1200)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        home.showFilms(Films.find(this) != null)
     }
 
     override fun onStop() {

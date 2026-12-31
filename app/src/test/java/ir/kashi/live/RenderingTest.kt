@@ -55,6 +55,8 @@ class RenderingTest {
                     browse.render(it.search("", "", 8),"",0,true,it.count(),emptySet())
                     browse.input.requestFocus()
                     render(browse.view,"home-$lang")
+                    browse.showFilms(true)
+                    render(browse.view,"home-films-$lang")
                 }
                 val groups=SportsPanel(ui,{_,_->},{_,_->},{})
                 activity.setContentView(groups.view)

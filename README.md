@@ -14,6 +14,10 @@ Install the preview APK on an Android 8.0+ box. In Kashi, open the apps list, se
 
 During playback, Up and Down change channels. Press OK or tap the picture to show controls. Select the source picker for alternate feeds, including languages and resolutions when available. Back closes the source selector, controls and player in order. Back from browsing clears a query or filter before exiting. Home leaves playback and releases the player.
 
+## Version 0.33.0 preview
+
+A Films and series button at the end of the bottom row opens Kashi Film. It is shown only on a box that has it. Live itself still needs no account, and nothing else changes without that app. There are no new channels, libraries, permissions or components.
+
 ## Version 0.32.0 preview
 
 The [catalog update](docs/STATUS32.md) includes 41 new stations and 17 additional addresses. Open Channel categories and select New channels. The total is 6,825 stations with 259 tagged Persian. The discovery job now groups unassigned international feeds for review.
