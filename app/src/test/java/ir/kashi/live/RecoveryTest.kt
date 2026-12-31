@@ -18,6 +18,36 @@ class RecoveryTest {
     private val c = a.copy(url = "https://c.example/live.m3u8")
     private val hour = 3_600_000L
 
+    @Test fun aChannelThatPlayedIsTriedAgainForAboutAQuarterOfAnHour() {
+        val comeback=Comeback()
+        comeback.played()
+        val waits=generateSequence { comeback.next(false) }.toList()
+        assertEquals(listOf(5_000L,10_000L,20_000L,30_000L,30_000L),waits.take(5))
+        assertEquals(30,waits.size)
+        assertTrue(waits.sum() in 800_000L..900_000L)
+        assertNull(comeback.next(true))
+        comeback.played()
+        assertEquals(5_000L,comeback.next(false))
+    }
+
+    @Test fun aChannelThatNeverPlayedIsTriedAgainOnlyWhenTheConnectionMayBeAtFault() {
+        val comeback=Comeback()
+        assertNull(comeback.next(false))
+        assertEquals(4,generateSequence { comeback.next(true) }.count())
+        comeback.renew()
+        assertEquals(5_000L,comeback.next(true))
+    }
+
+    @Test fun theViewersRetryKeepsWhatIsKnownAndAnotherChannelDoesNot() {
+        val comeback=Comeback()
+        comeback.played()
+        repeat(30) { comeback.next(false) }
+        comeback.renew()
+        assertEquals(5_000L,comeback.next(false))
+        comeback.newChannel()
+        assertNull(comeback.next(false))
+    }
+
     @Test fun autoQualityWaitsForStabilityAfterRepeatedStalls() {
         assertEquals(30000L,qualityHoldMs(1,true))
         assertEquals(45000L,qualityHoldMs(2,true))

@@ -38,6 +38,10 @@ A startup timeout or an eight-second video freeze also prefers an untried altern
 
 With history enabled, the original stuttering URL gets a five-minute cooldown only when a replacement achieves ten seconds of sustained playback. An explicit pin survives the cooldown. This rule uses the existing local fingerprint store. No additional monitoring service, URL probes or storage files are needed.
 
+## Coming back after an outage
+
+The attempts above last about 12 seconds. Internet can be away much longer while the Wi-Fi or a VPN stays connected, and Android then still reports a network, so the player used to stop and wait for the viewer. It now repeats the whole round by itself, after 5, 10, 20 and then every 30 seconds. A channel that has played for ten seconds is tried for about a quarter of an hour. One that has not played yet gets four more rounds, and only when the last fault may come from the connection. A server that refuses a channel that never played still ends at once. Pausing, another channel or leaving the player ends the wait, and the viewer's own retry starts it anew.
+
 ## Checks and limits
 
 Of 146 matching IDs in the inspected playlist, 67 had a candidate on a different hostname. Nine candidate manifest addresses were sampled with HTTPS HEAD, with no redirects or media download. The three Telewebion samples returned 403 from the test network. These hosts can be region-restricted. Five non-Telewebion samples returned 200 and an HLS MIME type. The bilingual Iran Press candidate was excluded due to uncertainty about its edition. The Mohabat candidate returned 404 and was excluded. No fixture establishes working playback, provider independence or availability on the viewer's network. Test the target box with user-authorized sources.

@@ -83,6 +83,36 @@ internal fun fitVideo(width: Int, height: Int, ratio: Double): Pair<Int, Int>? {
 internal fun qualityHoldMs(stalls:Int,auto:Boolean):Long =
     if(!auto) 30_000L else 30_000L + (stalls-1).coerceIn(0,3)*15_000L
 
+/**
+ * When all quick attempts have failed, whether to try again later without the viewer. Internet may be gone while
+ * the Wi-Fi or a VPN stays connected, and Android then still reports a network. A channel that has played is worth
+ * a long wait. One that never did is tried a few times more, and only if the fault may be the connection's.
+ */
+internal class Comeback {
+    private var played = false
+    private var tries = 0
+
+    /** A new channel knows nothing yet. */
+    fun newChannel() { played = false; tries = 0 }
+
+    /** Sustained playback, or the viewer's own retry: the next outage has all its attempts again. */
+    fun played() { played = true; tries = 0 }
+    fun renew() { tries = 0 }
+
+    /** Milliseconds until the next round of attempts. Null: stop and leave it to the viewer. */
+    fun next(connection: Boolean): Long? {
+        val most = if (played) 30 else if (connection) 4 else 0
+        if (tries >= most) return null
+        return WAITS[tries++.coerceAtMost(WAITS.lastIndex)]
+    }
+
+    private companion object { val WAITS = longArrayOf(5_000, 10_000, 20_000, 30_000) }
+}
+
+/** Faults that a lost connection can cause. A server that answers with an error, or a broken playlist, is not one. */
+internal val CONNECTION_ERRORS = setOf(PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
+    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT)
+
 /** Monotonic time is supplied by the caller so tests need no player, network or real delays. */
 internal class Recovery(input: List<Source>) {
     private val first = input.firstOrNull()
@@ -347,6 +377,7 @@ internal class Playback(
     private var wanted = false
     private var sources = emptyList<Source>()
     private var recovery = Recovery(sources)
+    private val comeback = Comeback()
     override val activeSource: Source? get() = recovery.current
     private var attempt = 0L
     private var listener: Player.Listener? = null
@@ -452,10 +483,16 @@ internal class Playback(
         session.setMetadata(MediaMetadata.Builder()
             .putString(MediaMetadata.METADATA_KEY_TITLE, name).build())
         session.isActive = true
-        retry()
+        comeback.newChannel()
+        reconnect()
     }
 
     override fun retry() {
+        comeback.renew()
+        reconnect()
+    }
+
+    private fun reconnect() {
         if (closed) return
         clearShift()
         cancelAttempt()
@@ -563,7 +600,7 @@ internal class Playback(
         publish(PlaybackState.STATE_BUFFERING, liveText("اتصال اینترنت را بررسی کنید", "Check the internet connection"))
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(n: Network) {
-                if (connection === this && wanted && !closed) retry()
+                if (connection === this && wanted && !closed) reconnect()
             }
         }
         connection = callback
@@ -686,6 +723,7 @@ internal class Playback(
             val sustained = stable || (now - since >= 10_000L && (frames.progressing(now) || audioOnly()))
             if (!stable && sustained) {
                 val replaced = recovery.stable()
+                comeback.played()
                 recovery.current?.let {
                     if(local==null) {
                         health.stable(it,startupMs,stalls,bufferingMs,replaced,
@@ -764,6 +802,12 @@ internal class Playback(
         }
         val retrySame=transient && recovery.current?.let(health::needsProof)!=true
         if (!recovery.advance(SystemClock.elapsedRealtime(), retrySame) { health.recentSuccess(listOf(it)) }) {
+            val wait = comeback.next(connection = errorCode == null || errorCode in CONNECTION_ERRORS)
+            if (wait != null) {
+                publish(PlaybackState.STATE_BUFFERING, liveText("ارتباط قطع شد. خودش دوباره وصل می‌شود…", "Connection lost. Reconnecting automatically…"))
+                later(wait) { reconnect() }
+                return
+            }
             stopWithError(liveText("پخش این شبکه ممکن نشد. دوباره تلاش کنید یا شبکه را عوض کنید.", "Playback failed. Retry or switch channels."))
             return
         }
