@@ -1,260 +1,260 @@
 utc,station_id,status,automatic_24h,delivered_24h,automatic_now,automatic_later_72h,delivered_now,delivered_later_72h,automatic_listings,delivered_listings,observed_slots,sampled_slots,last_automatic_utc
-20270102090741 +0000,247BoxTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,4Kurd.fr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,4Music.fr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,4UFamily.tr,recently_missing,0,0,0,0,0,0,0,0,2,23,20261229143855 +0000
-20270102090741 +0000,4UTV.tr,recently_missing,0,0,0,0,0,0,0,0,4,23,20261229113251 +0000
-20270102090741 +0000,AFNTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,AVAFamily.ir,recently_missing,0,0,0,0,0,0,0,0,13,23,20270101015515 +0000
-20270102090741 +0000,AVASeries.ir,recently_missing,0,0,0,0,0,0,0,0,14,23,20270101125817 +0000
-20270102090741 +0000,AbadanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,AflakTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,AfraFilm.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,AfraSeries.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,AftabTV.ir,recently_missing,0,0,0,0,0,0,0,0,19,23,20270101125817 +0000
-20270102090741 +0000,AlMahdiTV.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,AlborzTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,AmouzeshTV.ir,delivered_only,0,1,0,0,1,1,0,38,16,23,20270102020007 +0000
-20270102090741 +0000,AraTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,AraxTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,ArazNews.live,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,ArkoTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,ArvanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,AtrakTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,AtrinaTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,AvangTV.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,AzadiTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,BBCPersian.uk,automatic,1,1,1,1,1,1,100,100,23,23,20270102090741 +0000
-20270102090741 +0000,BalochistanTV.live,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,BaranTV.ir,recently_missing,0,0,0,0,0,0,0,0,6,23,20270101125817 +0000
-20270102090741 +0000,BasijTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,BoushehrTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,BravoFarsiTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,CafeFilm.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,CafeTradeTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,CaspianTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,ChannelOne.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,CheshmehOghab.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,CityTVFarsi.live,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,ClassicTV.ir,recently_missing,0,0,0,0,0,0,0,0,3,23,20261229065305 +0000
-20270102090741 +0000,DatisTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,DejTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,DenaTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,DerakhteZendegiTV.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,DidanihaTV.live,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,DrPalFarsi.live,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,EPlanetTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,EkranMovies.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,Energy.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,ErfanHalghehTV.ca,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,EshraghNetwork.ir,delivered_only,0,1,0,0,1,1,0,32,21,23,20270102020007 +0000
-20270102090741 +0000,FX1.ir,recently_missing,0,0,0,0,0,0,0,0,5,23,20261229143855 +0000
-20270102090741 +0000,FX2.ir,automatic,1,1,0,1,0,1,1,1,12,23,20270102090741 +0000
-20270102090741 +0000,FarsTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,FunPlus.live,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GEMBollywood.tr,recently_missing,0,0,0,0,0,0,0,0,15,23,20261231092440 +0000
-20270102090741 +0000,GEMClassic.tr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GEMComedy.tr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GEMDrama.tr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GEMEntertainment.tr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GEMFilm.tr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GEMFit.tr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GEMFood.tr,recently_missing,0,0,0,0,0,0,0,0,19,23,20270101125817 +0000
-20270102090741 +0000,GEMFood2.tr,recently_missing,0,0,0,0,0,0,0,0,19,23,20270101125817 +0000
-20270102090741 +0000,GEMJunior.tr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GEMKids.tr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GEMLife.tr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GEMNature.tr,recently_missing,0,0,0,0,0,0,0,0,19,23,20270101125817 +0000
-20270102090741 +0000,GEMPixel.tr,recently_missing,0,0,0,0,0,0,0,0,19,23,20270101125817 +0000
-20270102090741 +0000,GEMRiver.tr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GEMRubix.tr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GEMSeries.tr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GEMTV.tr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GanjeHozourTV.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GanjeHozourTV2.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GanjeHozourTV3.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GanjeHozourTV4.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GanjeHozourTV5.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GoldStar.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GolkhaneTv.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GordAfaridTV.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GrandCinema.tr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,GulfMoviesFarsi.live,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,HabibTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,HambastegiTV.live,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,HamedanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,HamoonTV.ir,recently_missing,0,0,0,0,0,0,0,0,13,23,20261231092440 +0000
-20270102090741 +0000,HighVisionTV.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,HodHodFarsiTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,HomePlus.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,ICCplus.us,automatic,1,1,0,1,0,1,5,5,7,23,20270102090741 +0000
-20270102090741 +0000,ICnet1.ca,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,ICnet2.ca,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,IMAMHUSSEINTV1.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,IRIB1.ir,delivered_only,0,1,0,0,0,1,0,14,17,23,20270102020007 +0000
-20270102090741 +0000,IRIB1Plus.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,IRIB2.ir,recently_missing,0,0,0,0,0,0,0,0,14,23,20261231163254 +0000
-20270102090741 +0000,IRIB3.ir,delivered_only,0,1,0,0,0,1,0,15,19,23,20270102020007 +0000
-20270102090741 +0000,IRIB4.ir,delivered_only,0,1,0,0,1,1,0,18,17,23,20270102020007 +0000
-20270102090741 +0000,IRIBMostanad.ir,recently_missing,0,0,0,0,0,0,0,0,6,23,20261229181908 +0000
-20270102090741 +0000,IRIBOmid.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,IRIBUHD.ir,delivered_only,0,1,0,0,1,1,0,70,17,23,20270102020007 +0000
-20270102090741 +0000,IRINN.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,IRINN2.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,IRNATV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,IlamTV.ir,delivered_only,0,1,0,0,1,1,0,19,18,23,20270102020007 +0000
-20270102090741 +0000,ImamHusseinTV6.iq,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,IranFilmTV.ir,recently_missing,0,0,0,0,0,0,0,0,6,23,20261229181908 +0000
-20270102090741 +0000,IranIndependent.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,IranInternational.uk,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,IranNama.fr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,IranNationalRevolutionTV.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,IranPress.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,IranRepublic.live,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,IranWire.uk,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,IraneFardaTV.uk,automatic,1,1,1,1,1,1,115,115,23,23,20270102090741 +0000
-20270102090741 +0000,IsfahanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,IsraelParsTV.il,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,JahanbinTV.ir,recently_missing,0,0,0,0,0,0,0,0,19,23,20270101125817 +0000
-20270102090741 +0000,KalemehTV.uk,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,KanalJadid.uk,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,KaroonTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,KermanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,KhalijeFarsTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,KhaneHonarmandan.live,recently_missing,0,0,0,0,0,0,0,0,3,23,20261229181908 +0000
-20270102090741 +0000,KhaterehTV.de,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,KhavaranTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,KhorasanRazaviTV.ir,delivered_only,0,1,0,0,1,1,0,24,21,23,20270102020007 +0000
-20270102090741 +0000,KhozestanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,KishTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,KordestanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,LabbaykTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,LoveWorldPersia.ng,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,MBCPersia.ae,automatic,1,1,1,1,1,1,116,116,23,23,20270102090741 +0000
-20270102090741 +0000,MTC.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,MaahTV.my,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,MahabadTV.ir,recently_missing,0,0,0,0,0,0,0,0,10,23,20270101125817 +0000
-20270102090741 +0000,MakranTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,MarjaeyatTVPersian.iq,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,MelliGTV.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,MetaFilmTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,MihanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,MoallemTV.live,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,MohabatTV.ir,automatic,1,1,1,1,1,1,110,110,23,23,20270102090741 +0000
-20270102090741 +0000,MohabatTV.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,NahadeAzadi.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,NamayeshTV.ir,delivered_only,0,1,0,0,1,1,0,20,14,23,20270101222135 +0000
-20270102090741 +0000,Nasim.ir,delivered_only,0,1,0,0,1,1,0,21,16,23,20270101222135 +0000
-20270102090741 +0000,NationalIranianCongressTV.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,NavahangTV.fi,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,NavidTV.live,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,NegarestanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,NesfeJahanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,NetTV.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,NewFlix.ir,recently_missing,0,0,0,0,0,0,0,0,3,23,20261229181908 +0000
-20270102090741 +0000,NimaTV24.live,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,NoorTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,NourTV.ae,automatic,1,1,0,1,0,1,10,10,19,23,20270102090741 +0000
-20270102090741 +0000,NovinTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,OXIRTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,OfoghTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,OmidDana.live,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,OmidEJavedan.live,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,OmideIranTV.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,PBCTapeshTV.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,PMC.ae,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,PMCRoyale.ae,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,Palestinetv.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,ParsTV.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,PayamJavanTV.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,PayameArameshTV.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,PayvandTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,PersianaChina.fr,automatic,1,1,0,1,0,1,4,4,11,23,20270102090741 +0000
-20270102090741 +0000,PersianaCinema.fr,automatic,1,1,0,1,0,1,3,3,20,23,20270102090741 +0000
-20270102090741 +0000,PersianaComedy.fr,automatic,1,1,0,1,0,1,3,3,20,23,20270102090741 +0000
-20270102090741 +0000,PersianaDocs.fr,automatic,1,1,0,1,0,1,4,8,23,23,20270102090741 +0000
-20270102090741 +0000,PersianaFamily.fr,automatic,1,1,0,1,0,1,4,4,20,23,20270102090741 +0000
-20270102090741 +0000,PersianaFight.fr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,PersianaFolk.fr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,PersianaIranian.fr,automatic,1,1,0,1,0,1,3,3,15,23,20270102090741 +0000
-20270102090741 +0000,PersianaJunior.fr,automatic,1,1,1,1,1,1,2,2,17,23,20270102090741 +0000
-20270102090741 +0000,PersianaKorea.fr,automatic,1,1,0,1,0,1,3,3,20,23,20270102090741 +0000
-20270102090741 +0000,PersianaLatino.fr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,PersianaMedical.fr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,PersianaNostalgia.fr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,PersianaPlus.fr,recently_missing,0,0,0,0,0,0,0,0,16,23,20261231163254 +0000
-20270102090741 +0000,PersianaPodcast.fr,automatic,1,1,0,1,0,1,1,1,10,23,20270102090741 +0000
-20270102090741 +0000,PersianaReality.fr,automatic,1,1,0,1,0,1,2,2,23,23,20270102090741 +0000
-20270102090741 +0000,PersianaSeries.fr,automatic,1,1,0,1,0,1,2,2,18,23,20270102090741 +0000
-20270102090741 +0000,PersianaSetMix.fr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,PersianaSports.fr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,PersianaSports2.fr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,PersianaSports3.fr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,PersianaSports4.fr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,PersianaTeen.fr,automatic,1,1,0,1,0,1,1,1,17,23,20270102090741 +0000
-20270102090741 +0000,PersianaTravel.fr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,PersianaTurkiye.fr,recently_missing,0,0,0,0,0,0,0,0,6,23,20261229181908 +0000
-20270102090741 +0000,PersianaVibe.fr,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,PersianaVoyage.fr,recently_missing,0,0,0,0,0,0,0,0,10,23,20261231092440 +0000
-20270102090741 +0000,PooyaTV.ir,recently_missing,0,0,0,0,0,0,0,0,2,23,20261229143855 +0000
-20270102090741 +0000,PooyaTVPlus.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,ProjectLeon.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,PulseMedia.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,QazvinTV.ir,delivered_only,0,1,0,0,1,1,0,47,14,23,20270102020007 +0000
-20270102090741 +0000,QuranTV.ir,delivered_only,0,1,0,0,1,1,0,48,19,23,20270102020007 +0000
-20270102090741 +0000,RJTV.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,RadioFardaTV.us,automatic,1,1,1,1,1,1,77,77,20,23,20270102090741 +0000
-20270102090741 +0000,RadioShemroon.live,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,RaheNejatTV.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,RasoulallahTv.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,RaviTV.us,recently_missing,0,0,0,0,0,0,0,0,4,23,20261229113251 +0000
-20270102090741 +0000,RazaviTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,RomanticoTVShow.live,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,RoyaTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,SL1.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,SL2.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,SNNTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,SabalanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,SabzTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,SahandTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,SalamatTV.ir,recently_missing,0,0,0,0,0,0,0,0,5,23,20261229181908 +0000
-20270102090741 +0000,SamadTV.live,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,SarbedaranTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,Sat7Pars.cy,automatic,1,1,1,1,1,1,19,19,23,23,20270102090741 +0000
-20270102090741 +0000,SemnanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,SepehrTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,SetarehTV.uk,recently_missing,0,0,0,0,0,0,0,0,3,23,20261229181908 +0000
-20270102090741 +0000,Shabakeh7.us,automatic,1,1,1,1,1,1,96,96,23,23,20270102090741 +0000
-20270102090741 +0000,ShoraiTV.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,SimayeAzadi.uk,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,SunMusic.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,T2TV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,TBNNejatTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,TMTV.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,TODAYTV.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,TV8Farsi.live,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,TVANava.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,TVITN.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,TabarestanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,Tamasha.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,Tapesh2.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,TapeshIran.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,TehranTV.ir,recently_missing,0,0,0,0,0,0,0,0,12,23,20261231163254 +0000
-20270102090741 +0000,Tekyemadahi.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,TelewebionParseh.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,TelewebionSport1.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,TinTV.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,TunnelZamanTV.live,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,VarzeshTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,VelayatTV.ir,recently_missing,0,0,0,0,0,0,0,0,2,23,20261229143855 +0000
-20270102090741 +0000,VelayatTVNetwork.us,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,VoATVPersian.us,automatic,1,1,1,1,1,1,20,20,23,23,20270102090741 +0000
-20270102090741 +0000,WestAzerbaijanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,YazdTV.ir,recently_missing,0,0,0,0,0,0,0,0,10,23,20270101125817 +0000
-20270102090741 +0000,YourTimeTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,ZaferanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,ZagrosTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,ZedTV.ir,no_observation,0,0,0,0,0,0,0,0,0,23,
-20270102090741 +0000,iFilm2.ir,automatic,1,1,1,1,1,1,73,73,23,23,20270102090741 +0000
-20270102090741 +0000,iFilmPersian.ir,automatic,1,1,1,1,1,1,34,35,20,23,20270102090741 +0000
-20270102090741 +0000,icnet3.ca,no_observation,0,0,0,0,0,0,0,0,0,23,
+20270102153203 +0000,247BoxTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,4Kurd.fr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,4Music.fr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,4UFamily.tr,recently_missing,0,0,0,0,0,0,0,0,2,24,20261229143855 +0000
+20270102153203 +0000,4UTV.tr,recently_missing,0,0,0,0,0,0,0,0,4,24,20261229113251 +0000
+20270102153203 +0000,AFNTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,AVAFamily.ir,recently_missing,0,0,0,0,0,0,0,0,13,24,20270101015515 +0000
+20270102153203 +0000,AVASeries.ir,recently_missing,0,0,0,0,0,0,0,0,14,24,20270101125817 +0000
+20270102153203 +0000,AbadanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,AflakTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,AfraFilm.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,AfraSeries.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,AftabTV.ir,recently_missing,0,0,0,0,0,0,0,0,19,24,20270101125817 +0000
+20270102153203 +0000,AlMahdiTV.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,AlborzTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,AmouzeshTV.ir,delivered_only,0,1,0,0,1,1,0,11,16,24,20270102020007 +0000
+20270102153203 +0000,AraTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,AraxTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,ArazNews.live,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,ArkoTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,ArvanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,AtrakTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,AtrinaTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,AvangTV.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,AzadiTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,BBCPersian.uk,automatic,1,1,1,1,1,1,87,87,24,24,20270102153203 +0000
+20270102153203 +0000,BalochistanTV.live,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,BaranTV.ir,recently_missing,0,0,0,0,0,0,0,0,6,24,20270101125817 +0000
+20270102153203 +0000,BasijTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,BoushehrTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,BravoFarsiTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,CafeFilm.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,CafeTradeTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,CaspianTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,ChannelOne.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,CheshmehOghab.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,CityTVFarsi.live,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,ClassicTV.ir,recently_missing,0,0,0,0,0,0,0,0,3,24,20261229065305 +0000
+20270102153203 +0000,DatisTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,DejTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,DenaTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,DerakhteZendegiTV.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,DidanihaTV.live,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,DrPalFarsi.live,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,EPlanetTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,EkranMovies.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,Energy.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,ErfanHalghehTV.ca,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,EshraghNetwork.ir,delivered_only,0,1,0,0,1,1,0,13,21,24,20270102020007 +0000
+20270102153203 +0000,FX1.ir,recently_missing,0,0,0,0,0,0,0,0,5,24,20261229143855 +0000
+20270102153203 +0000,FX2.ir,automatic,1,1,1,0,1,0,1,1,13,24,20270102153203 +0000
+20270102153203 +0000,FarsTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,FunPlus.live,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GEMBollywood.tr,recently_missing,0,0,0,0,0,0,0,0,15,24,20261231092440 +0000
+20270102153203 +0000,GEMClassic.tr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GEMComedy.tr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GEMDrama.tr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GEMEntertainment.tr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GEMFilm.tr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GEMFit.tr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GEMFood.tr,recently_missing,0,0,0,0,0,0,0,0,19,24,20270101125817 +0000
+20270102153203 +0000,GEMFood2.tr,recently_missing,0,0,0,0,0,0,0,0,19,24,20270101125817 +0000
+20270102153203 +0000,GEMJunior.tr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GEMKids.tr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GEMLife.tr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GEMNature.tr,recently_missing,0,0,0,0,0,0,0,0,19,24,20270101125817 +0000
+20270102153203 +0000,GEMPixel.tr,recently_missing,0,0,0,0,0,0,0,0,19,24,20270101125817 +0000
+20270102153203 +0000,GEMRiver.tr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GEMRubix.tr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GEMSeries.tr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GEMTV.tr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GanjeHozourTV.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GanjeHozourTV2.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GanjeHozourTV3.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GanjeHozourTV4.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GanjeHozourTV5.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GoldStar.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GolkhaneTv.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GordAfaridTV.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GrandCinema.tr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,GulfMoviesFarsi.live,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,HabibTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,HambastegiTV.live,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,HamedanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,HamoonTV.ir,recently_missing,0,0,0,0,0,0,0,0,13,24,20261231092440 +0000
+20270102153203 +0000,HighVisionTV.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,HodHodFarsiTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,HomePlus.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,ICCplus.us,automatic,1,1,1,1,1,1,2,2,8,24,20270102153203 +0000
+20270102153203 +0000,ICnet1.ca,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,ICnet2.ca,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,IMAMHUSSEINTV1.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,IRIB1.ir,delivered_only,0,1,0,0,1,1,0,5,17,24,20270102020007 +0000
+20270102153203 +0000,IRIB1Plus.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,IRIB2.ir,recently_missing,0,0,0,0,0,0,0,0,14,24,20261231163254 +0000
+20270102153203 +0000,IRIB3.ir,recently_missing,0,0,0,0,0,0,0,0,19,24,20270102020007 +0000
+20270102153203 +0000,IRIB4.ir,delivered_only,0,1,0,0,0,1,0,8,17,24,20270102020007 +0000
+20270102153203 +0000,IRIBMostanad.ir,recently_missing,0,0,0,0,0,0,0,0,6,24,20261229181908 +0000
+20270102153203 +0000,IRIBOmid.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,IRIBUHD.ir,delivered_only,0,1,0,0,1,1,0,29,17,24,20270102020007 +0000
+20270102153203 +0000,IRINN.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,IRINN2.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,IRNATV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,IlamTV.ir,delivered_only,0,1,0,0,1,1,0,9,18,24,20270102020007 +0000
+20270102153203 +0000,ImamHusseinTV6.iq,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,IranFilmTV.ir,recently_missing,0,0,0,0,0,0,0,0,6,24,20261229181908 +0000
+20270102153203 +0000,IranIndependent.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,IranInternational.uk,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,IranNama.fr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,IranNationalRevolutionTV.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,IranPress.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,IranRepublic.live,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,IranWire.uk,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,IraneFardaTV.uk,automatic,1,1,1,1,1,1,116,116,24,24,20270102153203 +0000
+20270102153203 +0000,IsfahanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,IsraelParsTV.il,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,JahanbinTV.ir,recently_missing,0,0,0,0,0,0,0,0,19,24,20270101125817 +0000
+20270102153203 +0000,KalemehTV.uk,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,KanalJadid.uk,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,KaroonTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,KermanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,KhalijeFarsTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,KhaneHonarmandan.live,recently_missing,0,0,0,0,0,0,0,0,3,24,20261229181908 +0000
+20270102153203 +0000,KhaterehTV.de,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,KhavaranTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,KhorasanRazaviTV.ir,delivered_only,0,1,0,0,1,1,0,8,21,24,20270102020007 +0000
+20270102153203 +0000,KhozestanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,KishTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,KordestanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,LabbaykTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,LoveWorldPersia.ng,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,MBCPersia.ae,automatic,1,1,1,1,1,1,105,105,24,24,20270102153203 +0000
+20270102153203 +0000,MTC.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,MaahTV.my,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,MahabadTV.ir,recently_missing,0,0,0,0,0,0,0,0,10,24,20270101125817 +0000
+20270102153203 +0000,MakranTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,MarjaeyatTVPersian.iq,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,MelliGTV.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,MetaFilmTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,MihanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,MoallemTV.live,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,MohabatTV.ir,automatic,1,1,1,1,1,1,111,111,24,24,20270102153203 +0000
+20270102153203 +0000,MohabatTV.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,NahadeAzadi.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,NamayeshTV.ir,delivered_only,0,1,0,0,1,1,0,6,14,24,20270101222135 +0000
+20270102153203 +0000,Nasim.ir,recently_missing,0,0,0,0,0,0,0,0,16,24,20270101222135 +0000
+20270102153203 +0000,NationalIranianCongressTV.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,NavahangTV.fi,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,NavidTV.live,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,NegarestanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,NesfeJahanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,NetTV.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,NewFlix.ir,recently_missing,0,0,0,0,0,0,0,0,3,24,20261229181908 +0000
+20270102153203 +0000,NimaTV24.live,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,NoorTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,NourTV.ae,automatic,1,1,0,1,0,1,10,10,20,24,20270102153203 +0000
+20270102153203 +0000,NovinTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,OXIRTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,OfoghTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,OmidDana.live,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,OmidEJavedan.live,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,OmideIranTV.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,PBCTapeshTV.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,PMC.ae,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,PMCRoyale.ae,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,Palestinetv.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,ParsTV.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,PayamJavanTV.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,PayameArameshTV.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,PayvandTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,PersianaChina.fr,automatic,1,1,0,1,0,1,1,1,12,24,20270102153203 +0000
+20270102153203 +0000,PersianaCinema.fr,automatic,1,1,1,0,1,0,1,1,21,24,20270102153203 +0000
+20270102153203 +0000,PersianaComedy.fr,automatic,1,1,1,1,1,1,3,3,21,24,20270102153203 +0000
+20270102153203 +0000,PersianaDocs.fr,automatic,1,1,1,1,1,1,2,4,24,24,20270102153203 +0000
+20270102153203 +0000,PersianaFamily.fr,automatic,1,1,1,1,1,1,4,4,21,24,20270102153203 +0000
+20270102153203 +0000,PersianaFight.fr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,PersianaFolk.fr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,PersianaIranian.fr,automatic,1,1,1,1,1,1,3,3,16,24,20270102153203 +0000
+20270102153203 +0000,PersianaJunior.fr,recently_missing,0,0,0,0,0,0,0,0,17,24,20270102090741 +0000
+20270102153203 +0000,PersianaKorea.fr,automatic,1,1,1,1,1,1,2,2,21,24,20270102153203 +0000
+20270102153203 +0000,PersianaLatino.fr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,PersianaMedical.fr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,PersianaNostalgia.fr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,PersianaPlus.fr,recently_missing,0,0,0,0,0,0,0,0,16,24,20261231163254 +0000
+20270102153203 +0000,PersianaPodcast.fr,automatic,1,1,0,1,0,1,1,1,11,24,20270102153203 +0000
+20270102153203 +0000,PersianaReality.fr,automatic,1,1,0,1,0,1,1,1,24,24,20270102153203 +0000
+20270102153203 +0000,PersianaSeries.fr,automatic,1,1,1,1,1,1,2,2,19,24,20270102153203 +0000
+20270102153203 +0000,PersianaSetMix.fr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,PersianaSports.fr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,PersianaSports2.fr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,PersianaSports3.fr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,PersianaSports4.fr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,PersianaTeen.fr,recently_missing,0,0,0,0,0,0,0,0,17,24,20270102090741 +0000
+20270102153203 +0000,PersianaTravel.fr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,PersianaTurkiye.fr,recently_missing,0,0,0,0,0,0,0,0,6,24,20261229181908 +0000
+20270102153203 +0000,PersianaVibe.fr,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,PersianaVoyage.fr,recently_missing,0,0,0,0,0,0,0,0,10,24,20261231092440 +0000
+20270102153203 +0000,PooyaTV.ir,recently_missing,0,0,0,0,0,0,0,0,2,24,20261229143855 +0000
+20270102153203 +0000,PooyaTVPlus.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,ProjectLeon.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,PulseMedia.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,QazvinTV.ir,delivered_only,0,1,0,0,1,1,0,18,14,24,20270102020007 +0000
+20270102153203 +0000,QuranTV.ir,delivered_only,0,1,0,0,1,1,0,23,19,24,20270102020007 +0000
+20270102153203 +0000,RJTV.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,RadioFardaTV.us,automatic,1,1,1,1,1,1,77,77,21,24,20270102153203 +0000
+20270102153203 +0000,RadioShemroon.live,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,RaheNejatTV.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,RasoulallahTv.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,RaviTV.us,recently_missing,0,0,0,0,0,0,0,0,4,24,20261229113251 +0000
+20270102153203 +0000,RazaviTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,RomanticoTVShow.live,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,RoyaTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,SL1.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,SL2.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,SNNTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,SabalanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,SabzTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,SahandTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,SalamatTV.ir,recently_missing,0,0,0,0,0,0,0,0,5,24,20261229181908 +0000
+20270102153203 +0000,SamadTV.live,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,SarbedaranTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,Sat7Pars.cy,automatic,1,1,1,1,1,1,10,10,24,24,20270102153203 +0000
+20270102153203 +0000,SemnanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,SepehrTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,SetarehTV.uk,recently_missing,0,0,0,0,0,0,0,0,3,24,20261229181908 +0000
+20270102153203 +0000,Shabakeh7.us,automatic,1,1,1,1,1,1,95,95,24,24,20270102153203 +0000
+20270102153203 +0000,ShoraiTV.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,SimayeAzadi.uk,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,SunMusic.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,T2TV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,TBNNejatTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,TMTV.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,TODAYTV.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,TV8Farsi.live,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,TVANava.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,TVITN.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,TabarestanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,Tamasha.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,Tapesh2.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,TapeshIran.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,TehranTV.ir,recently_missing,0,0,0,0,0,0,0,0,12,24,20261231163254 +0000
+20270102153203 +0000,Tekyemadahi.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,TelewebionParseh.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,TelewebionSport1.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,TinTV.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,TunnelZamanTV.live,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,VarzeshTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,VelayatTV.ir,recently_missing,0,0,0,0,0,0,0,0,2,24,20261229143855 +0000
+20270102153203 +0000,VelayatTVNetwork.us,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,VoATVPersian.us,automatic,1,1,1,1,1,1,19,19,24,24,20270102153203 +0000
+20270102153203 +0000,WestAzerbaijanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,YazdTV.ir,recently_missing,0,0,0,0,0,0,0,0,10,24,20270101125817 +0000
+20270102153203 +0000,YourTimeTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,ZaferanTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,ZagrosTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,ZedTV.ir,no_observation,0,0,0,0,0,0,0,0,0,24,
+20270102153203 +0000,iFilm2.ir,automatic,1,1,1,1,1,1,73,73,24,24,20270102153203 +0000
+20270102153203 +0000,iFilmPersian.ir,automatic,1,1,1,1,1,1,4,28,21,24,20270102153203 +0000
+20270102153203 +0000,icnet3.ca,no_observation,0,0,0,0,0,0,0,0,0,24,
